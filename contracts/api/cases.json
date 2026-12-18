@@ -1,0 +1,46 @@
+{
+  "404": {
+    "request_id": "00000000-0000-4000-8000-000000000101",
+    "error": {
+      "code": "NOT_FOUND",
+      "message": "案件不存在或不可见。",
+      "retryable": false
+    }
+  },
+  "503": {
+    "request_id": "00000000-0000-4000-8000-000000000101",
+    "error": {
+      "code": "SERVICE_UNAVAILABLE",
+      "message": "服务暂不可用，请稍后重试。",
+      "retryable": true
+    }
+  },
+  "GET /cases": {
+    "request_id": "00000000-0000-4000-8000-000000000101",
+    "data": {
+      "items": [],
+      "next_cursor": null,
+      "total": 0
+    }
+  },
+  "GET /cases/{case_id}": {
+    "request_id": "00000000-0000-4000-8000-000000000101",
+    "data": {
+      "id": "00000000-0000-4000-8000-000000000101",
+      "case_no": "YH-2026-001",
+      "title": "合成案件",
+      "case_type": "民事诉讼",
+      "stage": "一审",
+      "status": "办理中",
+      "lead_id": "00000000-0000-4000-8000-000000000101",
+      "lead_name": "测试成员",
+      "permission": "主办 · 只读",
+      "actions": [
+        "view"
+      ],
+      "revision": 1,
+      "cause": null,
+      "represented_party": null
+    }
+  }
+}

@@ -1,0 +1,62 @@
+export type Session = {
+  account_id: string
+  membership_id: string
+  display_name: string
+  firm_name: string
+  csrf_token: string
+  role: string
+  expires_at: string
+}
+export type Matter = {
+  id: string
+  case_no: string
+  title: string
+  case_type: string
+  stage: string
+  lead_name: string
+  status: string
+  permission: string
+  cause: string | null
+  represented_party: string | null
+  revision: number
+  actions: string[]
+}
+export type Listing = { items: Matter[]; next_cursor: string | null; total: number }
+export type Filters = { q: string; status: string; case_type: string; cursor?: string }
+export const initial: Filters = { q: '', status: '', case_type: '' }
+
+export class Failure extends Error {
+  constructor(
+    public status: number,
+    message: string,
+    public rid?: string,
+  ) {
+    super(message)
+  }
+}
+
+export async function api<T>(
+  path: string,
+  opts: { token?: string; body?: object; active?: boolean; signal: AbortSignal },
+): Promise<T> {
+  const headers = new Headers()
+  if (opts.token) headers.set('X-CSRF-Token', opts.token)
+  if (opts.body) headers.set('Content-Type', 'application/json')
+  if (opts.active) headers.set('X-CaseAxis-Activity', 'user')
+  try {
+    const res = await fetch('/api/v1' + path, {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      method: opts.token ? 'POST' : 'GET',
+      body: opts.body && JSON.stringify(opts.body),
+      headers,
+      signal: AbortSignal.any([opts.signal, AbortSignal.timeout(10000)]),
+    })
+    const obj = await res.json()
+    if (!res.ok) throw new Failure(res.status, obj.error.message, obj.request_id)
+    return obj.data
+  } catch (e) {
+    if (e instanceof Failure) throw e
+    throw new Failure(503, '服务暂不可用，请稍后重试。')
+  }
+}

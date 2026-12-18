@@ -1,0 +1,74 @@
+name: caseaxis-poc
+x-minio: &minio
+  image: milvusdb/minio:RELEASE.2024-12-18T13-15-44Z@sha256:1dce27c494a16bae114774f1cec295493f3613142713130c2d22dd5696be6ad3
+  environment: &s3
+    MINIO_ROOT_USER: caseaxisadmin
+    MINIO_ROOT_PASSWORD: ${S3_ADMIN:?}
+services:
+  postgres:
+    image: postgres:17-alpine@sha256:a77aa70e641402a21411b92b721c58d10f23b50ae5fdd2333efd22d166e1e5f7
+    environment:
+      POSTGRES_DB: caseaxis
+      POSTGRES_PASSWORD: ${PG_ADMIN:?}
+      APP_PASSWORD: ${PG_PASSWORD:?}
+    ports: ["127.0.0.1:${PG_PORT:?}:5432"]
+    volumes:
+      - pg:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/10-caseaxis.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "caseaxis"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    environment:
+      REDISCLI_AUTH: ${CACHE_PASSWORD:?}
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        umask 077
+        echo "user default on >$$REDISCLI_AUTH ~caseaxis:* +@read +@write +@scripting +ping +multi +exec +discard +watch +unwatch -@dangerous" > /tmp/caseaxis.acl
+        chown redis /tmp/caseaxis.acl
+        exec docker-entrypoint.sh redis-server --aclfile /tmp/caseaxis.acl --appendonly yes
+    ports: ["127.0.0.1:${CACHE_PORT:?}:6379"]
+    volumes: ["sessions:/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  minio:
+    <<: *minio
+    command: server /data --console-address ":9001"
+    ports: ["127.0.0.1:${S3_PORT:?}:9000", "127.0.0.1:${CONSOLE_PORT:?}:9001"]
+    volumes: ["objects:/data"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/minio/health/ready"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  bucket:
+    <<: *minio
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      <<: *s3
+      APP_PASSWORD: ${S3_PASSWORD:?}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        export MC_CONFIG_DIR=/tmp/mc
+        mc alias set store http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" >/dev/null
+        mc mb --ignore-existing store/caseaxis-probes
+        mc anonymous set none store/caseaxis-probes
+        echo '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["s3:GetBucketLocation"],"Resource":["arn:aws:s3:::caseaxis-probes"]},{"Effect":"Allow","Action":["s3:GetObject","s3:PutObject","s3:DeleteObject"],"Resource":["arn:aws:s3:::caseaxis-probes/checks/*"]}]}' > /tmp/checks.json
+        mc admin policy create store checks /tmp/checks.json >/dev/null
+        mc admin user add store caseaxisprobe "$$APP_PASSWORD" >/dev/null
+        mc admin policy attach store checks --user caseaxisprobe >/dev/null
+volumes:
+  pg:
+  sessions:
+  objects:

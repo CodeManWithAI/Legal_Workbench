@@ -1,0 +1,104 @@
+import os
+from hashlib import sha256
+from io import BytesIO
+from time import sleep
+from uuid import uuid4
+
+from caseaxis.runtime import CFG, ROOT, Runtime
+from minio import Minio
+from sqlalchemy import text
+from urllib3 import PoolManager, Timeout
+
+BUCKET = "caseaxis-probes"
+
+
+def storage():
+    return Minio(
+        "127.0.0.1:" + CFG["S3_PORT"],
+        access_key="caseaxisprobe",
+        secret_key=CFG["S3_PASSWORD"],
+        secure=False,
+        region="us-east-1",
+        http_client=PoolManager(timeout=Timeout(connect=2, read=3), retries=False),
+    )
+
+
+def write_object(client, key):
+    payload = os.urandom(1024)
+    client.put_object(BUCKET, key, BytesIO(payload), len(payload))
+    return sha256(payload).hexdigest()
+
+
+def checksum(client, key):
+    response = client.get_object(BUCKET, key)
+    try:
+        return sha256(response.read()).hexdigest()
+    finally:
+        response.close()
+        response.release_conn()
+
+
+def check_minio(rt):
+    client = storage()
+    key = "checks/" + uuid4().hex
+    expected = write_object(client, key)
+    try:
+        if checksum(client, key) != expected:
+            raise ValueError
+        response = PoolManager().request(
+            "GET",
+            "http://127.0.0.1:" + CFG["S3_PORT"] + "/" + BUCKET + "/" + key,
+            retries=False,
+            timeout=2,
+        )
+        if response.status != 403:
+            raise ValueError
+    finally:
+        client.remove_object(BUCKET, key)
+
+
+def check_redis(rt):
+    key = rt.prefix + "probe:" + uuid4().hex
+    if not rt.cache.set(key, "probe", px=400, nx=True):
+        raise ValueError
+    if rt.cache.get(key) != "probe":
+        raise ValueError
+    sleep(0.55)
+    if rt.cache.exists(key):
+        raise ValueError
+
+
+def check_postgres(rt):
+    from alembic.script import ScriptDirectory
+
+    with rt.db.connect() as conn:
+        conn.execute(text("CREATE TEMP TABLE probe (value uuid) ON COMMIT DROP"))
+        val = uuid4()
+        conn.execute(text("INSERT INTO probe VALUES (:v)"), {"v": val})
+        if conn.scalar(text("SELECT value FROM probe")) != val:
+            raise ValueError
+        head = ScriptDirectory(str(ROOT / "database/migrations")).get_current_head()
+        if not head or conn.scalar(text("SELECT version_num FROM alembic_version")) != head:
+            raise ValueError
+        conn.rollback()
+
+
+def report(rt):
+    ready = True
+    for name, probe in [
+        ("PostgreSQL", check_postgres),
+        ("Redis", check_redis),
+        ("MinIO", check_minio),
+    ]:
+        try:
+            probe(rt)
+            print(name, "正常")
+        except Exception as error:
+            print(name, "不可用", type(error).__name__)
+            ready = False
+    print("整体就绪" if ready else "整体未就绪")
+    return ready
+
+
+if __name__ == "__main__":
+    raise SystemExit(0 if report(Runtime()) else 1)

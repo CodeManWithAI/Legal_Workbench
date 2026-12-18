@@ -1,0 +1,129 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  --font-editorial: 'Noto Serif SC', 'Songti SC', serif;
+  --color-ink: #192b2a;
+  --color-muted: #485e5a;
+  --color-line: #c9d5d1;
+  --color-canvas: #e6ede9;
+  --color-paper: #f5f8f6;
+  --color-pine: #142e2c;
+  --color-teal: #1a675f;
+  --color-rust: #b33427;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-sm text-ink;
+  }
+
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+
+  :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+@layer components {
+  .gateway {
+    display: grid;
+    min-height: 100dvh;
+    grid-template-columns: 47% 1fr;
+  }
+  .frontispiece {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    color: white;
+    padding: clamp(36px, 5vw, 96px);
+    background: radial-gradient(ellipse at 60% 92%, #24514b, transparent 76%), #142e2c;
+  }
+  .architecture {
+    width: 112%;
+    margin: 4vh -6% 0;
+    color: #bbd5c7;
+    opacity: 0.85;
+  }
+  .field {
+    @apply block w-full rounded-lg border border-[#b4c5bf] bg-white px-3 py-3 leading-5 text-ink placeholder:text-[#718480] focus:border-teal focus:outline-teal;
+  }
+  th,
+  td {
+    @apply px-5 py-4 whitespace-nowrap;
+  }
+  th {
+    @apply text-xs font-medium;
+  }
+  td:first-child {
+    @apply whitespace-normal;
+  }
+  @media (max-width: 800px) {
+    .gateway {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto 1fr;
+    }
+    .frontispiece {
+      padding: 22px 26px;
+    }
+    .frontispiece > div:nth-child(2) {
+      margin-top: 20px;
+    }
+    .frontispiece p,
+    .architecture {
+      display: none;
+    }
+    .frontispiece h2 {
+      font-size: 21px;
+    }
+  }
+}
+
+@media (max-width: 760px) {
+  table,
+  tbody,
+  tr,
+  td {
+    display: block;
+  }
+  thead {
+    display: none;
+  }
+  tbody tr {
+    padding: 16px;
+  }
+  tr td {
+    padding: 4px 0;
+    display: flex;
+    justify-content: space-between;
+  }
+  tr td:first-child {
+    display: block;
+    padding-bottom: 14px;
+  }
+  tr td:not(:first-child)::before {
+    content: attr(data-label);
+    color: var(--color-muted);
+  }
+}

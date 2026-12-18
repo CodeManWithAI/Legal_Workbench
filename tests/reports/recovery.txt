@@ -1,0 +1,31 @@
+PostgreSQL 正常
+Redis 正常
+MinIO 正常
+整体就绪
+PostgreSQL 正常
+Redis 正常
+MinIO 不可用 ConnectTimeoutError
+整体未就绪
+MinIO 中断仍可登录，案件请求成功
+PostgreSQL 不可用 OperationalError
+Redis 正常
+MinIO 正常
+整体未就绪
+postgres 中断时禁止访问 503 d8aaebb1-87dd-4607-825b-45d552df4538
+PostgreSQL 正常
+Redis 正常
+MinIO 正常
+整体就绪
+postgres 恢复后会话有效
+PostgreSQL 正常
+Redis 不可用 TimeoutError
+MinIO 正常
+整体未就绪
+redis 中断时禁止访问 503 4a5d355c-d7b2-44e3-a35e-c19f46cc6e41
+PostgreSQL 正常
+Redis 正常
+MinIO 正常
+整体就绪
+redis 恢复后会话有效
+重启前后校验相同 7d17d204c191d3e9f220bd90fcef43ec7e80eeb9c6a3e9e0faee0963e6fdb19b 审计请求 faad6eaa-eabe-442a-9750-a24b05a2ae52
+1 passed in 35.16s
