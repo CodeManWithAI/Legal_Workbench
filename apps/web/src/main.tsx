@@ -1,8 +1,9 @@
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import type { ReactNode } from 'react'
-import { api, Failure, initial, type Filters, type Listing, type Matter, type Session } from './api'
+import { api, Failure, initial, type Filters, type Listing, type Session } from './api'
 import { Login } from './Login'
+import { loadDetails, type Options } from './case-api'
 import { Workbench } from './Workbench'
 import { Button } from './ui'
 import './index.css'
@@ -30,9 +31,9 @@ function clear() {
   return scope.signal
 }
 
-function navigate(path: string, filters = initial) {
-  if (location.pathname !== path) history.pushState(null, '', path)
-  void load(true, filters)
+function navigate(path: string, filters = initial, notice = '') {
+  if (location.pathname + location.search !== path) history.pushState(null, '', path)
+  void load(true, filters, false, notice)
 }
 
 function errorPage(error: Failure) {
@@ -110,7 +111,12 @@ async function logout(user: Session) {
   }
 }
 
-async function load(active = false, filters: Filters = initial, uncertainLogout = false) {
+async function load(
+  active = false,
+  filters: Filters = initial,
+  uncertainLogout = false,
+  notice = '',
+) {
   const signal = clear()
   try {
     const user = await api<Session>('/auth/session', { signal })
@@ -121,7 +127,16 @@ async function load(active = false, filters: Filters = initial, uncertainLogout 
     }
     if (!/^\/cases(\/[^/]+)?$/.test(location.pathname)) history.replaceState(null, '', '/cases')
     const path = location.pathname
-    const props = { user, filters, open: navigate, logout: () => void logout(user) }
+    const options = await api<Options>('/case-options', { signal })
+    const props = {
+      user,
+      filters,
+      signal,
+      options,
+      notice,
+      open: navigate,
+      logout: () => void logout(user),
+    }
     let content: ReactNode
     try {
       if (path === '/cases') {
@@ -130,7 +145,7 @@ async function load(active = false, filters: Filters = initial, uncertainLogout 
         const list = await api<Listing>('/cases?' + params, { active, signal })
         content = <Workbench {...props} list={list} />
       } else {
-        const detail = await api<Matter>(path, { active, signal })
+        const detail = await loadDetails(path, active, signal)
         content = <Workbench {...props} detail={detail} />
       }
     } catch (err) {

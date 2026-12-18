@@ -1,11 +1,15 @@
+import socket
 import time
 from uuid import uuid4
 
 import pytest
 from caseaxis.runtime import Runtime, database
+from playwright.sync_api import sync_playwright
 from sqlalchemy import text
 
 from database.migrate import migrate
+from database.seeds.demo import PEOPLE, enroll, seed
+from scripts.serve import services, wait_port
 from tests.support import Browser, prepare, reset
 
 
@@ -56,3 +60,34 @@ def env(space, runtime, users, monkeypatch):
     now = [int(time.time()) + 30]
     monkeypatch.setattr(runtime, "now", lambda: now[0])
     return lambda: Browser(runtime, users), now, space[1]
+
+
+@pytest.fixture(scope="module")
+def accounts(space, runtime):
+    admin = space[1]
+    seed(admin)
+    users = {key: uuid4().hex for key in PEOPLE}
+    for key in users:
+        assert enroll(admin, key, users.__getitem__)
+    return {key: Browser(runtime, users, key).sign_in() for key in users}
+
+
+def free_port():
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+@pytest.fixture(scope="module")
+def web(space, runtime, request):
+    if not request.config.getoption("--live"):
+        pytest.skip("通过 verify 显式运行真实浏览器")
+    name, admin = space
+    users = prepare(runtime, admin)
+    api, port = free_port(), free_port()
+    with services(name, api, port), sync_playwright() as pw:
+        wait_port(api)
+        wait_port(port)
+        browser = pw.chromium.launch(channel="chrome", headless=True)
+        yield browser, "https://127.0.0.1:" + str(port), users, admin
+        browser.close()

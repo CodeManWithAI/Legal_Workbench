@@ -8,7 +8,7 @@ from database.migrate import migrate
 
 
 def test_scope(space):
-    name, engine = space
+    _name, engine = space
     with engine.begin() as db:
 
         def create(query, **values):
@@ -27,10 +27,14 @@ def test_scope(space):
         other = member(create("firm(name) VALUES ('乙')"))
         insert = """case_file(firm_id,case_no,title,case_type,stage,status,lead_id)
                     VALUES (:f,'001','合成案件','民事','一审','办理中',:m)"""
-        grant = "case_member(firm_id,case_id,membership_id,is_lead) VALUES (:f,:c,:m,true)"
+        grant = "case_member(firm_id,case_id,membership_id,is_lead,case_role) VALUES (:f,:c,:m,true,'lead')"
         case = create(insert, f=firm, m=lead)
         create(grant, f=firm, c=case, m=lead)
-        for sql, key in [(insert, lead), (grant.replace("true", "false"), other), (grant, peer)]:
+        for sql, key in [
+            (insert, lead),
+            (grant.replace("true,'lead'", "false,'counsel'"), other),
+            (grant, peer),
+        ]:
             with pytest.raises(IntegrityError), db.begin_nested():
                 create(sql, f=firm, m=key, c=case)
 
@@ -53,7 +57,7 @@ def test_migration(space, runtime):
             text(
                 "INSERT INTO credential(account_id,password_hash,secret_enc,bound) VALUES (:id,:p,:s,true)"
             ),
-            dict(id=uid, p=hasher.hash(password), s=runtime.cipher.encrypt(key)),
+            {"id": uid, "p": hasher.hash(password), "s": runtime.cipher.encrypt(key)},
         )
     migrate(name)
     with runtime.db.begin() as conn:
@@ -66,7 +70,7 @@ def test_migration(space, runtime):
             text(
                 "INSERT INTO identity_audit(request_id,event,result,reason) VALUES (:id,'login','deny','invalid')"
             ),
-            dict(id=req),
+            {"id": req},
         )
         assert conn.scalar(text("SELECT request_id FROM identity_audit")) == req
         with pytest.raises(ProgrammingError), conn.begin_nested():

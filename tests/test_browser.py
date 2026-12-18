@@ -1,35 +1,11 @@
-import socket
 from uuid import uuid4
 
-import pytest
 from caseaxis.runtime import ROOT
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import expect
 from sqlalchemy import text
 
-from scripts.serve import services, wait_port
-from tests.support import prepare, reset
+from tests.support import reset
 from tests.test_cases import extra
-
-
-def free_port():
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return sock.getsockname()[1]
-
-
-@pytest.fixture(scope="module")
-def web(space, runtime, request):
-    if not request.config.getoption("--live"):
-        pytest.skip("通过 verify 显式运行真实浏览器")
-    name, admin = space
-    users = prepare(runtime, admin)
-    api, port = free_port(), free_port()
-    with services(name, api, port), sync_playwright() as pw:
-        wait_port(api)
-        wait_port(port)
-        browser = pw.chromium.launch(channel="chrome", headless=True)
-        yield browser, "https://127.0.0.1:" + str(port), users, admin
-        browser.close()
 
 
 def sign_in(page, users, key="lead", wrong=False):
@@ -67,7 +43,7 @@ def test_login(web):
         shot(p, "list")
         p.get_by_role("button", name="青禾", exact=False).click()
         expect(p.get_by_text("案件概览")).to_be_visible()
-        expect(p.get_by_text("待确认")).to_have_count(2)
+        expect(p.get_by_text("待确认")).to_have_count(3)
         link = p.url
         p.reload()
         expect(p.get_by_text("案件概览")).to_be_visible()
@@ -94,7 +70,7 @@ def test_login(web):
             ]:
                 row = db.execute(
                     text("SELECT event,result FROM identity_audit WHERE request_id=:rid"),
-                    dict(rid=rid),
+                    {"rid": rid},
                 ).one()
                 assert tuple(row) == (event, verdict)
                 print("审计核对", rid, event, verdict)
@@ -181,7 +157,7 @@ def test_expired_case(web):
         expect(page.get_by_text("案件概览")).to_be_visible()
         with admin.begin() as db:
             db.execute(
-                text("UPDATE case_member SET active=false WHERE case_id<>:id"), dict(id=other)
+                text("UPDATE case_member SET active=false WHERE case_id<>:id"), {"id": other}
             )
         page.reload()
         expect(page.get_by_text("案件不存在或不可见")).to_be_visible()

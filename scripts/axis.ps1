@@ -1,5 +1,5 @@
 param([ValidateSet("init","up","down","check","seed","password","start","stop","test","verify")][string]$Action="check",
-      [ValidateSet("lead","observer","successor","assistant")][string]$Account="lead")
+      [ValidateSet("lead","counsel","assistant","admin","ops","successor","observer")][string]$Account="lead")
 $ErrorActionPreference="Stop"
 Set-Location (Split-Path $PSScriptRoot)
 $env:PYTHONPATH="$PWD\apps\business-api;$PWD"

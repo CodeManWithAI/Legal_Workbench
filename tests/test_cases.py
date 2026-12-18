@@ -17,7 +17,7 @@ def extra(db, external=False):
         mid = db.scalar(
             text("""INSERT INTO firm_member(firm_id,account_id,role,can_lead)
             VALUES (:firm,:uid,'律师',true) RETURNING id"""),
-            dict(firm=firm, uid=uid),
+            {"firm": firm, "uid": uid},
         )
     else:
         firm, mid = db.execute(
@@ -26,12 +26,12 @@ def extra(db, external=False):
     cid = db.scalar(
         text("""INSERT INTO case_file(firm_id,case_no,title,case_type,stage,status,lead_id)
         VALUES (:f,'002',:title,'民事诉讼','一审','办理中',:m) RETURNING id"""),
-        dict(f=firm, m=mid, title="异所案件" if external else "第二宗模拟案件"),
+        {"f": firm, "m": mid, "title": "异所案件" if external else "第二宗模拟案件"},
     )
     db.execute(
-        text("""INSERT INTO case_member(firm_id,case_id,membership_id,is_lead)
-        VALUES (:f,:c,:m,true)"""),
-        dict(f=firm, m=mid, c=cid),
+        text("""INSERT INTO case_member(firm_id,case_id,membership_id,is_lead,case_role)
+        VALUES (:f,:c,:m,true,'lead')"""),
+        {"f": firm, "m": mid, "c": cid},
     )
     return str(cid)
 
@@ -63,11 +63,13 @@ def test_filter(space, runtime, monkeypatch):
     assert b.client.get(CASES).json()["data"]["items"] == []
     for browser, key in [(a, foreign), (b, cid), (b, str(uuid4()))]:
         res = browser.client.get(CASES + "/" + key)
-        assert res.status_code == 404 and res.json()["error"] == dict(
-            code="NOT_FOUND", message="案件不存在或不可见。", retryable=False
-        )
+        assert res.status_code == 404 and res.json()["error"] == {
+            "code": "NOT_FOUND",
+            "message": "案件不存在或不可见。",
+            "retryable": False,
+        }
     with admin.begin() as db:
-        db.execute(text("UPDATE case_member SET active=false WHERE case_id=:c"), dict(c=cid))
+        db.execute(text("UPDATE case_member SET active=false WHERE case_id=:c"), {"c": cid})
     assert a.client.get(CASES + "/" + cid).status_code == 404
     now[0] += 1750
     assert (

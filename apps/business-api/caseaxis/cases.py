@@ -5,7 +5,8 @@ from uuid import UUID
 from cryptography.fernet import InvalidToken
 from sqlalchemy import text
 
-from .auth import session, touch
+from .access import actor
+from .auth import touch
 from .protocol import Problem
 
 SCOPE = """
@@ -19,27 +20,25 @@ SCOPE = """
 SELECT = """
     SELECT c.id,c.case_no,c.title,c.case_type,c.stage,c.status,c.lead_id,
            owner.display_name AS lead_name,c.cause,c.represented_party,c.revision,
-           c.created_at, m.is_lead
+           c.created_at,c.goal,m.case_role, m.is_lead AND c.lead_id=m.membership_id AND viewer.can_lead AND c.status='办理中' AS is_lead
 """
 
 
 def view(row):
     item = dict(row)
-    item.pop("created_at")
+    item["created_at"] = row.created_at.isoformat()
     lead = item.pop("is_lead")
     return {
         **item,
         "id": str(row.id),
         "lead_id": str(row.lead_id),
-        "permission": "主办 · 只读" if lead else "成员 · 只读",
-        "actions": ["view"],
+        "permission": "主办 · 管理" if lead else "成员 · 只读",
+        "actions": ["view", "edit", "manage", "handover"] if lead else ["view"],
     }
 
 
 def scope(ctx):
-    session(ctx)
-    row = ctx.identity
-    return dict(firm=row.firm_id, mid=row.membership_id, uid=row.account_id)
+    return actor(ctx)
 
 
 def detail(ctx, case_id):
@@ -86,4 +85,8 @@ def listing(ctx, status, case_type, q, cursor, limit):
         token = json.dumps([signature, end.created_at.isoformat(), str(end.id)])
         next_cursor = ctx.rt.cipher.encrypt(token.encode()).decode()
     touch(ctx)
-    return dict(items=[view(row) for row in rows[:limit]], total=total, next_cursor=next_cursor)
+    return {
+        "items": [view(row) for row in rows[:limit]],
+        "total": total,
+        "next_cursor": next_cursor,
+    }

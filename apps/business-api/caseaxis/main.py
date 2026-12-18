@@ -7,7 +7,8 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException
 
-from caseaxis import auth, cases
+from caseaxis import auth, cases, records, review, team
+from caseaxis.operations import write
 from caseaxis.protocol import PREFIX, Context, Problem, result
 from caseaxis.runtime import Runtime
 
@@ -27,16 +28,17 @@ def execute(request, callback, *args, **kwargs):
             ctx = Context(rt, request, db, rid)
             try:
                 data = callback(ctx, *args, **kwargs)
-                status = 200
+                status = ctx.success_status
             except Problem as error:
                 # 业务拒绝仍提交失败计数及审计。
                 data, status = None, error.status
+                ctx.reason = error.code
         return ctx.response(data, status)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001 统一隔离服务异常，响应中不泄露请求内容
         if ctx and ctx.new_session:
             try:
                 auth.remove(ctx, *ctx.new_session)
-            except Exception as cleanup:
+            except Exception as cleanup:  # noqa: BLE001 清理失败时仍须返回原请求的故障响应
                 logging.getLogger("caseaxis").error(
                     "会话清理失败 %s %s", rid, type(cleanup).__name__
                 )
@@ -86,6 +88,79 @@ def create_app(rt):
     @app.get(PREFIX + "/cases/{case_id}")
     def detail(request: Request, case_id: str):
         return execute(request, cases.detail, case_id)
+
+    @app.get(PREFIX + "/case-options")
+    def options(request: Request):
+        return execute(request, records.options)
+
+    @app.post(PREFIX + "/cases")
+    def create(request: Request, body: dict):
+        return execute(request, write, "create", body, records.create)
+
+    @app.patch(PREFIX + "/cases/{case_id}")
+    def edit(request: Request, case_id: str, body: dict):
+        return execute(request, write, "edit", body, records.edit, case_id)
+
+    @app.post(PREFIX + "/auth/step-up")
+    def step_up(request: Request, body: dict):
+        return execute(request, review.verify, body)
+
+    @app.get(PREFIX + "/cases/{case_id}/candidates")
+    def candidates(request: Request, case_id: str, purpose: str = "member"):
+        return execute(request, team.choices, case_id, purpose)
+
+    @app.post(PREFIX + "/cases/{case_id}/members")
+    def add(request: Request, case_id: str, body: dict):
+        return execute(request, write, "add", body, team.add, case_id)
+
+    @app.get(PREFIX + "/cases/{case_id}/members")
+    def members(
+        request: Request,
+        case_id: str,
+        limit: int = Query(20, ge=1, le=100),
+        cursor: str = Query("", max_length=4096),
+    ):
+        return execute(request, team.browse, case_id, "members", limit, cursor)
+
+    @app.post(PREFIX + "/cases/{case_id}/grants")
+    def grant(request: Request, case_id: str, body: dict):
+        return execute(request, write, "grant", body, team.grant, case_id)
+
+    @app.post(PREFIX + "/cases/{case_id}/grants/{object_id}/revoke")
+    def revoke(request: Request, case_id: str, body: dict, object_id: str):
+        return execute(request, write, "revoke", body, team.revoke, case_id, object_id)
+
+    @app.post(PREFIX + "/cases/{case_id}/members/{object_id}/remove")
+    def remove(request: Request, case_id: str, body: dict, object_id: str):
+        return execute(request, write, "remove", body, team.remove, case_id, object_id)
+
+    @app.get(PREFIX + "/cases/{case_id}/grants")
+    def grants(
+        request: Request,
+        case_id: str,
+        limit: int = Query(20, ge=1, le=100),
+        cursor: str = Query("", max_length=4096),
+        grantee_id: str | None = None,
+        action: str | None = None,
+    ):
+        return execute(request, team.browse, case_id, "grants", limit, cursor, grantee_id, action)
+
+    @app.post(PREFIX + "/cases/{case_id}/handover")
+    def handover(request: Request, case_id: str, body: dict):
+        return execute(request, write, "handover", body, team.handover, case_id)
+
+    @app.post(PREFIX + "/cases/{case_id}/grants/{object_id}/confirm")
+    def confirm(request: Request, case_id: str, body: dict, object_id: str):
+        return execute(request, write, "confirm", body, team.confirm, case_id, object_id)
+
+    @app.get(PREFIX + "/cases/{case_id}/audit")
+    def audit(
+        request: Request,
+        case_id: str,
+        limit: int = Query(20, ge=1, le=100),
+        cursor: str = Query("", max_length=4096),
+    ):
+        return execute(request, team.browse, case_id, "audit", limit, cursor)
 
     return app
 

@@ -1,0 +1,138 @@
+{
+  "GET /case-options": {
+    "status": 200,
+    "returns": [
+      "can_create",
+      "case_types",
+      "stages",
+      "filters",
+      "leads"
+    ]
+  },
+  "POST /cases": {
+    "status": 201,
+    "body": {
+      "title": "模拟借贷纠纷",
+      "case_type": "民间借贷",
+      "stage": "一审",
+      "lead_id": "00000000-0000-4000-8000-000000000001"
+    },
+    "returns": [
+      "id",
+      "case_no",
+      "status",
+      "revision"
+    ]
+  },
+  "PATCH /cases/{case_id}": {
+    "status": 200,
+    "body": {
+      "cause": "民间借贷纠纷",
+      "goal": null
+    },
+    "returns": [
+      "id",
+      "revision"
+    ]
+  },
+  "POST /auth/step-up": {
+    "status": 200,
+    "fields": [
+      "case_id",
+      "action",
+      "target_id",
+      "password",
+      "payload"
+    ],
+    "returns": [
+      "proof",
+      "expires_at"
+    ]
+  },
+  "GET /cases/{case_id}/candidates": {
+    "status": 200,
+    "query": [
+      "purpose"
+    ]
+  },
+  "GET /cases/{case_id}/members": {
+    "status": 200,
+    "query": [
+      "limit",
+      "cursor"
+    ]
+  },
+  "POST /cases/{case_id}/members": {
+    "status": 201,
+    "fields": [
+      "member_id",
+      "role"
+    ]
+  },
+  "GET /cases/{case_id}/grants": {
+    "status": 200,
+    "item_fields": ["id", "grantee_id", "grantor_id", "action", "scope", "valid_from", "valid_until", "revoked_at", "prior_grant_id", "revision", "state", "can_confirm"],
+    "query": [
+      "grantee_id",
+      "action",
+      "limit",
+      "cursor"
+    ]
+  },
+  "POST /cases/{case_id}/grants": {
+    "status": 201,
+    "fields": [
+      "grantee_id",
+      "action",
+      "scope",
+      "valid_until"
+    ]
+  },
+  "POST /cases/{case_id}/grants/{object_id}/revoke": {
+    "status": 200,
+    "body": {
+      "reason": "任务结束"
+    }
+  },
+  "POST /cases/{case_id}/members/{object_id}/remove": {
+    "status": 200,
+    "body": {
+      "reason": "团队调整"
+    }
+  },
+  "POST /cases/{case_id}/handover": {
+    "status": 200,
+    "fields": [
+      "new_lead_id",
+      "reason"
+    ],
+    "returns": [
+      "lead_id",
+      "revision",
+      "paused_grant_ids"
+    ]
+  },
+  "POST /cases/{case_id}/grants/{object_id}/confirm": {
+    "status": 201,
+    "fields": [
+      "valid_until"
+    ],
+    "returns": [
+      "id",
+      "prior_grant_id",
+      "revision"
+    ]
+  },
+  "GET /cases/{case_id}/audit": {
+    "status": 200,
+    "query": [
+      "limit",
+      "cursor"
+    ],
+    "returns": [
+      "items",
+      "total",
+      "next_cursor"
+    ]
+  }
+}

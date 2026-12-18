@@ -12,7 +12,7 @@ IDLE, ABSOLUTE, LOCK = 1800, 43200, 900
 DUMMY = hasher.hash(token())
 IDENTITY = """
  SELECT a.id AS account_id, a.display_name, a.session_epoch, m.id AS membership_id,
-        m.role, m.firm_id, f.name AS firm_name,
+        m.role, m.can_lead, m.firm_id, f.name AS firm_name,
         a.active AND m.active AND f.active AND c.enabled AS enabled,
         c.password_hash,c.version,c.failures,
         extract(epoch FROM c.locked_until) AS locked
@@ -62,7 +62,7 @@ def failure(ctx, row, event):
     ctx.db.execute(
         text("""UPDATE credential SET failures=:n,locked_until=to_timestamp(:until)
                       WHERE account_id=:id"""),
-        dict(id=row.account_id, n=count, until=deadline),
+        {"id": row.account_id, "n": count, "until": deadline},
     )
     if deadline:
         deny(ctx, row, "limit", event, 429)
@@ -94,20 +94,20 @@ def login(ctx, body):
         failure(ctx, row, "login")
     ctx.db.execute(
         text("""UPDATE credential SET failures=0,locked_until=NULL WHERE account_id=:id"""),
-        dict(id=row.account_id),
+        {"id": row.account_id},
     )
     return issue(ctx, row, pre=pre)
 
 
 def summary(row, session):
     expires = min(session["created"] + ABSOLUTE, session["last"] + IDLE)
-    return dict(
-        account_id=str(row.account_id),
-        membership_id=str(row.membership_id),
-        role=row.role,
-        csrf_token=session["csrf"],
-        expires_at=timestamp(expires),
-    )
+    return {
+        "account_id": str(row.account_id),
+        "membership_id": str(row.membership_id),
+        "role": row.role,
+        "csrf_token": session["csrf"],
+        "expires_at": timestamp(expires),
+    }
 
 
 def remove(ctx, key, session):
@@ -121,19 +121,19 @@ def issue(ctx, row, *, pre=None):
     now, sid = ctx.rt.now(), token()
     key = ctx.prefix + "session:" + sid
     index = f"{ctx.prefix}devices:{row.account_id}:{row.version}:{row.session_epoch}"
-    data = dict(
-        uid=str(row.account_id),
-        mid=str(row.membership_id),
-        firm=str(row.firm_id),
-        role=row.role,
-        created=now,
-        last=now,
-        version=row.version,
-        epoch=row.session_epoch,
-        device=str(uuid4()),
-        index=index,
-        csrf=token(),
-    )
+    data = {
+        "uid": str(row.account_id),
+        "mid": str(row.membership_id),
+        "firm": str(row.firm_id),
+        "role": row.role,
+        "created": now,
+        "last": now,
+        "version": row.version,
+        "epoch": row.session_epoch,
+        "device": str(uuid4()),
+        "index": index,
+        "csrf": token(),
+    }
     # 同账号操作还持有 PostgreSQL 凭据行锁，索引与会话在 Redis 内一起生效。
     accepted = ctx.cache.eval(
         """

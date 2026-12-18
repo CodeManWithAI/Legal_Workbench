@@ -1,17 +1,38 @@
-import { Brand, Button, Badge, Heading, Section, Empty } from './ui'
-import { initial, type Filters, type Listing, type Session, type Matter } from './api'
+import { Brand, Button, Badge, Heading, Notice, Empty } from './ui'
+import { initial, type Filters, type Listing, type Session } from './api'
+
+import { useState } from 'react'
+import { CaseEditor } from './CaseForm'
+import { DetailsView } from './DetailsView'
+import { type Details, type Options, type Open } from './case-api'
 
 type Props = {
   user: Session
   list?: Listing
-  detail?: Matter
+  detail?: Details
+  options: Options
+  signal: AbortSignal
+  notice: string
   missing?: boolean
   filters: Filters
   logout: () => void
-  open: (path: string, filters?: Filters) => void
+  open: Open
 }
 
-export function Workbench({ user, list, detail, missing, logout, filters, open }: Props) {
+export function Workbench({
+  user,
+  list,
+  detail,
+  missing,
+  logout,
+  filters,
+  open,
+  options,
+  signal,
+  notice,
+}: Props) {
+  const [creating, setCreating] = useState(false)
+  const ctx = { user, options, signal, open }
   const home = () => open('/cases')
   return (
     <div className="min-h-screen lg:pl-56">
@@ -63,36 +84,27 @@ export function Workbench({ user, list, detail, missing, logout, filters, open }
             ← 返回我的案件
           </button>
         )}
-        {missing && <Empty>案件不存在或不可见</Empty>}
-        {detail && (
-          <>
-            <Heading
-              title={detail.title}
-              sub={detail.case_no}
-              action={<Badge tone="green">{detail.status}</Badge>}
-            />
-            <Section title="案件概览" action={<Badge>{detail.permission}</Badge>}>
-              <dl className="grid gap-y-7 border-t border-line py-6 sm:grid-cols-2 lg:grid-cols-3">
-                {[
-                  ['内部案号', detail.case_no],
-                  ['案件类型', detail.case_type],
-                  ['诉讼阶段', detail.stage],
-                  ['主办律师', detail.lead_name],
-                  ['具体案由', detail.cause],
-                  ['代理方', detail.represented_party],
-                ].map(([name, value]) => (
-                  <div key={name}>
-                    <dt className="mb-2 text-muted">{name}</dt>
-                    <dd className="font-medium">{value || <Badge tone="amber">待确认</Badge>}</dd>
-                  </div>
-                ))}
-              </dl>
-            </Section>
-          </>
+        {notice && (
+          <div className="mb-5" role="status">
+            <Notice>{notice}</Notice>
+          </div>
         )}
+        {missing && <Empty>案件不存在或不可见</Empty>}
+        {detail && <DetailsView detail={detail} ctx={ctx} />}
         {list && (
           <>
-            <Heading title="我的案件" sub={'当前可见 ' + list.total + ' 宗案件'} />
+            <Heading
+              title="我的案件"
+              sub={'当前可见 ' + list.total + ' 宗案件'}
+              action={
+                options.can_create && (
+                  <Button tone="primary" onClick={() => setCreating(true)}>
+                    新建案件
+                  </Button>
+                )
+              }
+            />
+            {creating && <CaseEditor ctx={ctx} close={() => setCreating(false)} />}
             <section className="overflow-hidden rounded-xl border border-line bg-paper">
               <form
                 className="flex flex-wrap items-center gap-3 border-b border-line p-4"
@@ -117,7 +129,9 @@ export function Workbench({ user, list, detail, missing, logout, filters, open }
                   defaultValue={filters.case_type}
                 >
                   <option value="">全部类型</option>
-                  <option>民事诉讼</option>
+                  {options.filters.map((t) => (
+                    <option key={t}>{t}</option>
+                  ))}
                 </select>
                 <select
                   className="field w-auto"
@@ -184,7 +198,9 @@ export function Workbench({ user, list, detail, missing, logout, filters, open }
                     </Button>
                   )}
                   {list.next_cursor && (
-                    <Button onClick={() => open('/cases', { ...filters, cursor: list.next_cursor! })}>
+                    <Button
+                      onClick={() => open('/cases', { ...filters, cursor: list.next_cursor! })}
+                    >
                       下一页
                     </Button>
                   )}

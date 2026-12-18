@@ -1,4 +1,8 @@
-# 案轴首个里程碑接口
+# 案轴业务接口
+
+[案件管理接口和复核流程](case-management.md) · [建案、成员、交接及操作记录样例](management.json)
+
+## 基础认证接口
 
 所有路径前加 /api/v1。使用同源 HTTPS 和 UTF-8 JSON。UUID 标识，RFC 3339 带时区时间。成功 HTTP 200，结构见 [四个认证接口逐项样例](auth.json)。body 为 null 时不发送正文。返回 Cache-Control 为 no-store。失败示例如下。
 
@@ -23,8 +27,8 @@
 
 登录错误不区分用户、密码和启用状态。临时身份只能用于一次成功登录。审计仅保留请求号和脱敏事件。
 
-## 案件只读接口
+## 案件查询接口
 
 [示例包含空集合、完整概览及两种故障](cases.json)。GET /cases 接收可选的 status、case_type、q（案名或案号子串）、limit（默认 20，1 到 100）及 cursor。返回当前可见范围内的 total、items 和 next_cursor。末页游标为 null，切换身份或条件须丢弃游标。每条记录与详情字段相同。
 
-GET /cases/{case_id} 接收 UUID，返回内部案号、标题、类型、阶段、状态、主办标识及姓名、权限、可用动作、案由和代理方以及 revision。未知值为 null。两项接口均须持有本人会话，禁止写操作。
+GET /cases/{case_id} 接收 UUID，返回内部案号、标题、类型、阶段、状态、主办标识及姓名、权限、可用动作、案由、代理方、客户目标、创建时间、案件角色以及 revision。未知值为 null。两项接口均须持有本人会话，禁止写操作。

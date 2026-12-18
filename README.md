@@ -8,11 +8,42 @@
 
 重复双击启动会复用正在运行的工作台。Docker Desktop 未运行时启动脚本会尝试拉起它，冷启动请稍候。首次初始化空演示库时，启动窗口会要求输入两遍主办账号的密码（12 至 512 位），输入时字符不回显。已有密码不会被覆盖。请为本机 PoC 单独设置密码，不要用于其他系统。
 
-## 本次范围
+## V0.2 案件管理 · 已归档
 
-[简化登录与启停](openspec/changes/simplify-local-login/proposal.md) 根据用户确认调整 [原方案](openspec/changes/project-foundation/design.md) 和 [PRD V3.8](../开发参考文档/案轴CaseAxis_产品需求文档PRD_V3.8_PoC验证版.md) 所述首版登录流程。仅使用账号密码，不要求手机验证器或微信。旧版报告只记录当时的行为。
+用 `lead` 登录，在「我的案件」点「新建案件」，为自己创建一件模拟案件。打开「团队与权限」添加协办和助理，给助理授权、撤权后再授权。把这件新案交给 `successor`，换号后逐项确认授权并查看「操作记录」。请保留初始案件用于对照。详细步骤见[操作说明](case-management-guide.md)。
 
-本地 PoC 只读展示一宗合成案件。主办 lead 可打开案件，其余三名预置成员为助理 assistant、接任律师 successor 和无权成员 observer。他们没有预置密码和案件权限。若另需验证无权场景，可在本机 PowerShell 运行 `.\scripts\axis.ps1 password observer` 单独设置其密码。重复执行不能重置已有账号。没有开放注册接口。
+本版支持建案、编辑、团队管理、授权、主办交接和操作追溯。上传权仅记录本案权限，尚未接入文件收件、材料解析或 AI。首次升级先看[数据库升级与恢复](database/UPGRADE.md)。[任务清单](openspec/changes/archive/2026-12-18-case-management/tasks.md) · [接口](contracts/api/case-management.md) · [测试报告](tests/reports/case-management.md)
+
+## 当前功能与正式规范
+
+本机 PoC 使用账号密码直接登录。按用户确认的[简化登录方案](openspec/changes/archive/2026-12-18-simplify-local-login/proposal.md)，[原设计](openspec/changes/archive/2026-12-18-project-foundation/design.md)和 [PRD V3.8](../开发参考文档/案轴CaseAxis_产品需求文档PRD_V3.8_PoC验证版.md) 中的手机验证步骤已取消。历史报告保留当时的测试结果。
+
+| 正式规范 | 已交付功能 |
+| --- | --- |
+| [本机运行](openspec/specs/local-runtime/spec.md) | 本机 HTTPS、PostgreSQL、Redis、MinIO、依赖检查及重启保留数据 |
+| [桌面登录](openspec/specs/desktop-login/spec.md) | Windows 双击启停、密码登录、七个独立测试身份 |
+| [认证与会话](openspec/specs/user-auth/spec.md) | 登录失败限制、会话时限、设备数量、退出与撤销、身份审计、敏感操作密码复核 |
+| [案件工作台](openspec/specs/case-workbench/spec.md) | 按有效成员关系查询案件、搜索、筛选、分页、建案、四页签和主办资料维护 |
+| [案件团队](openspec/specs/case-team/spec.md) | 增减成员、授予和撤销上传权、主办交接、暂停与逐项确认 |
+| [操作审计](openspec/specs/case-audit/spec.md) | 主办查看本案历史，其他成员仅查看本人操作 |
+
+[案件管理归档](openspec/changes/archive/2026-12-18-case-management/proposal.md) · [V0.2 验收与归档复测](tests/reports/case-management.md)
+
+## 测试账号
+
+在已生成密码清单的电脑上双击 **查看测试账号.bat**，点对应行的「显示」后可按 Ctrl+C 复制。主办账号沿用原密码。其他测试密码使用当前 Windows 用户加密保存在 `.local/demo-accounts.clixml`，不要分享此文件或提交到 Git。
+
+| 身份 | 账号 | 初始案件权限 |
+|---|---|---|
+| 主办律师 | `lead` | 可管理初始模拟案件，可建案 |
+| 协办律师 | `counsel` | 入组后可读，上传需单独授权 |
+| 律师助理 | `assistant` | 入组后可读，上传需单独授权 |
+| 律所管理员 | `admin` | 无案件权限 |
+| 系统运维 | `ops` | 无案件权限 |
+| 接任律师 | `successor` | 可建案和接任主办，初始案不可见 |
+| 无权律师（隔离测试） | `observer` | 无案件权限 |
+
+表中为初始状态，每个案件独立判断成员与权限。只有 `lead` 和 `successor` 可以建案。管理员和运维账号没有额外系统权限或专属管理页面。客户不设账号。更换身份前请先退出登录。在其他电脑上初始化时不提供通用密码，可运行 `.\scripts\axis.ps1 password assistant` 为未设置密码的账号单独设密，将 assistant 换成对应账号。重复执行不会覆盖原密码，也不会恢复已撤销的权限。
 
 ## 排查
 
@@ -41,7 +72,7 @@ Import-Certificate -FilePath (Resolve-Path .local\localhost.cer) -CertStoreLocat
 
 ## 验收与开发
 
-[本次变更清单](openspec/changes/simplify-local-login/tasks.md) · [验收报告](tests/reports/simplify-local-login.md) · [接口约定](contracts/api/README.md) · [历史报告](tests/reports/project-foundation.md)
+[基础工程任务](openspec/changes/archive/2026-12-18-project-foundation/tasks.md) · [简化登录任务](openspec/changes/archive/2026-12-18-simplify-local-login/tasks.md) · [验收与归档复测](tests/reports/simplify-local-login.md) · [接口约定](contracts/api/README.md) · [历史报告](tests/reports/project-foundation.md)
 
 ~~~powershell
 npm.cmd --prefix apps/web run build

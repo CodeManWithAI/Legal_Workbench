@@ -13,7 +13,11 @@ export type Matter = {
   title: string
   case_type: string
   stage: string
+  lead_id: string
   lead_name: string
+  created_at: string
+  goal: string | null
+  case_role: string
   status: string
   permission: string
   cause: string | null
@@ -30,6 +34,7 @@ export class Failure extends Error {
     public status: number,
     message: string,
     public rid?: string,
+    public code?: string,
   ) {
     super(message)
   }
@@ -37,9 +42,21 @@ export class Failure extends Error {
 
 export async function api<T>(
   path: string,
-  opts: { token?: string; body?: object; active?: boolean; signal: AbortSignal },
+  opts: {
+    method?: 'GET' | 'POST' | 'PATCH'
+    key?: string
+    revision?: number
+    proof?: string
+    token?: string
+    body?: object
+    active?: boolean
+    signal: AbortSignal
+  },
 ): Promise<T> {
   const headers = new Headers()
+  if (opts.key) headers.set('Idempotency-Key', opts.key)
+  if (opts.revision !== undefined) headers.set('If-Match', '"' + opts.revision + '"')
+  if (opts.proof) headers.set('X-Step-Up', opts.proof)
   if (opts.token) headers.set('X-CSRF-Token', opts.token)
   if (opts.body) headers.set('Content-Type', 'application/json')
   if (opts.active) headers.set('X-CaseAxis-Activity', 'user')
@@ -47,13 +64,13 @@ export async function api<T>(
     const res = await fetch('/api/v1' + path, {
       credentials: 'same-origin',
       cache: 'no-store',
-      method: opts.token ? 'POST' : 'GET',
+      method: opts.method ?? (opts.token ? 'POST' : 'GET'),
       body: opts.body && JSON.stringify(opts.body),
       headers,
       signal: AbortSignal.any([opts.signal, AbortSignal.timeout(10000)]),
     })
     const obj = await res.json()
-    if (!res.ok) throw new Failure(res.status, obj.error.message, obj.request_id)
+    if (!res.ok) throw new Failure(res.status, obj.error.message, obj.request_id, obj.error.code)
     return obj.data
   } catch (e) {
     if (e instanceof Failure) throw e

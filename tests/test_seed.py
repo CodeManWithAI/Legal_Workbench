@@ -27,12 +27,12 @@ def test_initialize(space, runtime, capsys):
     for key in PEOPLE:
         assert enroll(admin, key, prompt)
     before = snapshot()
-    assert len(before) == 4 and all(r[-1] and r[5] is None for r in before)
+    assert len(before) == len(PEOPLE) and all(r[-1] and r[5] is None for r in before)
     assert [r[0] for r in before if r[3]] == ["lead"]
     seed(admin)
     for key in PEOPLE:
         assert not enroll(admin, key, prompt)
-    assert before == snapshot() and len(secrets) == 4
+    assert before == snapshot() and len(secrets) == len(PEOPLE)
     with admin.begin() as conn:
         conn.execute(text("UPDATE case_member SET active=false"))
     seed(admin)

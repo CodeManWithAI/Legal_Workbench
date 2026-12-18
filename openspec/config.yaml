@@ -1,29 +1,32 @@
 schema: spec-driven
-
-context: |
-  Language: 简体中文
-  All artifacts must be written in 简体中文.
-  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
 skillsScope: project
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+context: |
+  案轴 CaseAxis 的需求、方案、场景、任务和验收记录使用简体中文。
+  保留 OpenSpec 模板要求的英文结构标题、SHALL/MUST、WHEN/THEN 及代码标识符。
+  依据 PRD V3.8、PoC 技术实施方案和用户后续已确认的变更界定范围。发生冲突时遵循最新确认的决定。
+  优先交付可演示、可验证的最小业务流程。沿用现有工程，保留原始前端原型。未经用户确认不新增付费 AI 调用。
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+rules:
+  proposal:
+    - 说明用户要完成的操作、当前缺口、本次范围、明确暂缓的内容和可现场验证的结果。
+    - 区分新增能力与修改已有能力，指出受影响的页面、接口、数据或既有规范。
+  design:
+    - 说明如何复用现有工程、关键技术取舍和失败时的处理。按需描述接口、数据迁移、兼容性和回退方案。
+    - 涉及案件或证据时，明确服务端鉴权、数据隔离和操作留痕。区分真实处理、人工标注和模拟结果。
+  specs:
+    - 用可观察的行为描述需求，每项需求至少包含一个可验证场景。修改已有需求时保留仍有效的场景。
+    - 涉及权限时覆盖获权和拒绝场景。涉及提交或重试时说明失败后数据状态及重复提交的预期结果。
+  tasks:
+    - 按依赖顺序拆成带编号的 Markdown 复选框，每项写明可核对的完成结果。
+    - 安排本次功能测试、受影响功能的回归测试和验收记录。涉及界面时安排浏览器验证。
+
+operations:
+  apply:
+    guidance:
+      - 按已确认的方案实施，每完成一项立即更新 tasks.md。受阻或尚未验证的测试任务保持未完成。
+      - 执行功能测试和回归测试，记录实际结果、未验证项和可复现的验收步骤。测试通过后等待用户验收。
+  archive:
+    guidance:
+      - 仅在用户验收通过并要求归档后执行。先核对任务完成情况、测试结果和未解决问题。
+      - 检查相关变更是否对同一行为有冲突要求，按最新确认的决定同步正式规范。归档后校验规范并报告归档位置。

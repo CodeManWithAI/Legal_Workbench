@@ -10,7 +10,10 @@ from sqlalchemy import text
 
 PEOPLE = {
     "lead": ("林知远", "主办律师", True),
+    "counsel": ("林书瑶", "协办律师", False),
     "assistant": ("周晴", "律师助理", False),
+    "admin": ("顾宁", "律所管理员", False),
+    "ops": ("方远", "系统运维", False),
     "successor": ("宋川", "接任律师", True),
     "observer": ("陈溪", "律师", False),
 }
@@ -27,13 +30,13 @@ def seed(admin):
             uid = db.scalar(
                 text("""INSERT INTO account(login_key,display_name) VALUES (:key,:name)
                 ON CONFLICT (login_key) DO UPDATE SET login_key=excluded.login_key RETURNING id"""),
-                dict(key=key, name=name),
+                {"key": key, "name": name},
             )
             member = db.scalar(
                 text("""INSERT INTO firm_member(firm_id,account_id,role,can_lead)
                 VALUES (:firm,:uid,:role,:eligible) ON CONFLICT (firm_id,account_id)
                 DO UPDATE SET account_id=excluded.account_id RETURNING id"""),
-                dict(firm=firm, uid=uid, role=role, eligible=can_lead),
+                {"firm": firm, "uid": uid, "role": role, "eligible": can_lead},
             )
             if key == "lead":
                 owner = member
@@ -41,14 +44,17 @@ def seed(admin):
             text("""INSERT INTO case_file(firm_id,case_no,title,case_type,stage,status,lead_id)
             VALUES (:firm,'YH-2026-001','青禾公司与远山公司借贷纠纷（模拟）','民事诉讼','一审','办理中',:lead)
             ON CONFLICT (firm_id,case_no) DO NOTHING RETURNING id"""),
-            dict(firm=firm, lead=owner),
+            {"firm": firm, "lead": owner},
         )
         if case:
-            db.execute(
-                text("""INSERT INTO case_member(firm_id,case_id,membership_id,is_lead)
-                VALUES (:firm,:case,:owner,true)"""),
-                dict(firm=firm, case=case, owner=owner),
+            # 升级样本也会使用此种子初始化 v3。
+            legacy = db.scalar(text("SELECT version_num FROM alembic_version")) == "v3_password"
+            sql = (
+                "INSERT INTO case_member(firm_id,case_id,membership_id,is_lead) VALUES (:f,:c,:m,true)"
+                if legacy
+                else "INSERT INTO case_member(firm_id,case_id,membership_id,is_lead,case_role) VALUES (:f,:c,:m,true,'lead')"
             )
+            db.execute(text(sql), {"f": firm, "c": case, "m": owner})
 
 
 def enroll(admin, key, prompt):
@@ -58,7 +64,7 @@ def enroll(admin, key, prompt):
         row = db.execute(
             text("""SELECT a.id, c.account_id FROM account a LEFT JOIN credential c
             ON c.account_id=a.id WHERE a.login_key=:key AND a.active"""),
-            dict(key=key),
+            {"key": key},
         ).one_or_none()
     if row is None:
         raise ValueError("请先初始化并确认账号处于启用状态。")
@@ -72,13 +78,13 @@ def enroll(admin, key, prompt):
         created = db.scalar(
             text("""INSERT INTO credential (account_id,password_hash,enabled)
            VALUES (:id,:digest,true) ON CONFLICT DO NOTHING RETURNING account_id"""),
-            dict(id=row.id, digest=digest),
+            {"id": row.id, "digest": digest},
         )
         if created:
             db.execute(
                 text("""INSERT INTO identity_audit(request_id,account_id,event,result,reason)
                 VALUES (gen_random_uuid(),:id,'enroll','ok','local')"""),
-                dict(id=created),
+                {"id": created},
             )
         return bool(created)
 

@@ -43,7 +43,25 @@ def test_all_routes():
         for route in app.routes
         for verb in route.methods
     }
-    assert routes == set(login) | {"GET /cases", "GET /cases/{case_id}"} and len(routes) == 6
-    assert cases["GET /cases"]["data"] == dict(items=[], next_cursor=None, total=0)
+    extension = json.loads((ROOT / "contracts/api/management.json").read_text(encoding="utf8"))
+    assert routes == set(login) | {"GET /cases", "GET /cases/{case_id}"} | set(extension)
+    assert all(example["status"] in (200, 201) for example in extension.values())
+    assert cases["GET /cases"]["data"] == {"items": [], "next_cursor": None, "total": 0}
     for status in ["404", "503"]:
         assert set(cases[status]["error"]) == {"code", "message", "retryable"}
+
+
+def test_response_versions():
+    from uuid import uuid4
+
+    from caseaxis.protocol import result
+
+    rid = uuid4()
+    assert json.loads(result(rid, {"revision": 1}, 201).body)["data"]["revision"] == 1
+    for status, reason, code in [
+        (409, None, "DEVICE_LIMIT"),
+        (409, "KEY_CONFLICT", "KEY_CONFLICT"),
+        (409, "STATE_CONFLICT", "STATE_CONFLICT"),
+        (412, None, "STALE_REVISION"),
+    ]:
+        assert json.loads(result(rid, None, status, reason).body)["error"]["code"] == code

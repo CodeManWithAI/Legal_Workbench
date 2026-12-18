@@ -8,9 +8,11 @@ import pytest
 from caseaxis.runtime import ROOT
 from sqlalchemy import text
 
-from database.seeds.demo import seed
+from database.seeds.demo import enroll, seed
 from scripts.diagnose import BUCKET, checksum, report, storage, write_object
 from tests.support import CASES, Browser, prepare, reset
+from tests.test_case_commands import info, new
+from tests.test_case_team import add, allow
 
 
 @contextmanager
@@ -56,6 +58,14 @@ def test_recovery(space, runtime, request):
             rid = result.json()["request_id"]
             first = a.client.get(CASES).json()["data"]["items"][0]["id"]
             print("MinIO 中断仍可登录，案件请求成功")
+        users["assistant"] = uuid4().hex
+        assert enroll(admin, "assistant", users.__getitem__)
+        other = Browser(runtime, users, "assistant").sign_in()
+        case = new(a, "重启保留验证")
+        member_id = add(a, case, "assistant", other)
+        grant = allow(a, case, member_id)
+        assert other.logout().status_code == 200
+        previous = info(a, case)
         for name in ["postgres", "redis"]:
             with stopped(name):
                 assert not report(runtime)
@@ -72,11 +82,15 @@ def test_recovery(space, runtime, request):
                 assert session.status_code == 200
                 print(name, "恢复后会话有效")
             assert a.client.get(CASES + "/" + first).json()["data"]["id"] == first
+            assert info(a, case) == previous
+            rows = info(a, case + "/grants")["items"]
+            assert len(rows) == 1 and rows[0]["id"] == grant["id"] and rows[0]["state"] == "active"
+            assert info(a, case + "/audit")["total"] == 3
         seed(admin)
         with admin.connect() as db:
             assert (
                 db.scalar(
-                    text("SELECT event FROM identity_audit WHERE request_id=:id"), dict(id=rid)
+                    text("SELECT event FROM identity_audit WHERE request_id=:id"), {"id": rid}
                 )
                 == "login"
             )
