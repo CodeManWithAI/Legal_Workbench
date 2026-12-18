@@ -40,12 +40,27 @@ def space():
 def runtime(space):
     rt = Runtime(space[0])
     yield rt
+    from caseaxis.runtime import CFG
+    from caseaxis.vault import Vault
+
+    if CFG.get("INTAKE_PASSWORD") and space[0].startswith("caseaxis_test_"):
+        store = Vault(rt)
+        for kind in ("parts", "pending", "isolated", "original"):
+            for obj in store.client.list_objects(
+                "caseaxis-lab",
+                prefix=kind + "/" + space[0] + "/",
+                recursive=True,
+                include_version=True,
+            ):
+                store.remove(obj.object_name, obj.version_id)
     rt.db.dispose()
     rt.cache.close()
 
 
 def pytest_addoption(parser):
-    parser.addoption("--live", action="store_true", help="使用真实 Chrome 运行端到端测试")
+    parser.addoption(
+        "--live", action="store_true", help="使用真实 Chrome 运行端到端测试"
+    )
     parser.addoption("--outages", action="store_true", help="显式运行容器中断演练")
 
 

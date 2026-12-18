@@ -20,7 +20,13 @@ const labels = {
   handover: '主办交接',
   confirm: '确认授权',
 }
-type Job = { action: keyof typeof labels; member?: Member; grant?: Grant }
+const permissions: Record<string, string> = {
+  upload: '上传',
+  read_original: '原件查看',
+  organize: '整理',
+}
+const scopeNames: Record<string, string> = { case: '本案', task: '指定任务', item: '指定条目' }
+type Job = { permission?: string; action: keyof typeof labels; member?: Member; grant?: Grant }
 type Props = { ctx: Context; detail: Details }
 const states: Record<string, string> = {
   active: '已授权',
@@ -37,7 +43,7 @@ export function Team({ ctx, detail }: Props) {
   return (
     <Section
       title="办案团队"
-      sub="上传权限仅用于本案。文件接入尚未开放。"
+      sub="各项权限单独授予，复核密码后生效。"
       action={
         manage && (
           <div className="flex gap-2">
@@ -58,23 +64,10 @@ export function Team({ ctx, detail }: Props) {
       <ul className="divide-y divide-line border-t border-line">
         {members.map((m) => {
           const rows = grants.filter((g) => g.grantee_id === m.id)
-          const current = rows.find((g) => ['active', 'paused'].includes(g.state))
-          const g = current ?? rows[0]
           const lead = m.role === 'lead'
           const mine = m.member_id === ctx.user.membership_id
           const visible = manage || mine || lead
-          const buttons = (action: Job['action']) => (
-            <button
-              type="button"
-              onClick={() => setJob({ action, member: m, grant: current })}
-              className={
-                'min-h-10 font-medium ' +
-                (action === 'remove' || action === 'revoke' ? 'text-rust' : 'text-teal')
-              }
-            >
-              {labels[action]}
-            </button>
-          )
+          const current = rows.filter((g) => ['active', 'paused'].includes(g.state))
           return (
             <li
               key={m.id}
@@ -96,27 +89,70 @@ export function Team({ ctx, detail }: Props) {
                 </div>
               </div>
               {visible && (
-                <div className="min-w-36 flex-1">
-                  <Badge
-                    tone={
-                      lead || current?.state === 'active' ? 'green' : current ? 'amber' : 'neutral'
-                    }
-                  >
-                    上传 · {lead ? '默认允许' : g ? states[g.state] : '未授权'}
-                  </Badge>
-                  {current && (
-                    <p className="mt-1 text-xs text-muted">截至 {showDate(current.valid_until)}</p>
+                <div className="flex-1 min-w-0 lg:col-span-2 grid gap-2">
+                  {Object.entries(permissions)
+                    .filter(([key]) => ctx.options.evidence_intake || key === 'upload')
+                    .map(([key, text]) => {
+                      const g = current.find((g) => g.action === key)
+                      const last = g ?? rows.find((g) => g.action === key)
+                      return (
+                        <div className="flex gap-2 items-center flex-wrap" key={key}>
+                          <Badge
+                            tone={lead || g?.state === 'active' ? 'green' : g ? 'amber' : 'neutral'}
+                          >
+                            {text} · {lead ? '默认允许' : last ? states[last.state] : '未授权'}
+                          </Badge>
+                          {g && (
+                            <span className="text-xs text-muted">
+                              {scopeNames[g.scope]} · {g.levels?.join(' / ')}
+                              {g.ids?.length > 0 && ' · ' + g.ids.length + ' 项'} · 至{' '}
+                              {showDate(g.valid_until)}
+                            </span>
+                          )}
+                          {manage && !lead && (
+                            <div className="ml-auto flex flex-wrap gap-3">
+                              {g?.can_confirm && (
+                                <button
+                                  className="text-teal"
+                                  onClick={() =>
+                                    setJob({
+                                      action: 'confirm',
+                                      member: m,
+                                      grant: g,
+                                      permission: key,
+                                    })
+                                  }
+                                >
+                                  {key === 'upload' ? '确认授权' : '确认' + text + '权'}
+                                </button>
+                              )}
+                              <button
+                                className={g ? 'text-rust' : 'text-teal'}
+                                onClick={() =>
+                                  setJob({
+                                    action: g ? 'revoke' : 'grant',
+                                    member: m,
+                                    grant: g,
+                                    permission: key,
+                                  })
+                                }
+                              >
+                                {g ? '撤销' : '授予'}
+                                {text}权
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })}
+                  {manage && !lead && (
+                    <button
+                      className="justify-self-end text-rust"
+                      onClick={() => setJob({ action: 'remove', member: m, grant: current[0] })}
+                    >
+                      移除成员
+                    </button>
                   )}
-                  {manage && current?.state === 'paused' && !current.can_confirm && (
-                    <p className="mt-1 text-xs text-muted">此前交接已暂停，需先撤销再授权</p>
-                  )}
-                </div>
-              )}
-              {manage && !lead && (
-                <div className="flex flex-wrap gap-x-4 lg:justify-end">
-                  {current?.can_confirm && buttons('confirm')}
-                  {buttons(current ? 'revoke' : 'grant')}
-                  {buttons('remove')}
                 </div>
               )}
             </li>
@@ -140,7 +176,9 @@ function TeamDialog({ ctx, detail, job, close }: Props & { job: Job; close: () =
   const end = localDate(
     action === 'confirm' ? Date.parse(grant!.valid_until) : Date.now() + 30 * 86400000,
   )
-  const label = labels[action]
+  const permission = job.permission ?? 'upload'
+  const [scope, setScope] = useState('case')
+  const label = labels[action].replace('上传', permissions[permission])
   return (
     <CaseForm
       ctx={ctx}
@@ -181,7 +219,23 @@ function TeamDialog({ ctx, detail, job, close }: Props & { job: Job; close: () =
             break
           case 'grant':
             path = base + '/grants'
-            payload = { grantee_id: member!.id, action: 'upload', scope: 'case', valid_until }
+            payload = {
+              grantee_id: member!.id,
+              action: permission,
+              scope: !ctx.options.evidence_intake
+                ? 'case'
+                : {
+                    kind: scope,
+                    levels: form.getAll('levels'),
+                    ids:
+                      scope === 'case'
+                        ? []
+                        : String(form.get('ids'))
+                            .trim()
+                            .split(/[,，\s]+/),
+                  },
+              valid_until,
+            }
             break
           default:
             target_id = grant!.id
@@ -221,21 +275,51 @@ function TeamDialog({ ctx, detail, job, close }: Props & { job: Job; close: () =
       {adding && <Notice>入组后可以查阅案件基本信息。上传权限需要单独授予。</Notice>}
       {handover && (
         <Notice tone="red">
-          交接后你将完全退出本案，失去本案访问权限。现有上传授权暂停，由接任律师逐项确认。
+          交接后你将完全退出本案，失去本案访问权限。现有授权暂停，由接任律师逐项确认。
         </Notice>
       )}
       {action === 'remove' && (
         <Notice tone="red">
-          移除后该成员将无法访问本案。{grant ? '其上传授权也将一并撤销。' : ''}
+          移除后该成员将无法访问本案。{grant ? '其授权也将一并撤销。' : ''}
         </Notice>
       )}
-      {action === 'revoke' && <Notice>本次只撤销上传权限，该成员仍然可以查看本案基本信息。</Notice>}
+      {action === 'revoke' && (
+        <Notice>本次只撤销{permissions[permission]}权，该成员仍然可以查看本案基本信息。</Notice>
+      )}
       {granting && (
         <>
           <Notice>
-            范围为本案，仅授予上传资格，不包含阅卷、审核和导出。
+            本次仅授予{permissions[permission]}权。
+            {grant && scopeNames[grant.scope] + ' · ' + (grant.levels ?? []).join(' / ')}
             {action === 'confirm' ? '确认后将另发授权，有效期不能超过原截止时间。' : ''}
           </Notice>
+          {ctx.options.evidence_intake && action === 'grant' && (
+            <>
+              <Field label="授权范围">
+                <select className="field" value={scope} onChange={(e) => setScope(e.target.value)}>
+                  {Object.entries(scopeNames).map(([k, v]) => (
+                    <option value={k} key={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              {scope !== 'case' && (
+                <Field label={scopeNames[scope] + ' ID（从收件页复制，可用逗号分隔）'}>
+                  <input name="ids" className="field" required />
+                </Field>
+              )}
+              <fieldset className="flex gap-5">
+                <legend className="mb-2">允许的敏感等级</legend>
+                {['L1', 'L2', 'L3'].map((k) => (
+                  <label key={k}>
+                    <input type="checkbox" name="levels" defaultChecked={k !== 'L3'} value={k} />{' '}
+                    {k}
+                  </label>
+                ))}
+              </fieldset>
+            </>
+          )}
           <Field label="授权截止时间">
             <input
               type="datetime-local"

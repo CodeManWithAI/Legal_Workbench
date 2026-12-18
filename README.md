@@ -8,13 +8,19 @@
 
 重复双击启动会复用正在运行的工作台。Docker Desktop 未运行时启动脚本会尝试拉起它，冷启动请稍候。首次初始化空演示库时，启动窗口会要求输入两遍主办账号的密码（12 至 512 位），输入时字符不回显。已有密码不会被覆盖。请为本机 PoC 单独设置密码，不要用于其他系统。
 
+## V0.3 证据收件 · 已归档
+
+从案件详情的「证据收件」进入，支持补证任务、分片续传、逐件回执、离线检查、原件核验、来源核对及纠错。沿用七个账号和密码登录，上传、原件查看、整理分别授权。仅使用合成材料，不接入 AI。生成样本用 `.\scripts\axis.ps1 samples`，单独检查收件环境用 `.\scripts\axis.ps1 intake`。
+
+[操作说明](V0.3.md) · [测试报告](tests/reports/evidence-intake.md) · [接口](contracts/api/intake.md) · [开发任务](openspec/changes/archive/2026-12-18-evidence-intake/tasks.md)
+
 ## V0.2 案件管理 · 已归档
 
 用 `lead` 登录，在「我的案件」点「新建案件」，为自己创建一件模拟案件。打开「团队与权限」添加协办和助理，给助理授权、撤权后再授权。把这件新案交给 `successor`，换号后逐项确认授权并查看「操作记录」。请保留初始案件用于对照。详细步骤见[操作说明](case-management-guide.md)。
 
-本版支持建案、编辑、团队管理、授权、主办交接和操作追溯。上传权仅记录本案权限，尚未接入文件收件、材料解析或 AI。首次升级先看[数据库升级与恢复](database/UPGRADE.md)。[任务清单](openspec/changes/archive/2026-12-18-case-management/tasks.md) · [接口](contracts/api/case-management.md) · [测试报告](tests/reports/case-management.md)
+V0.2 支持建案、编辑、团队管理、授权、主办交接和操作追溯。V0.2 的上传权用于记录授权，V0.3 已接通实际收件。首次升级先看[数据库升级与恢复](database/UPGRADE.md)。[任务清单](openspec/changes/archive/2026-12-18-case-management/tasks.md) · [接口](contracts/api/case-management.md) · [测试报告](tests/reports/case-management.md)
 
-## 当前功能与正式规范
+## 已归档功能与正式规范
 
 本机 PoC 使用账号密码直接登录。按用户确认的[简化登录方案](openspec/changes/archive/2026-12-18-simplify-local-login/proposal.md)，[原设计](openspec/changes/archive/2026-12-18-project-foundation/design.md)和 [PRD V3.8](../开发参考文档/案轴CaseAxis_产品需求文档PRD_V3.8_PoC验证版.md) 中的手机验证步骤已取消。历史报告保留当时的测试结果。
 
@@ -23,9 +29,11 @@
 | [本机运行](openspec/specs/local-runtime/spec.md) | 本机 HTTPS、PostgreSQL、Redis、MinIO、依赖检查及重启保留数据 |
 | [桌面登录](openspec/specs/desktop-login/spec.md) | Windows 双击启停、密码登录、七个独立测试身份 |
 | [认证与会话](openspec/specs/user-auth/spec.md) | 登录失败限制、会话时限、设备数量、退出与撤销、身份审计、敏感操作密码复核 |
-| [案件工作台](openspec/specs/case-workbench/spec.md) | 按有效成员关系查询案件、搜索、筛选、分页、建案、四页签和主办资料维护 |
-| [案件团队](openspec/specs/case-team/spec.md) | 增减成员、授予和撤销上传权、主办交接、暂停与逐项确认 |
+| [案件工作台](openspec/specs/case-workbench/spec.md) | 按有效成员关系查询案件、搜索、筛选、分页、建案、案件详情五个页签和主办资料维护 |
+| [案件团队](openspec/specs/case-team/spec.md) | 增减成员、按范围分别管理上传、原件查看和整理权限、交接与逐项确认 |
 | [操作审计](openspec/specs/case-audit/spec.md) | 主办查看本案历史，其他成员仅查看本人操作 |
+| [证据收件](openspec/specs/evidence-intake/spec.md) | 补证任务、来源登记、分片续传、独立交付与回执 |
+| [原件管理](openspec/specs/evidence-originals/spec.md) | 离线检查、只读版本、来源核对、补正和误传封锁 |
 
 [案件管理归档](openspec/changes/archive/2026-12-18-case-management/proposal.md) · [V0.2 验收与归档复测](tests/reports/case-management.md)
 
@@ -80,7 +88,7 @@ npm.cmd --prefix apps/web run build
 .\scripts\axis.ps1 verify
 ~~~
 
-test 运行后端、契约和预检测试。verify 加跑真实 Chrome，使用测试数据库、独立 Redis 前缀和临时浏览器配置。仅在没有其他人使用案轴时执行下面的全套回归，其中包含三个数据容器的短暂停机和恢复。
+test 运行后端、契约和预检测试。verify 加跑真实 Chrome，使用测试数据库、独立 Redis 前缀和临时浏览器配置。下面的全套回归还会创建单独的 Compose 工程，用独立端口、凭据和临时卷演练三个数据容器的停机和恢复。结束后自动清理该测试工程。
 
 ~~~powershell
 $env:PYTHONPATH="$PWD\apps\business-api;$PWD"

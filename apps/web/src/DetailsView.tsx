@@ -3,10 +3,22 @@ import { Badge, Button, Empty, Heading, Section } from './ui'
 import { Tabs, tabs } from './Controls'
 import { type Context, type Details, type Entry, roleNames, showDate } from './case-api'
 import { CaseEditor } from './CaseForm'
+import { Intake } from './Intake'
 import { Team } from './Team'
 
 const verbs: Record<string, string> = {
   create: '创建案件',
+  create_task: '派发补证任务',
+  create_batch: '登记收件清单',
+  upload_session: '申请传输会话',
+  save_part: '接收分片',
+  merge: '校验合并',
+  submit: '提交收件',
+  scan: '本机安全检查',
+  original: '读取原件',
+  organization: '整理材料',
+  source_check: '核对来源',
+  report_misfile: '报告误传',
   edit: '编辑案件信息',
   grant: '授予上传权',
   revoke: '撤销上传权',
@@ -28,6 +40,13 @@ function Event({ event: e }: { event: Entry }) {
   const info = e.details
   const detail = [
     info.name,
+    info.permission === 'organize'
+      ? '整理权'
+      : info.permission === 'read_original'
+        ? '原件查看权'
+        : '',
+    info.decision,
+    info.state,
     info.reason,
     info.fields?.map((f) => fields[f]).join('、'),
     info.until ? '有效期至 ' + showDate(info.until) : '',
@@ -40,8 +59,16 @@ function Event({ event: e }: { event: Entry }) {
     <li className="flex flex-wrap items-start justify-between gap-2 py-3.5">
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-2">
-          <strong>{e.actor_name}</strong>
-          {e.action.startsWith('review-') ? '密码复核' : (verbs[e.action] ?? e.action)}
+          <strong>{e.actor_role === 'system' ? '本机检查服务' : e.actor_name}</strong>
+          {e.action.startsWith('review-')
+            ? '密码复核'
+            : info.permission &&
+                info.permission !== 'upload' &&
+                ['grant', 'revoke'].includes(e.action)
+              ? e.action === 'grant'
+                ? '授予'
+                : '撤销'
+              : (verbs[e.action] ?? e.action)}
           {e.outcome === 'deny' && <Badge tone="red">已拒绝</Badge>}
         </p>
         {detail && <p className="mt-1 break-words text-muted">{detail}</p>}
@@ -145,6 +172,16 @@ export function DetailsView({ ctx, detail }: { ctx: Context; detail: Details }) 
           </div>
         )}
         {tab === tabs[2] && <Team detail={detail} ctx={ctx} />}
+        {tab === tabs[4] &&
+          (ctx.options.evidence_intake ? (
+            <Intake ctx={ctx} item={m} />
+          ) : (
+            <Section title="当前服务为 V0.2">
+              <p>
+                证据收件需要启动 V0.3。请保存操作并退出登录，再依次双击「停止案轴」和「启动案轴」。
+              </p>
+            </Section>
+          ))}
         {history && (
           <Section
             title={overview ? '最近操作' : '操作历史'}

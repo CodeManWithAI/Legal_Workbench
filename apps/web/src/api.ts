@@ -43,7 +43,9 @@ export class Failure extends Error {
 export async function api<T>(
   path: string,
   opts: {
-    method?: 'GET' | 'POST' | 'PATCH'
+    method?: 'GET' | 'POST' | 'PATCH' | 'PUT'
+    binary?: boolean
+    part?: { blob: Blob; sha: string }
     key?: string
     revision?: number
     proof?: string
@@ -59,16 +61,24 @@ export async function api<T>(
   if (opts.proof) headers.set('X-Step-Up', opts.proof)
   if (opts.token) headers.set('X-CSRF-Token', opts.token)
   if (opts.body) headers.set('Content-Type', 'application/json')
+  if (opts.part) {
+    headers.set('Content-Type', 'application/octet-stream')
+    headers.set('X-Part-SHA256', opts.part.sha)
+  }
   if (opts.active) headers.set('X-CaseAxis-Activity', 'user')
   try {
     const res = await fetch('/api/v1' + path, {
       credentials: 'same-origin',
       cache: 'no-store',
       method: opts.method ?? (opts.token ? 'POST' : 'GET'),
-      body: opts.body && JSON.stringify(opts.body),
+      body: opts.part?.blob ?? (opts.body && JSON.stringify(opts.body)),
       headers,
-      signal: AbortSignal.any([opts.signal, AbortSignal.timeout(10000)]),
+      signal: AbortSignal.any([
+        opts.signal,
+        AbortSignal.timeout(opts.part || opts.binary ? 60000 : 15000),
+      ]),
     })
+    if (opts.binary && res.ok) return (await res.blob()) as T
     const obj = await res.json()
     if (!res.ok) throw new Failure(res.status, obj.error.message, obj.request_id, obj.error.code)
     return obj.data

@@ -13,6 +13,8 @@ dependencies = [
     "minio>=7.2,<8",
     "argon2-cffi>=23,<26",
     "cryptography>=44",
+    "pillow>=11",
+    "pypdf>=6",
 ]
 
 [dependency-groups]
@@ -21,6 +23,7 @@ dev = [
     "playwright>=1.51,<2",
     "ruff>=0.11",
     "httpx2>=2.18.1",
+    "reportlab>=4",
 ]
 
 [tool.pytest.ini_options]

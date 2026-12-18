@@ -114,8 +114,19 @@ def check(env=ENV, home=HOME, services=False):
     print("预检通过。本机时间", now.astimezone().isoformat(timespec="seconds"))
 
 
+def intake():
+    if not ENV.is_file():
+        raise SystemExit("请先初始化案轴")
+    if "INTAKE_PASSWORD" not in dotenv_values(ENV,interpolate=False):
+        with ENV.open("a", encoding="ascii") as out:
+            print("\nINTAKE_PASSWORD="+secrets.token_hex(24),file=out)
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["init"]:
         generate()
+        intake()
+    elif sys.argv[1:]==["intake"]:
+        intake()
     else:
         check(services="--services-running" in sys.argv)

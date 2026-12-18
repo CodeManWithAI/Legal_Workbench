@@ -56,7 +56,7 @@ export function Field({ label, children }: { label: string; children: ReactNode 
   )
 }
 
-export const tabs = ['案件概览', '案件信息', '团队与权限', '操作记录'] as const
+export const tabs = ['案件概览', '案件信息', '团队与权限', '操作记录', '证据收件'] as const
 export type Tab = (typeof tabs)[number]
 
 export function Tabs({ tab, change }: { tab: Tab; change: (t: Tab) => void }) {

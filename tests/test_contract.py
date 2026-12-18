@@ -43,8 +43,14 @@ def test_all_routes():
         for route in app.routes
         for verb in route.methods
     }
-    extension = json.loads((ROOT / "contracts/api/management.json").read_text(encoding="utf8"))
-    assert routes == set(login) | {"GET /cases", "GET /cases/{case_id}"} | set(extension)
+    extension = json.loads(
+        (ROOT / "contracts/api/management.json").read_text(encoding="utf8")
+    )
+    legacy = set(login) | {"GET /cases", "GET /cases/{case_id}"} | set(extension)
+    additions = json.loads(
+        (ROOT / "contracts/api/intake.json").read_text(encoding="utf8")
+    )
+    assert len(legacy) == 20 and routes == legacy | set(additions)
     assert all(example["status"] in (200, 201) for example in extension.values())
     assert cases["GET /cases"]["data"] == {"items": [], "next_cursor": None, "total": 0}
     for status in ["404", "503"]:
@@ -64,4 +70,27 @@ def test_response_versions():
         (409, "STATE_CONFLICT", "STATE_CONFLICT"),
         (412, None, "STALE_REVISION"),
     ]:
-        assert json.loads(result(rid, None, status, reason).body)["error"]["code"] == code
+        assert (
+            json.loads(result(rid, None, status, reason).body)["error"]["code"] == code
+        )
+
+
+def test_acceptance():
+    from uuid import uuid4
+
+    from caseaxis.protocol import result
+
+    assert (
+        json.loads(result(uuid4(), {"state": "submitted"}, 202).body)["data"]["state"]
+        == "submitted"
+    )
+    for code, status in [
+        ("QUOTA_EXCEEDED", 422),
+        ("HASH_MISMATCH", 422),
+        ("PART_CONFLICT", 409),
+        ("UPLOAD_REVOKED", 403),
+    ]:
+        assert (
+            json.loads(result(uuid4(), None, status, code).body)["error"]["code"]
+            == code
+        )

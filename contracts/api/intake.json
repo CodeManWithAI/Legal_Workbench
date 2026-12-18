@@ -1,0 +1,44 @@
+{
+  "GET /cases/{case_id}/intake-options": {
+    "status": 200
+  },
+  "GET /cases/{case_id}/intake-tasks": {
+    "status": 200
+  },
+  "POST /cases/{case_id}/intake-tasks": {
+    "status": 201
+  },
+  "GET /cases/{case_id}/submissions": {
+    "status": 200
+  },
+  "POST /cases/{case_id}/submissions": {
+    "status": 201
+  },
+  "GET /cases/{case_id}/submissions/{batch_id}": {
+    "status": 200
+  },
+  "POST /cases/{case_id}/submissions/{batch_id}/items/{item_id}/upload-sessions": {
+    "status": 201
+  },
+  "PUT /cases/{case_id}/submissions/{batch_id}/items/{item_id}/upload-sessions/{sid}/parts/{n}": {
+    "status": 200
+  },
+  "POST /cases/{case_id}/submissions/{batch_id}/items/{item_id}/merge": {
+    "status": 200
+  },
+  "GET /cases/{case_id}/submissions/{batch_id}/items/{item_id}/original": {
+    "status": 200
+  },
+  "POST /cases/{case_id}/submissions/{batch_id}/items/{item_id}/source-check": {
+    "status": 200
+  },
+  "PATCH /cases/{case_id}/submissions/{batch_id}/items/{item_id}/organization": {
+    "status": 200
+  },
+  "POST /cases/{case_id}/submissions/{batch_id}/items/{item_id}/report-misfile": {
+    "status": 200
+  },
+  "POST /cases/{case_id}/submissions/{batch_id}/submit": {
+    "status": 202
+  }
+}

@@ -12,6 +12,7 @@ from .access import actor, as_id, manage, membership
 from .operations import conflict, fields, invalid, string
 from .protocol import Problem
 from .records import candidates, check_lead
+from .transfer_state import change
 
 
 def member_roles(person):
@@ -130,7 +131,8 @@ LATEST_HANDOVER = """SELECT id FROM case_audit WHERE firm_id=:firm AND case_id=:
 
 def grant_page(ctx, case, params, limit, cursor, grantee, action):
     params["last_event"] = ctx.db.scalar(text(LATEST_HANDOVER), params) if case.manager else None
-    sql = """SELECT id,grantee_id,grantor_id,action,scope_kind AS scope,
+    sql = """SELECT id,grantee_id,grantor_id,action,scope_kind AS scope,levels,
+       ARRAY(SELECT coalesce(item_id,task_id) FROM grant_object WHERE grant_id=case_grant.id) AS ids,
        valid_from,valid_until,revoked_at,prior_grant_id,revision,
          COALESCE(state='paused' AND valid_until>:instant AND paused_by=:last_event, false)
            AS can_confirm,
@@ -142,10 +144,10 @@ def grant_page(ctx, case, params, limit, cursor, grantee, action):
         params["who"] = as_id(grantee, 400)
         sql += " AND grantee_id=:who"
     if action:
-        if action != "upload":
+        if action.lower() not in ACTIONS:
             invalid()
-        sql += " AND action='upload'"
-        params["action"] = action
+        sql += " AND action=:action"
+        params["action"] = action.lower()
     return page(ctx, case, "grants", params, sql, "valid_from DESC,id DESC", limit, cursor)
 
 
@@ -164,12 +166,15 @@ def date(value):
 
 
 def expire(op):
-    op.query(
+    expired = op.query(
         """UPDATE case_grant SET state='expired',revision=revision+1
          WHERE case_id=:cid AND firm_id=:firm AND state IN ('active','paused')
-         AND valid_until<=:now""",
+         AND valid_until<=:now RETURNING action,grantee_id""",
         now=instant(op.ctx),
     )
+    for row in expired:
+        if row.action == "upload":
+            change(op.db, op.cid, "isolated", row.grantee_id)
 
 
 def participant(op, member):
@@ -185,27 +190,92 @@ def participant(op, member):
     return row
 
 
+ACTIONS = ("upload", "read_original", "organize")
+
+
+def limits(op, prior):
+    if prior:
+        old = op.query("SELECT * FROM case_grant WHERE id=:p", p=prior).one()
+        ids = (
+            op.query(
+                "SELECT coalesce(item_id,task_id) FROM grant_object WHERE grant_id=:p", p=prior
+            )
+            .scalars()
+            .all()
+        )
+        return old.action, old.scope_kind, old.levels, ids
+    action = str(op.body["action"]).lower()
+    scope = op.body["scope"]
+    if scope == "case":
+        scope = {"kind": "case", "ids": [], "levels": ["L1", "L2"]}
+    if not isinstance(scope, dict) or action not in ACTIONS:
+        invalid()
+    fields(scope, ("kind", "ids", "levels"))
+    kind = str(scope["kind"]).lower()
+    ids, levels = scope["ids"], scope["levels"]
+    if (
+        kind not in ("case", "task", "item")
+        or not isinstance(ids, list)
+        or len(ids) > 100
+        or bool(ids) == (kind == "case")
+    ):
+        invalid()
+    if (
+        not isinstance(levels, list)
+        or not levels
+        or any(v not in ("L1", "L2", "L3") for v in levels)
+    ):
+        invalid()
+    ids = list({as_id(i, 400) for i in ids})
+    table = "case_task" if kind == "task" else "intake_item"
+    restriction = (
+        " AND kind='supplement'"
+        if kind == "task"
+        else " AND receipt_no IS NOT NULL AND blocked_at IS NULL"
+    )
+    if kind == "task" and action == "upload":
+        restriction += " AND owner_id=:owner AND state='open'"
+    for obj in ids:
+        if not op.query(
+            f"SELECT 1 FROM {table} WHERE firm_id=:firm AND case_id=:cid AND id=:o" + restriction,
+            o=obj,
+            owner=as_id(op.body["grantee_id"], 400),
+        ).scalar():
+            invalid()
+    return action, kind, sorted(set(levels)), ids
+
+
 def issue(op, person, start, end, prior=None):
+    action, kind, levels, ids = limits(op, prior)
+    op.meta.update(permission=action, scope=kind, levels=levels)
     op.kind = "grant"
     op.meta.update(name=person.display_name, until=end.isoformat())
     op.target = op.query(
         """INSERT INTO case_grant(firm_id,case_id,grantor_id,grantee_id,
-          action,scope_kind,valid_from,valid_until,state,prior_grant_id)
-          VALUES(:firm,:cid,:issuer,:who,'upload','case',:start,:end,'active',:prior)
+          action,scope_kind,levels,valid_from,valid_until,state,prior_grant_id)
+          VALUES(:firm,:cid,:issuer,:who,:act,:scope,:levels,:start,:end,'active',:prior)
           RETURNING id""",
         issuer=op.case.member_id,
+        act=action,
+        scope=kind,
+        levels=levels,
         who=person.id,
         start=start,
         end=end,
         prior=prior,
     ).scalar_one()
+    for identifier in ids:
+        col = "item_id" if kind == "item" else "task_id"
+        op.query(
+            f"INSERT INTO grant_object(firm_id,case_id,grant_id,{col}) VALUES(:firm,:cid,:target,:val)",
+            val=identifier,
+        )
     return {"id": str(op.target), "state": "active", "revision": 1}
 
 
 def grant(op):
     fields(op.body, ("grantee_id", "action", "scope", "valid_until"), ("valid_from",))
-    if op.body["action"] != "upload" or op.body["scope"] != "case":
-        invalid()
+    limits(op, None)
     person = participant(op, as_id(op.body["grantee_id"], 400))
     now = instant(op.ctx)
     end = date(op.body["valid_until"])
@@ -240,7 +310,9 @@ def revoke(op):
         reason=reason,
         now=now,
     )
-    op.meta.update(reason=reason, grantee_id=str(row.grantee_id))
+    if row.action == "upload":
+        change(op.db, op.cid, "isolated", row.grantee_id)
+    op.meta.update(permission=row.action, reason=reason, grantee_id=str(row.grantee_id))
     return {"id": str(row.id), "revoked_at": now.isoformat(), "revision": row.revision + 1}
 
 
@@ -258,6 +330,7 @@ def end_member(op, mid, reason):
         .scalars()
         .all()
     )
+    change(op.db, op.cid, "isolated", mid)
     op.meta["revoked"] = [str(i) for i in ids]
     op.query(
         """UPDATE case_member SET active=false,ended_at=:now WHERE id=:person
@@ -304,6 +377,7 @@ def handover(op):
         nxt=nxt,
     )
     op.query("UPDATE case_file SET lead_id=:nxt WHERE id=:cid AND firm_id=:firm", nxt=nxt)
+    change(op.db, op.cid, "paused")
     paused = [
         str(i)
         for i in op.query(
@@ -337,6 +411,8 @@ def confirm(op):
         invalid()
     review.consume(op)
     op.query("UPDATE case_grant SET state='confirmed',revision=revision+1 WHERE id=:target")
+    if prev.action == "upload":
+        change(op.db, op.cid, "uploading", prev.grantee_id)
     op.meta.update(prior_grant_id=str(prev.id))
     return dict(**issue(op, person, now, deadline, prev.id), prior_grant_id=str(prev.id))
 
@@ -347,5 +423,5 @@ def history(ctx, case, params, limit, cursor):
             FROM case_audit e JOIN account a ON a.id=e.actor_account_id
             WHERE e.firm_id=:firm AND e.case_id=:cid"""
     if not case.manager:
-        sql += " AND e.actor_account_id=:uid"
+        sql += " AND e.actor_account_id=:uid AND e.actor_role<>'system'"
     return page(ctx, case, "audit", params, sql, "e.occurred_at DESC,e.id DESC", limit, cursor)

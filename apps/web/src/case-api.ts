@@ -4,6 +4,7 @@ import { tabs, type Tab } from './Controls'
 export type Person = { member_id: string; display_name: string; roles: string[] }
 export type Options = {
   can_create: boolean
+  evidence_intake?: boolean
   leads: Person[]
   case_types: string[]
   stages: string[]
@@ -12,6 +13,10 @@ export type Options = {
 export type Member = { id: string; display_name: string; role: string; member_id: string }
 export type Grant = {
   id: string
+  action: string
+  scope: string
+  ids: string[]
+  levels: string[]
   grantee_id: string
   can_confirm: boolean
   valid_until: string
@@ -28,6 +33,9 @@ export type Entry = {
   actor_role: string
   reason_code?: string
   details: {
+    permission?: string
+    decision?: string
+    state?: string
     name?: string
     reason?: string
     fields?: string[]

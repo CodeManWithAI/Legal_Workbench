@@ -57,6 +57,7 @@ services:
     environment:
       <<: *s3
       APP_PASSWORD: ${S3_PASSWORD:?}
+      INTAKE_PASSWORD: ${INTAKE_PASSWORD:-}
     entrypoint: ["/bin/sh", "-ec"]
     command:
       - |
@@ -68,6 +69,17 @@ services:
         mc admin policy create store checks /tmp/checks.json >/dev/null
         mc admin user add store caseaxisprobe "$$APP_PASSWORD" >/dev/null
         mc admin policy attach store checks --user caseaxisprobe >/dev/null
+        test -n "$$INTAKE_PASSWORD" || exit 0
+        for bucket in caseaxis-stage caseaxis-vault caseaxis-lab; do
+          mc mb --ignore-existing "store/$$bucket"
+          mc anonymous set none "store/$$bucket"
+        done
+        mc version enable store/caseaxis-vault
+        mc version enable store/caseaxis-lab
+        echo '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["s3:GetObject","s3:GetObjectVersion","s3:PutObject"],"Resource":["arn:aws:s3:::caseaxis-vault/original/*","arn:aws:s3:::caseaxis-stage/*","arn:aws:s3:::caseaxis-lab/*"]},{"Effect":"Allow","Action":["s3:DeleteObject"],"Resource":["arn:aws:s3:::caseaxis-stage/*"]},{"Effect":"Allow","Action":["s3:DeleteObject","s3:DeleteObjectVersion"],"Resource":["arn:aws:s3:::caseaxis-lab/*"]},{"Effect":"Allow","Action":["s3:ListBucketVersions"],"Resource":["arn:aws:s3:::caseaxis-lab"]},{"Effect":"Allow","Action":["s3:ListBucket"],"Resource":["arn:aws:s3:::caseaxis-lab","arn:aws:s3:::caseaxis-stage"]}]}' > /tmp/intake.json
+        mc admin policy create store intake /tmp/intake.json >/dev/null
+        mc admin user add store caseaxisintake "$$INTAKE_PASSWORD" >/dev/null
+        mc admin policy attach store intake --user caseaxisintake >/dev/null
 volumes:
   pg:
   sessions:

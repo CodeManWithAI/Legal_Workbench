@@ -82,4 +82,4 @@ def test_empty_roundtrip(legacy, space):
         assert db.scalar(text("SELECT to_regclass('case_grant')")) is None
     migrate(name)
     with engine.connect() as db:
-        assert db.scalar(text("SELECT version_num FROM alembic_version")) == "v4_case_management"
+        assert db.scalar(text("SELECT version_num FROM alembic_version")) == "v6_originals"

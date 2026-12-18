@@ -1,4 +1,4 @@
-param([ValidateSet("init","up","down","check","seed","password","start","stop","test","verify")][string]$Action="check",
+param([ValidateSet("init","up","down","check","seed","password","start","stop","test","verify","intake","samples")][string]$Action="check",
       [ValidateSet("lead","counsel","assistant","admin","ops","successor","observer")][string]$Account="lead")
 $ErrorActionPreference="Stop"
 Set-Location (Split-Path $PSScriptRoot)
@@ -22,6 +22,8 @@ switch ($Action) {
         }
     }
     "up" {
+        & $py -m scripts.setup intake
+        Confirm-Result
         $live=docker.exe @dc ps --status running -q
         Confirm-Result
         if ($live) { & $py scripts/setup.py --services-running } else { & $py scripts/setup.py }
@@ -49,6 +51,8 @@ switch ($Action) {
         [IO.File]::WriteAllText("$PWD\.local\stop.request", "stop")
         return
     }
+    "intake" { & $py -m scripts.check_intake }
+    "samples" { & $py -m tests.intake_samples }
     "test" { & $py -m pytest -q -p no:cacheprovider --tb=line --show-capture=no tests }
     "verify" { & $py -m pytest -q -p no:cacheprovider --tb=line --show-capture=no tests --live }
 }

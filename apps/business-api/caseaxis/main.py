@@ -33,6 +33,10 @@ def execute(request, callback, *args, **kwargs):
                 # 业务拒绝仍提交失败计数及审计。
                 data, status = None, error.status
                 ctx.reason = error.code
+        from .intake_access import Transfer
+
+        if isinstance(data, Transfer):
+            return data
         return ctx.response(data, status)
     except Exception as error:  # noqa: BLE001 统一隔离服务异常，响应中不泄露请求内容
         if ctx and ctx.new_session:
@@ -47,7 +51,9 @@ def execute(request, callback, *args, **kwargs):
 
 
 def create_app(rt):
-    app = FastAPI(title="案轴", docs_url=None, redoc_url=None, openapi_url=None)
+    from .worker import lifespan
+
+    app = FastAPI(lifespan=lifespan, title="案轴", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.runtime = rt
 
     @app.exception_handler(RequestValidationError)
@@ -162,6 +168,9 @@ def create_app(rt):
     ):
         return execute(request, team.browse, case_id, "audit", limit, cursor)
 
+    from .intake_routes import register
+
+    register(app, execute)
     return app
 
 

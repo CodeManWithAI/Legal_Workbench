@@ -180,6 +180,6 @@ document.addEventListener('visibilitychange', () => {
   } else if (location.pathname !== '/login') void load()
 })
 window.addEventListener('focus', () => {
-  if (protectedPage) void load()
+  if (protectedPage && !document.querySelector('[data-drop], input[type=file]')) void load()
 })
 void load()

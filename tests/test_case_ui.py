@@ -28,10 +28,16 @@ def open_case(page, title):
 
 
 def account(stack, browser, url, users, key):
-    ctx = stack.enter_context(browser.new_context(viewport={"width": 1400, "height": 910}))
+    ctx = stack.enter_context(
+        browser.new_context(viewport={"width": 1400, "height": 910})
+    )
     page = ctx.new_page()
     page.set_default_timeout(7000)
     page.goto(url)
+    # 冷启动或重启时等待登录页完成初始化，再按原操作超时验证交互。
+    expect(page.get_by_role("textbox", name="账号", exact=True)).to_be_editable(
+        timeout=20000
+    )
     sign_in(page, users, key)
     return page
 
@@ -69,8 +75,12 @@ def test_create_and_edit(web):
         p.set_viewport_size({"width": 390, "height": 844})
         for name in ("团队与权限", "操作记录", "案件信息", "案件概览"):
             click(p, name)
-            expect(p.locator('[aria-current="page"]').filter(has_text=name)).to_be_visible()
-            assert p.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+            expect(
+                p.locator('[aria-current="page"]').filter(has_text=name)
+            ).to_be_visible()
+            assert p.evaluate(
+                "document.documentElement.scrollWidth <= window.innerWidth"
+            )
         p.goto(link)
         click(p, "← 返回我的案件")
         click(p, "新建案件")
@@ -119,6 +129,8 @@ def test_seven_accounts(web):
         title = "清和借款纠纷（验证）"
         new_case(p, title)
         link = p.url
+        click(p, "证据收件")
+        expect(p.get_by_text("暂无收件记录")).to_be_visible()
         click(p, "团队与权限")
         add_member(p, "林书瑶 · 协办律师")
         add_member(p, "周晴 · 律师助理")
@@ -151,10 +163,19 @@ def test_seven_accounts(web):
                     click(z, "团队与权限")
                     expect(button(z, "添加成员")).to_have_count(0)
                     expect(
-                        z.get_by_text("上传 · 已授权" if key == "assistant" else "上传 · 未授权")
+                        z.get_by_text(
+                            "上传 · 已授权" if key == "assistant" else "上传 · 未授权"
+                        )
                     ).to_be_visible()
                     click(z, "操作记录")
                     expect(z.get_by_text("暂无记录")).to_be_visible()
+                    click(z, "证据收件")
+                    expect(
+                        z.get_by_text(
+                            "暂无收件记录" if key == "assistant" else "暂无收件权限",
+                            exact=False,
+                        )
+                    ).to_be_visible()
                 else:
                     expect(button(z, title)).to_have_count(0)
                     z.goto(link)

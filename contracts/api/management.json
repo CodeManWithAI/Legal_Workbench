@@ -3,6 +3,7 @@
     "status": 200,
     "returns": [
       "can_create",
+      "evidence_intake",
       "case_types",
       "stages",
       "filters",
