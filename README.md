@@ -10,7 +10,7 @@
 
 ## V0.4 证据整理 · 已归档
 
-2026-12-19 四项验收意见已按确认方案处理。冲突历史保留原决定，每次回看原文均登记对应引用。采用 PostgreSQL 参数化检索，保留独立的冲突版本表。修订后全量回归 107 项通过。详见 [OpenSpec 验收报告](tests/reports/evidence-organization-acceptance.md)。[归档记录](openspec/changes/archive/2026-12-19-evidence-organization/proposal.md)包含本轮验收修订。
+2026-12-19 四项验收意见已按确认方案处理。冲突历史保留原决定，每次回看原文均登记对应引用。采用 PostgreSQL 参数化检索，保留独立的冲突版本表。修订后全量回归 107 项通过。详见 [OpenSpec 验收报告](tests/reports/evidence-organization-acceptance.md)。代码已提交 `d892984`。[归档记录](openspec/changes/archive/2026-12-19-evidence-organization/proposal.md)包含本轮验收修订。
 
 打开本人案件，点击 **证据材料库**。已有收件可以从回执的「定位到材料库」进入。查看原件、搜索人工标注、核验片段后，可以将一份 PDF 拆成多件证据，或将连续截图归并为一件。事实账本可从旧版引用回到原文，材料来源、信息来源和八类冲突由人工分别核验。
 

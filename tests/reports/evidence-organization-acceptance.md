@@ -26,7 +26,7 @@
 - [变更目录](../../openspec/changes/archive/2026-12-19-evidence-organization/)保留提案、设计、35 项已完成任务、7 份变更规范与元数据。移动后仅调整设计文档中通往收件报告和接口契约的两处相对链接。
 - 新建[证据材料库](../../openspec/specs/evidence-library/spec.md)、[事实账本](../../openspec/specs/case-facts/spec.md)、[来源分组](../../openspec/specs/evidence-origins/spec.md)。扩充[案件审计](../../openspec/specs/case-audit/spec.md)、[团队权限](../../openspec/specs/case-team/spec.md)、[案件工作台](../../openspec/specs/case-workbench/spec.md)、[原件管理](../../openspec/specs/evidence-originals/spec.md)。原有要求和场景全部保留。
 - 归档前 `openspec.cmd validate --all --strict` 通过 9 项。同步后 `openspec.cmd validate --specs --strict` 和归档后 `openspec.cmd validate --all --strict` 均通过 11 项，正式规范合计 55 条要求、131 个场景。活动变更 0 个。
-- 执行范围为验收、正式规范同步和本地归档。未切换桌面服务或升级桌面库，未提交或推送 Git。
+- 执行范围为验收、正式规范同步和本地归档。未切换桌面服务或升级桌面库。本次归档内容已提交 Git，提交号为 `d892984`，尚未推送时的桌面服务和数据卷保持不变。
 
 ---
 
