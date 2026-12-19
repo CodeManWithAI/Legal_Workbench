@@ -8,9 +8,9 @@
 
 重复双击启动会复用正在运行的工作台。Docker Desktop 未运行时启动脚本会尝试拉起它，冷启动请稍候。首次初始化空演示库时，启动窗口会要求输入两遍主办账号的密码（12 至 512 位），输入时字符不回显。已有密码不会被覆盖。请为本机 PoC 单独设置密码，不要用于其他系统。
 
-## V0.4 证据整理 · 技术验收有保留
+## V0.4 证据整理 · 已归档
 
-2026-12-19 全套回归 105 项通过。补充验收发现冲突处理历史的状态显示、原文回放审计两处问题。检索实现和冲突历史存储另有两项设计差异。详见 [OpenSpec 验收报告](tests/reports/evidence-organization-acceptance.md)。当前变更未归档。
+2026-12-19 四项验收意见已按确认方案处理。冲突历史保留原决定，每次回看原文均登记对应引用。采用 PostgreSQL 参数化检索，保留独立的冲突版本表。修订后全量回归 107 项通过。详见 [OpenSpec 验收报告](tests/reports/evidence-organization-acceptance.md)。[归档记录](openspec/changes/archive/2026-12-19-evidence-organization/proposal.md)包含本轮验收修订。
 
 打开本人案件，点击 **证据材料库**。已有收件可以从回执的「定位到材料库」进入。查看原件、搜索人工标注、核验片段后，可以将一份 PDF 拆成多件证据，或将连续截图归并为一件。事实账本可从旧版引用回到原文，材料来源、信息来源和八类冲突由人工分别核验。
 
@@ -20,7 +20,7 @@
 .\apps\business-api\.venv\Scripts\python.exe -m tests.organization_samples
 ~~~
 
-[验收操作](V0.4.md) · [测试报告](tests/reports/evidence-organization.md) · [接口](contracts/api/organization.md) · [开发任务](openspec/changes/evidence-organization/tasks.md) · [变更规范](openspec/changes/evidence-organization/specs/)
+[验收操作](V0.4.md) · [测试报告](tests/reports/evidence-organization.md) · [接口](contracts/api/organization.md) · [开发任务](openspec/changes/archive/2026-12-19-evidence-organization/tasks.md) · [归档规范](openspec/changes/archive/2026-12-19-evidence-organization/specs/) · [正式规范](openspec/specs/)
 
 ## V0.3 证据收件 · 已归档
 

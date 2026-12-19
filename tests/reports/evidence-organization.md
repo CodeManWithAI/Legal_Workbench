@@ -1,10 +1,10 @@
 # 案轴 CaseAxis V0.4 证据整理测试报告
 
-2026-12-18 · Windows 本机 PoC · [evidence-organization](../../openspec/changes/evidence-organization/proposal.md) · **开发测试阶段记录，验收结论见下方更新**
+2026-12-18 · Windows 本机 PoC · [evidence-organization](../../openspec/changes/archive/2026-12-19-evidence-organization/proposal.md) · **开发测试阶段记录，验收结论见下方更新**
 
-[操作说明](../../V0.4.md) · [开发清单](../../openspec/changes/evidence-organization/tasks.md) · [接口约定](../../contracts/api/organization.md) · [升级说明](../../database/UPGRADE.md)
+[操作说明](../../V0.4.md) · [开发清单](../../openspec/changes/archive/2026-12-19-evidence-organization/tasks.md) · [接口约定](../../contracts/api/organization.md) · [升级说明](../../database/UPGRADE.md)
 
-> 2026-12-19 更新　[OpenSpec 验收报告](evidence-organization-acceptance.md)记录了追加演练发现的两处功能偏差与两处设计偏差。下文保留开发阶段的运行结果。
+> 2026-12-19 更新　[OpenSpec 验收报告](evidence-organization-acceptance.md)记录了初次验收、四项意见的修订和复测，以及通过验收后的正式规范同步与归档结果。下文保留开发阶段的运行结果。
 
 ## 验证结论
 
@@ -67,7 +67,7 @@ Chrome 159.0.8154.110 的脱敏请求号前缀如下。
 
 ## PRD V3.8 第二轮验收对照
 
-依据[变更设计](../../openspec/changes/evidence-organization/design.md)的人工整理范围。原始 PRD 编号包含后续能力，下表按本次实际执行的部分分别列出。
+依据[变更设计](../../openspec/changes/archive/2026-12-19-evidence-organization/design.md)的人工整理范围。原始 PRD 编号包含后续能力，下表按本次实际执行的部分分别列出。
 
 | 编号 | 本次观测或核对 | 保留给后续验证 |
 | --- | --- | --- |
@@ -88,7 +88,7 @@ Chrome 159.0.8154.110 的脱敏请求号前缀如下。
 
 ## OpenSpec 场景核对
 
-对照 [7 份变更规范](../../openspec/changes/evidence-organization/specs/)，共 18 条要求、38 个场景。下表按场景顺序列出主要依据，多个场景共享一个测试流程。场景数与 pytest 用例数分别统计。
+对照 [7 份变更规范](../../openspec/changes/archive/2026-12-19-evidence-organization/specs/)，共 18 条要求、38 个场景。下表按场景顺序列出主要依据，多个场景共享一个测试流程。场景数与 pytest 用例数分别统计。
 
 | 规范 | 场景与对应检查 |
 | --- | --- |

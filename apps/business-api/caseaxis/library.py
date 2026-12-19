@@ -9,6 +9,7 @@ from .access import as_id
 from .annotations import fixtures
 from .operations import conflict, digest, fields, string
 from .organization import check, enum, ids, impact
+from .organization_search import FILTERS, search_page
 from .protocol import Problem
 
 
@@ -21,12 +22,13 @@ def browse(op, key, b):
     check(
         isinstance(q, str)
         and len(q) <= 200
+        and "\x00" not in q
         and isinstance(filters, dict)
         and type(limit) is int
         and 1 <= limit <= 100
     )
-    check(all(isinstance(x, str) and len(x) <= 120 for x in filters.values()))
-    fields(filters, [], ["batch", "source", "date", "person", "type", "tag", "quality", "state"])
+    check(all(isinstance(x, str) and len(x) <= 120 and "\x00" not in x for x in filters.values()))
+    fields(filters, [], list(FILTERS))
     signature = digest(
         [
             str(op.cid),
@@ -56,82 +58,13 @@ def browse(op, key, b):
             check(sig == signature)
         except (InvalidToken, ValueError, AttributeError, TypeError):
             raise Problem(400) from None
-    rows = []
-    source = (
-        op.docs.values()
-        if view == "items"
-        else [
-            r
-            for r in op.rows.values()
-            if r["kind"] == ("entry" if view == "entries" else "issue")
-            and r["current"]
-            and r["state"] != "已撤销"
-        ]
-    )
-    for row in source:
-        members = [row["id"]] if view == "items" else row["items"]
-        docs = [op.docs[i] for i in members]
-        related = [
-            r
-            for r in op.rows.values()
-            if r["current"]
-            and (row["id"] in r["items"] if view == "items" else r["id"] in row["deps"])
-        ]
-        values = [row, *docs, *related]
-        keys = {
-            "batch": ["submission_no"],
-            "source": ["source_type", "provider_org", "provider_name"],
-            "date": ["received_at"],
-            "person": ["speaker", "subject"],
-            "type": ["category", "detected_type"],
-            "tag": ["tags"],
-            "quality": ["quality"],
-            "state": ["state", "source_check"],
-        }
-        if view == "entries":
-            values.extend(row["parts"])
-            values.extend(v for v in op.rows.values() if v.get("entry") == row["id"])
-        if not all(
-            v.casefold()
-            in " ".join(str(r.get(k) or "") for r in values for k in keys[f]).casefold()
-            for f, v in filters.items()
-        ):
-            continue
-        if (
-            q.casefold()
-            in " ".join(
-                str(r.get(k) or "")
-                for r in values
-                for k in (
-                    "original_name",
-                    "receipt_no",
-                    "title",
-                    "category",
-                    "notes",
-                    "source_type",
-                    "provider_name",
-                    "provider_org",
-                    "quote",
-                    "speaker",
-                    "subject",
-                    "tags",
-                    "question",
-                    "statement",
-                    "context",
-                    "parts",
-                    "purpose",
-                    "groups",
-                    "submission_no",
-                )
-            ).casefold()
-        ):
-            rows.append(row)
+    rows, total = search_page(op, view, q, filters, limit, start)
     next_pos = start + limit
     return {
-        "total": len(rows),
-        "items": rows[start:next_pos],
+        "total": total,
+        "items": rows,
         "next_cursor": op.ctx.rt.cipher.encrypt(json.dumps([signature, next_pos]).encode()).decode()
-        if next_pos < len(rows)
+        if next_pos < total
         else None,
     }
 
@@ -513,6 +446,14 @@ def reference(op, key, fresh=True):
 
 def locate(op, key, b):
     rec, p = reference(op, key, False)
+    op.allowed(rec["items"], ready=False)
+    op.meta.update(
+        entry_version=rec["id"],
+        revision=rec["revision"],
+        file_version=p["file_version_id"],
+        unit_version=p["unit_id"],
+        grants=[str(op.grants["read_original"].id)] if "read_original" in op.grants else [],
+    )
     return {
         "part": p,
         "original": op.docs[p["item_id"]],

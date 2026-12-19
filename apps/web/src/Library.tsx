@@ -5,6 +5,7 @@ import { type Props as IntakeProps, write } from './intake-api'
 import {
   type Doc,
   type Area,
+  type Part,
   type Props,
   type Row,
   type Data,
@@ -159,6 +160,7 @@ export function Library({ ctx, item }: IntakeProps) {
     }
   }, [data, predicate, view])
   function switchTo(next: string) {
+    seq.current++
     if (next === originals || next === entries) localStorage.setItem(preference, next)
     setView(next)
     select('')
@@ -167,7 +169,37 @@ export function Library({ ctx, item }: IntakeProps) {
     setFound(undefined)
     setMessage('')
   }
+  // 已确认引用必须先由服务端重新授权并写入审计，不能使用工作台缓存的位置。
+  async function locate(ref: string) {
+    if (busy || ctx.signal.aborted) return
+    const s = ++seq.current
+    try {
+      const { part, original, history } = await api<{
+        part: Part
+        original: Doc
+        history: boolean
+      }>(root + '/refs/' + encodeURIComponent(ref), { active: true, signal: ctx.signal })
+      if (s !== seq.current || ctx.signal.aborted) return
+      const doc = data?.items.find((i) => i.id === original.id)
+      if (
+        !doc ||
+        part.id !== ref ||
+        part.item_id !== doc.id ||
+        part.file_version_id !== original.file_version_id ||
+        original.file_version_id !== doc.file_version_id ||
+        original.sha256 !== doc.sha256
+      ) {
+        clear('原件版本已变化，请重新载入。')
+        return
+      }
+      setMessage(history ? '正在查看历史引用所指的原件位置。' : '')
+      go(doc.id, part)
+    } catch (e) {
+      if (s === seq.current) fail(e)
+    }
+  }
   function go(id: string, pos: Area = full) {
+    seq.current++
     if (view !== originals) setBack(view)
     setView(originals)
     select(id)
@@ -206,7 +238,7 @@ export function Library({ ctx, item }: IntakeProps) {
   if (!data) return <p role="status">正在核对材料权限…</p>
   const can = (ids: string[], action: string) =>
     ids.every((id) => data.items.find((i) => i.id === id)?.actions.includes(action))
-  const props: Props = { ctx, base, data, go, can, send, busy }
+  const props: Props = { ctx, base, data, go, locate, can, send, busy }
   const docs = data.items.filter((i) => !found || found.includes(i.id))
   const doc = data.items.find((i) => i.id === selected)
   const list = data.records.filter(

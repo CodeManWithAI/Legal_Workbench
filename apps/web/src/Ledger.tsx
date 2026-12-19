@@ -8,7 +8,6 @@ export type Sheet = Props & {
   rows: Row[]
   uses: Row[]
   refs: Part[]
-  jump: (ref: string) => void
   url: string
 }
 export const values = (f: HTMLFormElement) =>
@@ -55,7 +54,7 @@ export function Refs({ refs }: { refs: Part[] }) {
   )
 }
 export function Ledger(props: Props & { section: string }) {
-  const { data, can, go, send, busy, section } = props
+  const { data, can, locate, send, busy, section } = props
   const [id, choose] = useState('')
   const ps = data.records.filter((r) => r.kind === 'proposition')
   const p = ps.find((r) => r.id === id) || ps[0]
@@ -63,15 +62,11 @@ export function Ledger(props: Props & { section: string }) {
   const refs = entries
     .filter((r) => r.current && !r.impact && r.state === '已确认')
     .flatMap((r) => r.parts)
-  function jump(ref: string) {
-    const part = entries.flatMap((e) => e.parts).find((x) => x.id === ref)
-    if (part) go(part.item_id, part)
-  }
   const facts = section === '事实账本'
   const rows = data.records.filter((r) => p && r.prop === p.id)
   const uses = rows.filter((r) => r.kind === 'use' && r.current && !r.impact)
   const url = p ? 'propositions/' + p.id : ''
-  const sheet: Sheet = { ...props, p, rows, uses, refs, jump, url }
+  const sheet: Sheet = { ...props, p, rows, uses, refs, url }
   const writer = data.actions.includes('edit_split') || data.actions.includes('verify_fact')
   const fields = (create: boolean) => (
     <>
@@ -225,7 +220,7 @@ export function Ledger(props: Props & { section: string }) {
                     <span className="text-muted">
                       {u.source_type} · {u.purpose}　
                     </span>
-                    <button className={link} onClick={() => jump(u.ref)}>
+                    <button className={link} onClick={() => locate(u.ref)}>
                       定位原文 ↗
                     </button>
                     {facts && !u.impact && can(u.items, 'verify_fact') && (
@@ -287,7 +282,7 @@ export function Ledger(props: Props & { section: string }) {
 }
 
 function Facts(s: Sheet) {
-  const { data, rows, uses, send, busy, can, p, url, jump } = s
+  const { data, rows, uses, send, busy, can, p, url, locate } = s
   const records = rows.filter((r) => r.kind === 'fact')
   const active = records.find((r) => r.active)
   const chooseUses = (form: HTMLFormElement) => new FormData(form).getAll('uses')
@@ -319,7 +314,7 @@ function Facts(s: Sheet) {
         </p>
         {r.impact && <Notice>{r.impact}，请核对新旧依据。</Notice>}
         {proofs.map((u) => (
-          <button key={u.id} className={link + ' text-left'} onClick={() => jump(u.ref)}>
+          <button key={u.id} className={link + ' text-left'} onClick={() => locate(u.ref)}>
             {u.direction} · {u.quote} ↗
           </button>
         ))}

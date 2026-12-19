@@ -1,5 +1,59 @@
 # 案轴 CaseAxis V0.4 OpenSpec 验收报告
 
+## V0.4 归档验收 · 2026-12-19
+
+**验收结论为通过。** `evidence-organization` 采用 `spec-driven`。用户已指示在 OpenSpec 验收通过后归档。本次仅核对 V0.4 人工证据整理范围，仍使用原有密码登录和授权机制。
+
+| 维度 | 核对结果 |
+| --- | --- |
+| 完整性 | 4 类共 10 份变更文件可读，35/35 项任务完成。7 份增量规范新增 18 条要求、38 个场景，无删除或改名 |
+| 正确性 | 18/18 条要求均有实现，38/38 个场景均有代码和测试或专项演练依据。逐项依据见文末初验表，本次修订后的定位见下表 |
+| 一致性 | 已对照提案、设计、增量规范、原有权限与原件读取约束、事务处理、迁移和测试。沿用现有工程结构及前端原型，原型文件 27/27 摘要一致 |
+
+四项初验意见均已关闭。本次复核未发现严重问题、警告或额外建议。下文的初验保留意见为当时记录。
+
+| 项目 | 本次确认的实现和验证位置 |
+| --- | --- |
+| 冲突原决定 | `origins.py:203`、`Origins.tsx:283`、`test_org_acceptance.py:17` |
+| 引用审计 | `Library.tsx:173`、`library.py:425-463`、`organization.py:250-282`、`test_org_drafts.py:32` |
+| PostgreSQL 检索 | `library.py:16-70`、`organization_search.py:81-120`、`test_org_search.py:12`、`test_org_ui.py:15` |
+| 冲突版本表 | `v9_origins.py:32-38`、`organization.py:26`、`origins.py:126-209`、`test_org_origins.py:9`、`test_org_upgrade.py:23` |
+
+本次归档前在隔离环境复跑 6 项专项测试，全部通过，耗时 181 秒。覆盖 Chrome 逐次回放与冲突历史、拆分与撤权、PostgreSQL 查询与分页、升级保留旧收件、来源和冲突核查、材料库浏览器操作。修订后 107 项全量回归已在上一轮完成，专项复跑不重复计入总数。前端构建结果沿用同一份代码的修订复测，Ruff 和 OpenSpec 严格校验已重新执行。
+
+### 归档结果
+
+- [变更目录](../../openspec/changes/archive/2026-12-19-evidence-organization/)保留提案、设计、35 项已完成任务、7 份变更规范与元数据。移动后仅调整设计文档中通往收件报告和接口契约的两处相对链接。
+- 新建[证据材料库](../../openspec/specs/evidence-library/spec.md)、[事实账本](../../openspec/specs/case-facts/spec.md)、[来源分组](../../openspec/specs/evidence-origins/spec.md)。扩充[案件审计](../../openspec/specs/case-audit/spec.md)、[团队权限](../../openspec/specs/case-team/spec.md)、[案件工作台](../../openspec/specs/case-workbench/spec.md)、[原件管理](../../openspec/specs/evidence-originals/spec.md)。原有要求和场景全部保留。
+- 归档前 `openspec.cmd validate --all --strict` 通过 9 项。同步后 `openspec.cmd validate --specs --strict` 和归档后 `openspec.cmd validate --all --strict` 均通过 11 项，正式规范合计 55 条要求、131 个场景。活动变更 0 个。
+- 执行范围为验收、正式规范同步和本地归档。未切换桌面服务或升级桌面库，未提交或推送 Git。
+
+---
+
+## 四项验收意见复测 · 2026-12-19
+
+基线 `b675b2d`，以下为本地工作区的修订结果。**W1 至 W4 均已按用户确认的方案处理，专项复测通过。** 当时变更仍待用户验收，最终结果见上方归档验收。下方保留初次验收结论和当时的代码行号。
+
+| 编号 | 处理及复测结果 | 复核入口 |
+| --- | --- | --- |
+| W1 冲突历史 | 已处理的金额冲突在证据撤销后显示「重新核查」，历史仍显示「律师已处理」。律师再次记录「核查中」只新增一版。接口逐版对比原状态、理由、范围、作者、时间和版本标识，Chrome 核对新旧决定同时可见。 | `origins.py`、`Origins.tsx`、[专项测试](../test_org_acceptance.py) |
+| W2 原文回跳 | 在条目、来源、事实、冲突各点击一次，独立库中恰有 4 条对应的成功定位审计，逐条核对引用、条目版本、原文单元和文件版本。已撤销引用仍定位原 PDF 第 2 页并高亮。浏览器收到 503 时不打开画布，重新载入后可重试。服务端审计中断返回 503，撤权后返回 403，两者均不返回原文位置。 | `Library.tsx`、`library.py`、[浏览器复测](../test_org_acceptance.py)、[授权与事务](../test_org_drafts.py) |
+| W3 材料检索 | 保留 PostgreSQL 参数化匹配。服务端先确定本案可见原件和版本，数据库按字面检索、组合筛选、分组计数、稳定排序并分页。验证大小写、百分号、下划线、反斜杠、单引号、三页无重复、版本变更后拒绝旧游标、部分授权不显示跨范围条目，以及浏览器检索「投资款」并筛选标签和类型。 | [查询实现](../../apps/business-api/caseaxis/organization_search.py)、[数据库测试](../test_org_search.py)、[材料库测试](../test_org_library.py)、[浏览器测试](../test_org_ui.py) |
+| W4 冲突历史存储 | 保留 `v9_origins` 中独立的 `manual_issue`，按版本链追加决定。对齐设计、接口和升级说明。本次修订未增加迁移，现有 V0.4 历史无需搬迁。 | [设计](../../openspec/changes/archive/2026-12-19-evidence-organization/design.md)、[接口](../../contracts/api/organization.md)、[升级](../../database/UPGRADE.md)、[升级测试](../test_org_upgrade.py) |
+
+### 本轮验证范围
+
+- 全量命令为 `python -m pytest -q -rs -p no:cacheprovider --tb=line --show-capture=no tests --live --outages`。**107 项通过，0 失败，0 跳过**，耗时 801.98 秒（约 13 分 22 秒）。专项运行不重复计数。本轮覆盖登录、案件、权限、收件、证据整理、真实浏览器、升级和独立环境的依赖停服恢复。
+- 首次编写检索专项时把归并后的原件数当作条目数。用例已分别核实归并前 2 份原件命中、归并后 3 份原件关联 2 个条目，部分授权的账号只看到完整获权的 1 个条目。
+- 前端生产构建通过，6 个新增或修改的 Python 文件通过 Ruff，Git 差异检查通过。对照清单，27 个原型文件摘要一致。OpenSpec 当前变更和全量严格校验通过，全量共 9 项。
+- 仍按小规模 PoC 运行。工作台依旧加载授权范围内的快照，检索结果经数据库分页后由页面汇总显示。未做大案容量或并发压测。测试使用合成样本、隔离数据库和临时浏览器会话，不升级桌面库。桌面 V0.3 用户试用前需按[升级说明](../../database/UPGRADE.md)备份核验并切换服务。
+
+[用户复核步骤](../../V0.4.md) · [OpenSpec 任务](../../openspec/changes/archive/2026-12-19-evidence-organization/tasks.md)
+
+---
+
+## 初次验收记录（修订前）
+
 2026-12-19 · `evidence-organization` · `spec-driven` · 工作区基线 `71d9fc3` 和本地未提交变更
 
 **验收结论为有保留。** 核心办案流程可演示。OpenSpec 复核没有发现缺失的整项功能，发现 2 项可复现的功能偏差和 2 项设计偏差。建议修复前两项并确认设计取舍后再签收。此报告没有代替用户签收、同步正式规范或归档。
@@ -66,4 +120,4 @@
 | evidence-origins · 两类来源各自审核 | 部分确认、缺失路径和错误关联 | `origins.py:20-100`、`Origins.tsx:28-179` | `test_org_origins.py:9`、专项 B |
 | evidence-origins · 有效独立来源 | 转述去重、同件和相似提示、分组受影响后复核 | `origins.py:103-123`、`Library.tsx:411-466`、`ledger.py:152-200` | `test_org_origins.py:9`、`test_org_workshop.py:125`、[同字节交付演示](evidence-organization.md) |
 
-报告依据为[开发方案](../../openspec/changes/evidence-organization/design.md)、[任务](../../openspec/changes/evidence-organization/tasks.md)、[变更规范](../../openspec/changes/evidence-organization/specs/)及[上一轮测试记录](evidence-organization.md)。本轮只验收 V0.4 的人工整理范围。模型推断、OCR、语音转写、自动冲突发现、审批和生产负载不在此范围。
+报告依据为[开发方案](../../openspec/changes/archive/2026-12-19-evidence-organization/design.md)、[任务](../../openspec/changes/archive/2026-12-19-evidence-organization/tasks.md)、[变更规范](../../openspec/changes/archive/2026-12-19-evidence-organization/specs/)及[上一轮测试记录](evidence-organization.md)。本轮只验收 V0.4 的人工整理范围。模型推断、OCR、语音转写、自动冲突发现、审批和生产负载不在此范围。

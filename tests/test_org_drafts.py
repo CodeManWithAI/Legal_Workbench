@@ -29,7 +29,9 @@ def approve(b, root, draft):
     )
 
 
-def test_split(kit, accounts):
+def test_split(kit, accounts, monkeypatch):
+    from caseaxis.operations import Operation
+
     b, a, c, root, paths, items = kit
     member = info(b, paths[0].split("/items")[0])["uploader_id"]
     grant(b, c, member, "read_original")
@@ -47,7 +49,7 @@ def test_split(kit, accounts):
         review(b, root, key, u)
     l = accounts["counsel"]
     lawyer = add(b, c, "counsel", l)
-    grant(b, c, lawyer, "read_original")
+    access = grant(b, c, lawyer, "read_original")
     g = grant(b, c, lawyer, "confirm_split")
     res = post(l, url, {"decision": "暂不拆分", "reason": "等补全"}, 1)
     newer = post(
@@ -90,6 +92,25 @@ def test_split(kit, accounts):
     )
     assert info(b, root + "/refs/" + ref)["part"]["page"] == 3
     assert info(b, root + "/items/" + key)["sha256"] == originals["sha256"]
+    locate = root + "/refs/" + ref
+
+    def unavailable(*args, **kwargs):
+        raise OSError("审计写入中断")
+
+    with monkeypatch.context() as m:
+        m.setattr(Operation, "record", unavailable)
+        failed = l.client.get(locate)
+        assert failed.status_code == 503 and "part" not in failed.text
+    post(
+        b,
+        c + "/grants/" + access["id"] + "/revoke",
+        {"reason": "撤销原件查看"},
+        1,
+        "revoke",
+        access["id"],
+    )
+    denied = l.client.get(locate)
+    assert denied.status_code == 403 and "part" not in denied.text
     assert (
         a.client.post(
             root + "/drafts",

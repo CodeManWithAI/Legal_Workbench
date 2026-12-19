@@ -20,6 +20,7 @@ export type Doc = {
 }
 export type Mark = Area & { quote: string; quality: string }
 export type Part = Mark & {
+  file_version_id: string
   id: string
   unit_id: string
   item_id: string
@@ -41,6 +42,7 @@ export type Row = Mark & {
   revision: number
   current: boolean
   state: string
+  prior_state?: string
   impact: string
   author: string
   at: string
@@ -104,6 +106,7 @@ export type Props = {
   data: Data
   ctx: Context
   base: string
+  locate: (ref: string) => void
   go: (doc: string, area?: Area) => void
   send: (path: string, body: object, revision?: number) => Promise<string | undefined>
   can: (ids: string[], action: string) => boolean

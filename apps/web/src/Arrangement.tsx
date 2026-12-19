@@ -253,7 +253,7 @@ export function Drafts({ data, can, go, send, busy }: Props) {
   )
 }
 
-export function Entries({ list, data, can, go, send, busy }: Props & { list: Row[] }) {
+export function Entries({ list, data, can, locate, send, busy }: Props & { list: Row[] }) {
   const old = data.records.filter((r) => r.kind === 'entry' && !r.current)
   function content(e: Row) {
     return (
@@ -278,7 +278,7 @@ export function Entries({ list, data, can, go, send, busy }: Props & { list: Row
               {p.overlap && <Badge tone="amber">人工标记重叠或相似</Badge>}
               {p.gap && <span className="text-rust">待补 · {p.gap}</span>}
             </div>
-            <button className={link} onClick={() => go(p.item_id, p)}>
+            <button className={link} onClick={() => locate(p.id)}>
               {i + 1} · {data.items.find((d) => d.id === p.item_id)?.original_name} · 第 {p.page} 页
               ↗
             </button>

@@ -17,7 +17,7 @@ function evidence(s: Sheet, r: Row) {
     const u = s.rows.find((x) => x.id === uid)
     return (
       u && (
-        <button key={uid} className={link + ' text-left'} onClick={() => s.jump(u.ref)}>
+        <button key={uid} className={link + ' text-left'} onClick={() => s.locate(u.ref)}>
           {u.direction} · {u.quote} ↗
         </button>
       )
@@ -149,7 +149,7 @@ export function Origins(s: Sheet) {
               {r.missing} {r.reason} · {stamp(r)}
             </small>
             {r.origin_key && (
-              <button className={link + ' text-left'} onClick={() => s.jump(r.origin_key)}>
+              <button className={link + ' text-left'} onClick={() => s.locate(r.origin_key)}>
                 回看最初来源 ↗
               </button>
             )}
@@ -280,7 +280,7 @@ export function Issues(s: Sheet) {
                   .filter((x) => x.chain === r.chain)
                   .map((x) => (
                     <p key={x.id}>
-                      {stamp(x)} · {x.state} {x.reason} {x.scope}
+                      {stamp(x)} · {x.prior_state ?? x.state} {x.reason} {x.scope}
                     </p>
                   ))}
               </details>

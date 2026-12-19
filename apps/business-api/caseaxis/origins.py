@@ -201,4 +201,9 @@ def resolve(op, key, b):
 
 
 def problem(op, key, b):
-    return read_back(op, key, "issue")
+    result = read_back(op, key, "issue")
+    # 重新核查是当前提示。历史逐版显示保存时的决定，不改变当前记录。
+    result["history"] = [
+        dict(row, state=row.get("prior_state", row["state"])) for row in result["history"]
+    ]
+    return result
