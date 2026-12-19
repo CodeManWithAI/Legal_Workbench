@@ -20,10 +20,16 @@ const labels = {
   handover: '主办交接',
   confirm: '确认授权',
 }
-const permissions: Record<string, string> = {
+export const permissions: Record<string, string> = {
   upload: '上传',
   read_original: '原件查看',
   organize: '整理',
+  edit_split: '草稿编辑',
+  verify_material: '材料核验',
+  confirm_split: '拆分确认',
+  verify_fact: '事实核验',
+  confirm_origin: '来源分组确认',
+  resolve_conflict: '冲突处置',
 }
 const scopeNames: Record<string, string> = { case: '本案', task: '指定任务', item: '指定条目' }
 type Job = { permission?: string; action: keyof typeof labels; member?: Member; grant?: Grant }
@@ -91,7 +97,14 @@ export function Team({ ctx, detail }: Props) {
               {visible && (
                 <div className="flex-1 min-w-0 lg:col-span-2 grid gap-2">
                   {Object.entries(permissions)
-                    .filter(([key]) => ctx.options.evidence_intake || key === 'upload')
+                    .filter(
+                      ([key]) =>
+                        key === 'upload' ||
+                        (ctx.options.evidence_intake &&
+                          (['organize', 'read_original'].includes(key) ||
+                            (ctx.options.evidence_organization &&
+                              (key === 'edit_split' || m.role !== 'assistant')))),
+                    )
                     .map(([key, text]) => {
                       const g = current.find((g) => g.action === key)
                       const last = g ?? rows.find((g) => g.action === key)

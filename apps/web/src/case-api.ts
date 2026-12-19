@@ -5,6 +5,7 @@ export type Person = { member_id: string; display_name: string; roles: string[] 
 export type Options = {
   can_create: boolean
   evidence_intake?: boolean
+  evidence_organization?: boolean
   leads: Person[]
   case_types: string[]
   stages: string[]
@@ -57,6 +58,7 @@ export type Details = {
   candidates: Person[]
   successors: Person[]
   paged: boolean
+  library?: boolean
 }
 export type Open = (path: string, filters?: import('./api').Filters, notice?: string) => void
 export type Context = { user: Session; signal: AbortSignal; open: Open; options: Options }
@@ -79,6 +81,8 @@ export async function loadDetails(
     successors: [],
     paged: !!cursor,
   }
+  if (item.actions.includes('manage')) result.library = true
+  else if (item.actions.includes('library')) result.library = true
   const check = (version: number) => {
     if (version !== item.revision) throw new Failure(412, '案件资料已更新，请重新加载。')
   }

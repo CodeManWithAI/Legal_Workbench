@@ -32,6 +32,10 @@ def space():
     finally:
         admin.dispose()
         with manager.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+            # Windows 上并行回归时，清理测试库所需的检查点可能超过业务请求的 5 秒。
+            # 只对本次清理连接生效，此后立即释放连接池。
+            assert name.startswith("caseaxis_test_")
+            conn.execute(text("SET statement_timeout = '45s'"))
             conn.execute(text(f'DROP DATABASE "{name}" WITH (FORCE)'))
     manager.dispose()
 
@@ -106,3 +110,17 @@ def web(space, runtime, request):
         browser = pw.chromium.launch(channel="chrome", headless=True)
         yield browser, "https://127.0.0.1:" + str(port), users, admin
         browser.close()
+
+
+@pytest.fixture(scope="module")
+def kit(accounts, space, runtime, request):
+    from tests.test_org_library import prepare_kit
+
+    return prepare_kit(accounts, space, runtime, request)
+
+
+@pytest.fixture(scope="module")
+def evidence(kit):
+    from tests.test_org_facts import prepare_evidence
+
+    return prepare_evidence(kit)

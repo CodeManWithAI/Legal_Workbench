@@ -179,7 +179,7 @@ def expire(op):
 
 def participant(op, member):
     row = op.query(
-        """SELECT m.id,a.display_name FROM case_member m
+        """SELECT m.id,m.case_role,a.display_name FROM case_member m
         JOIN firm_member f ON f.id=m.membership_id AND f.firm_id=m.firm_id
         JOIN account a ON a.id=f.account_id WHERE m.id=:who AND m.case_id=:cid AND m.firm_id=:firm
         AND NOT m.is_lead AND m.active AND f.active AND a.active""",
@@ -190,7 +190,14 @@ def participant(op, member):
     return row
 
 
-ACTIONS = ("upload", "read_original", "organize")
+LAWYER_ACTIONS = (
+    "verify_material",
+    "confirm_split",
+    "verify_fact",
+    "confirm_origin",
+    "resolve_conflict",
+)
+ACTIONS = ("upload", "read_original", "organize", "edit_split", *LAWYER_ACTIONS)
 
 
 def limits(op, prior):
@@ -247,6 +254,8 @@ def limits(op, prior):
 
 def issue(op, person, start, end, prior=None):
     action, kind, levels, ids = limits(op, prior)
+    if action in LAWYER_ACTIONS and person.case_role != "counsel":
+        invalid()
     op.meta.update(permission=action, scope=kind, levels=levels)
     op.kind = "grant"
     op.meta.update(name=person.display_name, until=end.isoformat())

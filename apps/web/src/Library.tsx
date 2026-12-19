@@ -1,0 +1,648 @@
+import { useEffect, useRef, useState } from 'react'
+import { api, Failure } from './api'
+import { Badge, Button, Notice, Section } from './ui'
+import { type Props as IntakeProps, write } from './intake-api'
+import {
+  type Doc,
+  type Area,
+  type Props,
+  type Row,
+  type Data,
+  type Mark,
+  stamp,
+  link,
+  card,
+  full,
+} from './organize'
+import { Drafts, Entries } from './Arrangement'
+import { Ledger } from './Ledger'
+import { Preview } from './Preview'
+
+const originals = '原始文件',
+  entries = '证据条目'
+const filters = {
+  batch: '批次',
+  source: '来源',
+  date: '接收日期',
+  person: '主体',
+  type: '类型',
+  tag: '标签',
+  quality: '质量',
+  state: '审核状态',
+}
+const param = (k: string) => new URLSearchParams(location.search).get(k) || ''
+const input = 'field !py-2'
+
+export function Library({ ctx, item }: IntakeProps) {
+  const base = '/cases/' + item.id,
+    root = base + '/organization'
+  const preference = ['caseaxis-library', ctx.user.membership_id, item.id].join('/')
+  const initial = localStorage.getItem(preference)
+  const [view, setView] = useState(
+    param('item')
+      ? originals
+      : initial === entries || initial === originals
+        ? initial
+        : item.case_role === 'assistant'
+          ? originals
+          : entries,
+  )
+  const [data, setData] = useState<Data>()
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [selected, select] = useState(param('item'))
+  const [area, setArea] = useState<Area>(full)
+  const [back, setBack] = useState('')
+  const [predicate, filter] = useState<Record<string, string>>({})
+  const [found, setFound] = useState<string[]>()
+  const [epoch, bump] = useState(0)
+  const seq = useRef(0)
+  const keys = useRef(new Map<string, string>())
+  const post = (body: object) =>
+    api<Data>(root + '/search', { body, signal: ctx.signal, token: ctx.user.csrf_token })
+  const clear = (msg: string) => {
+    seq.current++
+    setData(undefined)
+    setError(msg)
+    setFound(undefined)
+    select('')
+    setArea(full)
+    filter({})
+    setBack('')
+    setMessage('')
+  }
+  function fail(e: unknown) {
+    if (ctx.signal.aborted) return
+    const err = e as Failure
+    if (err.status === 401) return ctx.open('/cases')
+    const msg = err.message || '读取失败，请重试。'
+    if (err.status === 412) {
+      clear(msg)
+      return
+    }
+    if ([409, 422, 400].includes(err.status)) {
+      setMessage(msg)
+      return
+    }
+    clear(msg)
+  }
+  async function reload() {
+    const s = ++seq.current
+    try {
+      const next = await post({ view: 'workspace' })
+      if (ctx.signal.aborted || seq.current !== s) return
+      setData(next)
+      setError('')
+    } catch (e) {
+      if (seq.current === s) fail(e)
+    }
+  }
+  useEffect(() => {
+    void reload()
+    return () => {
+      seq.current++
+    }
+  }, [ctx.signal, epoch])
+  useEffect(() => {
+    if (!data || busy) return
+    let live = true
+    const t = setInterval(async () => {
+      const s = seq.current
+      try {
+        const next = await post({ view: 'workspace' })
+        if (!live || s !== seq.current || ctx.signal.aborted) return
+        if (next.version !== data.version) {
+          clear('材料或权限已更新，请重新载入。')
+        }
+      } catch (e) {
+        if (live && s === seq.current) fail(e)
+      }
+    }, 15000)
+    return () => {
+      live = false
+      clearInterval(t)
+    }
+  }, [data, busy])
+  const { query = '', ...criteria } = predicate
+  useEffect(() => {
+    let live = true
+    if (!data || ![originals, entries].includes(view) || !Object.values(predicate).some(Boolean)) {
+      setFound(undefined)
+      return
+    }
+    setFound([])
+    const timer = setTimeout(async () => {
+      try {
+        const all: string[] = []
+        let cursor = ''
+        do {
+          const res = (await post({
+            view: view === originals ? 'items' : 'entries',
+            query,
+            filters: criteria,
+            cursor,
+            limit: 100,
+          })) as Data & { next_cursor: string }
+          if (!live || ctx.signal.aborted) return
+          all.push(...res.items.map((x) => x.id))
+          cursor = res.next_cursor
+        } while (cursor)
+        setFound(all)
+      } catch (e) {
+        if (live) fail(e)
+      }
+    }, 240)
+    return () => {
+      live = false
+      clearTimeout(timer)
+    }
+  }, [data, predicate, view])
+  function switchTo(next: string) {
+    if (next === originals || next === entries) localStorage.setItem(preference, next)
+    setView(next)
+    select('')
+    setBack('')
+    filter({})
+    setFound(undefined)
+    setMessage('')
+  }
+  function go(id: string, pos: Area = full) {
+    if (view !== originals) setBack(view)
+    setView(originals)
+    select(id)
+    setArea({ page: pos.page, box: pos.box })
+    requestAnimationFrame(() =>
+      document.getElementById('original')?.scrollIntoView({ block: 'start' }),
+    )
+  }
+  async function send(path: string, body: object, revision?: number) {
+    if (busy || ctx.signal.aborted) return
+    setBusy(true)
+    setMessage('')
+    seq.current++
+    const signature = JSON.stringify([path, body, revision])
+    const key = keys.current.get(signature) || crypto.randomUUID()
+    keys.current.set(signature, key)
+    try {
+      const result = await write<{ id: string }>(ctx, root + '/' + path, body, revision, key)
+      if (ctx.signal.aborted) return
+      keys.current.delete(signature)
+      await reload()
+      setMessage('已保存，可在历史记录中核对。')
+      return result.id
+    } catch (e) {
+      fail(e)
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (error)
+    return (
+      <Notice tone="red">
+        {error}　<Button onClick={() => bump((x) => x + 1)}>重新载入</Button>
+      </Notice>
+    )
+  if (!data) return <p role="status">正在核对材料权限…</p>
+  const can = (ids: string[], action: string) =>
+    ids.every((id) => data.items.find((i) => i.id === id)?.actions.includes(action))
+  const props: Props = { ctx, base, data, go, can, send, busy }
+  const docs = data.items.filter((i) => !found || found.includes(i.id))
+  const doc = data.items.find((i) => i.id === selected)
+  const list = data.records.filter(
+    (r) =>
+      r.kind === 'entry' && r.current && r.state !== '已撤销' && (!found || found.includes(r.id)),
+  )
+  const arrange = data.actions.some((x) => ['edit_split', 'confirm_split'].includes(x))
+  const tabs = [
+    originals,
+    entries,
+    ...(arrange ? ['拆分与归并'] : []),
+    '事实账本',
+    '来源分组',
+    '冲突核查',
+  ]
+  const page = back || view
+  const ledger = ['事实账本', '来源分组', '冲突核查'].includes(page)
+  return (
+    <div className="grid gap-4 min-w-0">
+      <Section
+        title="证据材料库"
+        sub={
+          item.case_no +
+          '　代理方 ' +
+          (item.represented_party || '待确认') +
+          '　·　原件只读，人工整理不代表事实成立。'
+        }
+        action={
+          <Button
+            onClick={() =>
+              ctx.open(base + '?tab=证据收件' + (param('batch') ? '&batch=' + param('batch') : ''))
+            }
+          >
+            返回收件
+          </Button>
+        }
+      >
+        <div className="flex flex-wrap gap-2">
+          {tabs.map((k) => (
+            <Button key={k} tone={view === k ? 'primary' : 'plain'} onClick={() => switchTo(k)}>
+              {k}
+            </Button>
+          ))}
+          <button
+            className={link + ' ml-auto'}
+            onClick={() => {
+              setMessage('')
+              void reload()
+            }}
+          >
+            刷新
+          </button>
+        </div>
+        {[originals, entries].includes(view) && (
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <input
+              className={input + ' min-w-40 flex-1'}
+              aria-label="检索本案材料"
+              placeholder="检索文件、来源或已标注原文"
+              value={query}
+              onChange={(e) => filter({ ...predicate, query: e.target.value })}
+            />
+            <details className="basis-full md:basis-auto open:basis-full">
+              <summary className={link}>条件筛选</summary>
+              <div className="grid grid-cols-2 gap-3 mt-3 md:grid-cols-4">
+                {Object.entries(filters).map(([k, t]) => (
+                  <label key={k}>
+                    {t}
+                    <input
+                      className={input}
+                      value={predicate[k] || ''}
+                      onChange={(e) => filter({ ...predicate, [k]: e.target.value })}
+                    />
+                  </label>
+                ))}
+              </div>
+              <button className={link + ' mt-2'} onClick={() => filter({})}>
+                清空筛选
+              </button>
+            </details>
+          </div>
+        )}
+      </Section>
+      {message && (
+        <div role="status">
+          <Notice tone={message.startsWith('已保存') ? 'green' : 'amber'}>{message}</Notice>
+        </div>
+      )}
+      {ledger && (
+        <div hidden={!!back}>
+          <Ledger {...props} section={page} />
+        </div>
+      )}
+      {arrange && (
+        <div hidden={view !== '拆分与归并'}>
+          <Drafts {...props} />
+        </div>
+      )}
+      {view === entries && (
+        <Section title={'正式条目 · ' + list.length} sub="仅显示获准范围内的证据。">
+          <Entries {...props} list={list} />
+          {!list.length && (
+            <div className="p-6 text-center text-muted">
+              暂无符合条件的证据条目。
+              <button className={link} onClick={() => switchTo(originals)}>
+                查看原始文件
+              </button>
+            </div>
+          )}
+        </Section>
+      )}
+      {view === originals && (
+        <>
+          <Section
+            title={'原始文件 · ' + docs.length}
+            sub="尚未运行自动解析。未标注的文件只匹配已登记的信息。"
+          >
+            <div className="max-h-72 overflow-auto divide-y divide-line">
+              {docs.map((i) => (
+                <button
+                  key={i.id}
+                  className={
+                    'flex w-full items-center flex-wrap gap-3 p-3 text-left rounded-lg ' +
+                    (i === doc ? 'bg-canvas' : 'hover:bg-paper')
+                  }
+                  onClick={() => go(i.id)}
+                >
+                  <span className="font-semibold flex-1 min-w-36 break-all text-teal">
+                    {i.original_name}
+                  </span>
+                  <span>{i.provider_name || i.provider_org || '来源待核'}</span>
+                  <span className="text-muted text-xs">
+                    {i.received_at.slice(0, 10)} · {i.sensitivity}
+                  </span>
+                  <Badge tone={i.source_check === 'CHECKED' ? 'green' : 'amber'}>
+                    {i.source_check === 'CHECKED' ? '收件已核对' : '待主办核对'}
+                  </Badge>
+                  ›
+                </button>
+              ))}
+            </div>
+            {!docs.length && (
+              <p className="text-muted">
+                暂无匹配且可查看的原件。请检查收件状态、查看权限或筛选条件。
+              </p>
+            )}
+          </Section>
+          {doc && (
+            <div id="original" className="grid items-start min-w-0 gap-4 xl:grid-cols-[1.35fr_1fr]">
+              <Section
+                title={doc.original_name}
+                sub={doc.submission_no + ' · ' + doc.receipt_no}
+                action={
+                  back && (
+                    <Button
+                      onClick={() => {
+                        setView(back)
+                        setBack('')
+                      }}
+                    >
+                      返回{back}
+                    </Button>
+                  )
+                }
+              >
+                <Preview
+                  key={doc.id}
+                  doc={doc}
+                  base={base}
+                  signal={ctx.signal}
+                  area={area}
+                  change={setArea}
+                  editable={can([doc.id], 'edit_split') && doc.source_check === 'CHECKED'}
+                  lost={() => clear('原件访问已失效。')}
+                />
+              </Section>
+              <Annotations key={doc.id} {...props} doc={doc} area={area} />
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+function Annotations({
+  data,
+  doc,
+  base,
+  ctx,
+  go,
+  send,
+  busy,
+  area,
+}: Props & { doc: Doc; area: Area }) {
+  const edit = doc.actions.includes('edit_split')
+  const review = doc.actions.includes('verify_material')
+  const [samples, setSamples] = useState<Mark[]>([])
+  const [quote, setQuote] = useState('')
+  const [quality, setQuality] = useState('清晰')
+  const [source, setSource] = useState('MANUAL')
+  const [warning, setWarning] = useState('')
+  const path = 'items/' + doc.id
+  const file_version_id = doc.file_version_id
+  const units = data.records.filter((r) => r.kind === 'unit' && r.items[0] === doc.id)
+  const copies = data.items.filter((other) => other.id !== doc.id && other.sha256 === doc.sha256)
+  const related = (id: string) => {
+    const refs = new Set(
+      data.records
+        .filter((r) => r.kind === 'entry')
+        .flatMap((r) => r.parts.filter((p) => p.unit_id === id).map((p) => p.id)),
+    )
+    const props = new Set(
+      data.records.filter((r) => r.kind === 'use' && refs.has(r.ref)).map((r) => r.prop),
+    )
+    return data.records.filter((r) => r.kind === 'proposition' && props.has(r.id))
+  }
+  const accepted =
+    data.records.find(
+      (r) => r.kind === 'material' && r.current && !r.impact && r.items[0] === doc.id,
+    )?.units || []
+  useEffect(() => {
+    if (!edit) return
+    api<{ samples: Mark[] }>(base + '/organization/' + path, { signal: ctx.signal })
+      .then((d) => setSamples(d.samples))
+      .catch(() => setWarning('样例加载失败，请重新载入。'))
+  }, [doc.id, edit])
+  return (
+    <Section
+      title="原文与核验"
+      sub={
+        '来源 ' +
+        (doc.provider_name || doc.provider_org || '未知') +
+        ' · 已标注 ' +
+        units.length +
+        ' 段 · 纳入 ' +
+        accepted.length +
+        ' 段'
+      }
+    >
+      <p className="text-muted text-sm mb-3">
+        接收时间 {new Date(doc.received_at).toLocaleString('zh-CN')} · 回执 {doc.receipt_no}
+      </p>
+      {copies.length > 0 && (
+        <Notice>
+          可见材料中另有 {copies.length} 份文件与此原件的 SHA-256
+          相同。请分别核对交付记录和信息出处。
+          {copies.map((d) => (
+            <button key={d.id} className={link + ' ml-2'} onClick={() => go(d.id)}>
+              查看回执 {d.receipt_no} 的原件
+            </button>
+          ))}
+        </Notice>
+      )}
+      {warning && <Notice>{warning}</Notice>}
+      {doc.source_check !== 'CHECKED' ? (
+        <Notice>来源尚未核对通过，请主办律师在收件回执逐件核对。</Notice>
+      ) : (
+        edit && (
+          <form
+            className="grid gap-3 mb-4"
+            onSubmit={async (e) => {
+              e.preventDefault()
+              const f = e.currentTarget,
+                values = Object.fromEntries(new FormData(f))
+              const id = await send(
+                path + '/units',
+                {
+                  ...values,
+                  order: Number(values.order || 0),
+                  overlap: !!values.overlap,
+                  file_version_id,
+                  ...area,
+                  quote,
+                  quality,
+                  source,
+                },
+                doc.revision,
+              )
+              if (id) {
+                setQuote('')
+                setSource('MANUAL')
+                setQuality('清晰')
+                f.reset()
+              }
+            }}
+          >
+            {samples.length > 0 && (
+              <div className="flex flex-wrap gap-3">
+                {samples.map((s, n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    className={link}
+                    onClick={() => {
+                      go(doc.id, s)
+                      setQuote(s.quote)
+                      setQuality(s.quality)
+                      setSource('FIXTURE')
+                    }}
+                  >
+                    标注样例 · 第 {s.page} 页
+                  </button>
+                ))}
+              </div>
+            )}
+            <label>
+              {source === 'FIXTURE' ? '标注样例' : '人工录入'} · 第 {area.page} 页
+              <textarea
+                className={input}
+                required
+                placeholder="按框选范围抄录原文，保留原话"
+                aria-label="原文摘录"
+                value={quote}
+                onChange={(e) => {
+                  setSource('MANUAL')
+                  setQuote(e.target.value)
+                }}
+              />
+            </label>
+            <div className="flex gap-3">
+              <label className="flex-1">
+                质量
+                <select
+                  className={input}
+                  value={quality}
+                  onChange={(e) => {
+                    setSource('MANUAL')
+                    setQuality(e.target.value)
+                  }}
+                >
+                  {['清晰', '低清', '缺页', '断档', '待核'].map((q) => (
+                    <option key={q}>{q}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex-1">
+                消息序号
+                <input className={input} name="order" type="number" min={0} placeholder="选填" />
+              </label>
+            </div>
+            <input className={input} placeholder="上下文或形成说明" name="context" />
+            <input className={input} placeholder="缺失片段、附件或待补原因" name="gap" />
+            <label>
+              <input type="checkbox" name="overlap" /> 标记为重叠或相似内容
+            </label>
+            <Button type="submit" disabled={busy || !quote.trim()} tone="primary">
+              保存标注
+            </Button>
+          </form>
+        )
+      )}
+      <div className="grid gap-3">
+        {units.map((u) => (
+          <article key={u.id} className={card}>
+            <div className="flex gap-2 flex-wrap">
+              <Badge tone={accepted.includes(u.id) ? 'green' : 'amber'}>
+                {u.impact ||
+                  (!u.current ? '历史版本' : accepted.includes(u.id) ? '已纳入' : '待审核')}
+              </Badge>
+              <Badge>
+                {u.source === 'FIXTURE' ? '标注样例' : '人工录入'} · {u.quality}
+              </Badge>
+              <button className={link} onClick={() => go(doc.id, u)}>
+                定位第 {u.page} 页
+              </button>
+            </div>
+            <p className="whitespace-pre-wrap font-medium">{u.quote}</p>
+            <small>
+              {stamp(u)} {u.order ? '消息 ' + u.order : ''} {u.overlap ? '重叠待核' : ''}{' '}
+              {u.context} {u.gap}
+            </small>
+            {data.records
+              .filter((r) => r.unit_id === u.id)
+              .map((r) => (
+                <p key={r.id} className="text-xs text-muted">
+                  {r.field} · {r.state} {r.value}　{r.reason}　{stamp(r)}
+                </p>
+              ))}
+            {data.records
+              .filter((r) => r.kind === 'entry' && r.deps.includes(u.id))
+              .map((r) => (
+                <p key={r.id}>
+                  关联条目 · {r.title} {r.current ? '' : '（历史）'}
+                </p>
+              ))}
+            {related(u.id).map((r) => (
+              <p key={r.id}>关联命题 · {r.question}</p>
+            ))}
+            {u.current && !u.impact && doc.source_check === 'CHECKED' && (edit || review) && (
+              <details>
+                <summary className={link}>{review ? '核验与纳入' : '建议更正'}</summary>
+                <form
+                  className="mt-3 grid gap-2"
+                  onSubmit={async (e) => {
+                    e.preventDefault()
+                    const f = e.currentTarget
+                    if (
+                      await send(
+                        path + '/reviews',
+                        { file_version_id, unit_id: u.id, ...Object.fromEntries(new FormData(f)) },
+                        doc.revision,
+                      )
+                    )
+                      f.reset()
+                  }}
+                >
+                  <select className={input} aria-label="核验字段" name="field">
+                    {['原文', '金额', '案由', '身份', '归属', '质量'].map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </select>
+                  <input className={input} name="value" placeholder="建议值或修订原文" />
+                  <select className={input} aria-label="处理决定" name="decision">
+                    {[
+                      ...(review ? ['纳入', '暂缓', '待补', '退回', '采纳'] : []),
+                      ...(edit ? ['建议'] : []),
+                    ].map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </select>
+                  <input
+                    required
+                    className={input}
+                    name="reason"
+                    aria-label="核验依据"
+                    placeholder="说明归属、关键字段或处理依据"
+                  />
+                  <Button disabled={busy} type="submit">
+                    记录决定
+                  </Button>
+                </form>
+              </details>
+            )}
+          </article>
+        ))}
+      </div>
+    </Section>
+  )
+}

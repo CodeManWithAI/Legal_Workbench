@@ -3,8 +3,9 @@ import { Badge, Button, Empty, Heading, Section } from './ui'
 import { Tabs, tabs } from './Controls'
 import { type Context, type Details, type Entry, roleNames, showDate } from './case-api'
 import { CaseEditor } from './CaseForm'
+import { Library } from './Library'
 import { Intake } from './Intake'
-import { Team } from './Team'
+import { Team, permissions } from './Team'
 
 const verbs: Record<string, string> = {
   create: '创建案件',
@@ -17,6 +18,30 @@ const verbs: Record<string, string> = {
   scan: '本机安全检查',
   original: '读取原件',
   organization: '整理材料',
+  org_item: '回看材料记录',
+  org_unit: '回看原文',
+  org_annotate: '录入原文标注',
+  org_review: '审核材料',
+  org_draft: '新建拆分草稿',
+  org_revise: '修订拆分草稿',
+  org_draft_info: '回看草稿',
+  org_decide: '拆分归并决定',
+  org_withdraw: '撤销条目',
+  org_entry: '回看证据条目',
+  org_locate: '定位引用',
+  org_propose: '建立待证命题',
+  org_proposition: '回看命题',
+  org_use: '登记证据用途',
+  org_candidate: '提议事实',
+  org_fact: '回看事实版本',
+  org_verify: '核验事实',
+  org_assess: '评估支持情况',
+  org_origin: '提出来源分组',
+  org_group: '核查来源',
+  org_judge: '决定来源关系',
+  org_issue: '登记冲突',
+  org_problem: '回看核查问题',
+  org_resolve: '处理冲突',
   source_check: '核对来源',
   report_misfile: '报告误传',
   edit: '编辑案件信息',
@@ -44,7 +69,9 @@ function Event({ event: e }: { event: Entry }) {
       ? '整理权'
       : info.permission === 'read_original'
         ? '原件查看权'
-        : '',
+        : info.permission && permissions[info.permission] && info.permission !== 'upload'
+          ? permissions[info.permission] + '权'
+          : '',
     info.decision,
     info.state,
     info.reason,
@@ -132,7 +159,17 @@ export function DetailsView({ ctx, detail }: { ctx: Context; detail: Details }) 
           </div>
         }
       />
-      <Tabs tab={tab} change={go} />
+      <Tabs
+        tab={tab}
+        change={go}
+        library={ctx.options.evidence_intake && ctx.options.evidence_organization && detail.library}
+      />
+      {tab === tabs[5] &&
+        (ctx.options.evidence_intake && ctx.options.evidence_organization && detail.library ? (
+          <Library ctx={ctx} item={m} />
+        ) : (
+          <Section title="暂无材料库权限">请由主办授权查看原件。</Section>
+        ))}
       <div className="grid min-w-0 gap-4">
         {(overview || tab === tabs[1]) && (
           <div className={'grid min-w-0 gap-4 ' + (overview ? 'xl:grid-cols-[2fr_1fr]' : '')}>

@@ -22,6 +22,7 @@ ERRORS = {
 
 
 BUSINESS_ERRORS = {
+    "BAD_REFERENCE": "请核对引用、原文位置及输入范围。",
     "UPLOAD_REVOKED": "上传授权已失效，请联系本案主办律师。",
     "PART_CONFLICT": "该分片内容与原记录不同，请回查清单。",
     "HASH_MISMATCH": "文件或分片校验失败，请重新选择原文件。",

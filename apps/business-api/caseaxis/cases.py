@@ -51,7 +51,16 @@ def detail(ctx, case_id):
     if not row:
         raise Problem(404)
     touch(ctx)
-    return view(row)
+    result = view(row)
+    if not row.is_lead and ctx.db.scalar(
+        text("""SELECT EXISTS(SELECT 1 FROM case_grant g
+        JOIN case_member m ON m.id=g.grantee_id WHERE m.active AND m.membership_id=:mid
+        AND g.firm_id=:firm AND g.case_id=:id AND g.action='read_original' AND g.state='active'
+        AND g.valid_from<=now() AND g.valid_until>now())"""),
+        params,
+    ):
+        result["actions"].append("library")
+    return result
 
 
 def listing(ctx, status, case_type, q, cursor, limit):

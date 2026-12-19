@@ -91,7 +91,7 @@ export function Intake({ ctx, item }: Props) {
     }
   }
   useEffect(() => {
-    void refresh().catch(fail)
+    void refresh('', new URLSearchParams(location.search).get('batch') || undefined).catch(fail)
   }, [])
   // 文件选择器返回时保留未提交表单，同时复核本人身份和当前授权。
   useEffect(() => {

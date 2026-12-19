@@ -44,8 +44,10 @@ class Transfer:
 class Intake(Operation):
     def prepare(self):
         r = self.ctx.request
-        self.writing = r.method != "GET"
+        self.writing = r.method != "GET" and self.action != "org_browse"
         self.scope = actor(self.ctx, writing=self.writing)
+        if self.action == "org_browse":
+            auth.csrf(self.ctx, self.ctx.record["csrf"])
         self.case = membership(self.ctx, self.scope, r.path_params["case_id"], lock=True)
         self.cid = self.case.id
         self.viewer = self.case.member_id
@@ -53,7 +55,9 @@ class Intake(Operation):
         self.now = instant(self.ctx)
         self.scope.update(viewer=self.viewer, now=self.now)
         self.key = (
-            uuid4() if r.method in ("PUT", "GET") else as_id(r.headers.get("Idempotency-Key"), 400)
+            uuid4()
+            if not self.writing or r.method == "PUT"
+            else as_id(r.headers.get("Idempotency-Key"), 400)
         )
         self.path = f"{self.cid}/{self.viewer}"
         try:

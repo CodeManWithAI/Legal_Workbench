@@ -81,6 +81,22 @@ export function Receipt({ i, ctx, url, busy, manager, correct, act, refresh }: P
       {ready && i.read_original && (
         <div className="grid min-w-0 gap-2 justify-items-start">
           <p className="break-all font-mono text-xs text-muted">SHA-256　{i.sha256}</p>
+          {ctx.options.evidence_organization && (
+            <Button
+              disabled={busy}
+              onClick={() =>
+                ctx.open(
+                  url.split('/submissions/')[0] +
+                    '?tab=证据材料库&item=' +
+                    i.id +
+                    '&batch=' +
+                    url.split('/submissions/')[1].split('/')[0],
+                )
+              }
+            >
+              定位到材料库
+            </Button>
+          )}
           <Button disabled={busy} onClick={() => act(original)}>
             下载只读原件
           </Button>

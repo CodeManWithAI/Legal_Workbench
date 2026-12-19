@@ -8,6 +8,20 @@
 
 重复双击启动会复用正在运行的工作台。Docker Desktop 未运行时启动脚本会尝试拉起它，冷启动请稍候。首次初始化空演示库时，启动窗口会要求输入两遍主办账号的密码（12 至 512 位），输入时字符不回显。已有密码不会被覆盖。请为本机 PoC 单独设置密码，不要用于其他系统。
 
+## V0.4 证据整理 · 技术验收有保留
+
+2026-12-19 全套回归 105 项通过。补充验收发现冲突处理历史的状态显示、原文回放审计两处问题。检索实现和冲突历史存储另有两项设计差异。详见 [OpenSpec 验收报告](tests/reports/evidence-organization-acceptance.md)。当前变更未归档。
+
+打开本人案件，点击 **证据材料库**。已有收件可以从回执的「定位到材料库」进入。查看原件、搜索人工标注、核验片段后，可以将一份 PDF 拆成多件证据，或将连续截图归并为一件。事实账本可从旧版引用回到原文，材料来源、信息来源和八类冲突由人工分别核验。
+
+初次验收先看[升级与恢复](database/UPGRADE.md)。运行中的 V0.3 后端不会显示新入口，需在备份核验后用新版服务启动。沿用现有七个账号，助理需分别取得原件查看和草稿编辑权限。仅限虚构或脱敏材料，不调用 AI、OCR 或语音转写。在工程根目录运行以下命令可生成十件练习材料。
+
+~~~powershell
+.\apps\business-api\.venv\Scripts\python.exe -m tests.organization_samples
+~~~
+
+[验收操作](V0.4.md) · [测试报告](tests/reports/evidence-organization.md) · [接口](contracts/api/organization.md) · [开发任务](openspec/changes/evidence-organization/tasks.md) · [变更规范](openspec/changes/evidence-organization/specs/)
+
 ## V0.3 证据收件 · 已归档
 
 从案件详情的「证据收件」进入，支持补证任务、分片续传、逐件回执、离线检查、原件核验、来源核对及纠错。沿用七个账号和密码登录，上传、原件查看、整理分别授权。仅使用合成材料，不接入 AI。生成样本用 `.\scripts\axis.ps1 samples`，单独检查收件环境用 `.\scripts\axis.ps1 intake`。

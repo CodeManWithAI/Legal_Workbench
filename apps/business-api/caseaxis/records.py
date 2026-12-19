@@ -37,6 +37,7 @@ def options(ctx):
     return {
         "can_create": can,
         "evidence_intake": True,
+        "evidence_organization": True,
         "case_types": TYPES,
         "stages": STAGES,
         "filters": sorted(set(TYPES) | set(current)),

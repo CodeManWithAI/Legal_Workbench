@@ -59,8 +59,16 @@ def test_preserved(legacy, space, runtime):
     assert all(not enroll(admin, k, users.__getitem__) for k in users)
     assert snapshot(admin) == before
     with admin.connect() as db:
-        assert db.scalar(text("SELECT case_role FROM case_member WHERE NOT active")) == "assistant"
-        assert db.scalar(text("SELECT count(*) FROM case_file WHERE updated_at=created_at")) == 1
+        assert (
+            db.scalar(text("SELECT case_role FROM case_member WHERE NOT active"))
+            == "assistant"
+        )
+        assert (
+            db.scalar(
+                text("SELECT count(*) FROM case_file WHERE updated_at=created_at")
+            )
+            == 1
+        )
     for key in users:
         assert Browser(runtime, users, key).sign_in().logout().status_code == 200
 
@@ -82,4 +90,6 @@ def test_empty_roundtrip(legacy, space):
         assert db.scalar(text("SELECT to_regclass('case_grant')")) is None
     migrate(name)
     with engine.connect() as db:
-        assert db.scalar(text("SELECT version_num FROM alembic_version")) == "v6_originals"
+        assert (
+            db.scalar(text("SELECT version_num FROM alembic_version")) == "v9_origins"
+        )

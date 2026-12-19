@@ -77,6 +77,10 @@ def source_check(op):
     op.query(
         "UPDATE intake_item SET revision=revision+1,source_check=:d WHERE id=:target", d=choice
     )
+    if choice != "CHECKED" and op.item.source_check == "CHECKED":
+        from .organization import stop_item
+
+        stop_item(op, "来源重新核对")
     op.meta.update(version=str(op.item.file_version_id), decision=choice)
     return {"revision": op.item.revision + 1, "source_check": choice, "checked_at": at}
 
@@ -124,4 +128,7 @@ def report_misfile(op):
         SELECT :firm,:cid,id,'misfile',:title,:target FROM case_member WHERE case_id=:cid AND active AND is_lead""",
         title="误传核查 · " + reason,
     )
+    from .organization import stop_item
+
+    stop_item(op, "误传封锁")
     return {"state": "BLOCKED", "revision": op.item.revision + 1}

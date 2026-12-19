@@ -50,7 +50,11 @@ def test_all_routes():
     additions = json.loads(
         (ROOT / "contracts/api/intake.json").read_text(encoding="utf8")
     )
-    assert len(legacy) == 20 and routes == legacy | set(additions)
+    organization = json.loads(
+        (ROOT / "contracts/api/organization.json").read_text(encoding="utf8")
+    )
+    assert len(legacy) == 20 and routes == legacy | set(additions) | set(organization)
+    assert all(v["status"] in (200, 201) for v in organization.values())
     assert all(example["status"] in (200, 201) for example in extension.values())
     assert cases["GET /cases"]["data"] == {"items": [], "next_cursor": None, "total": 0}
     for status in ["404", "503"]:

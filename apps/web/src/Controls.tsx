@@ -56,31 +56,48 @@ export function Field({ label, children }: { label: string; children: ReactNode 
   )
 }
 
-export const tabs = ['案件概览', '案件信息', '团队与权限', '操作记录', '证据收件'] as const
+export const tabs = [
+  '案件概览',
+  '案件信息',
+  '团队与权限',
+  '操作记录',
+  '证据收件',
+  '证据材料库',
+] as const
 export type Tab = (typeof tabs)[number]
 
-export function Tabs({ tab, change }: { tab: Tab; change: (t: Tab) => void }) {
+export function Tabs({
+  tab,
+  change,
+  library,
+}: {
+  library?: boolean
+  tab: Tab
+  change: (t: Tab) => void
+}) {
   return (
     <nav
       aria-label="案件视图"
       className="mb-5 flex gap-4 overflow-auto border-b border-line sm:gap-7"
     >
-      {tabs.map((t) => (
-        <button
-          key={t}
-          type="button"
-          onClick={() => change(t)}
-          aria-current={tab === t ? 'page' : undefined}
-          className={
-            'min-h-12 shrink-0 border-b-2 px-0.5 text-[13px] sm:text-sm ' +
-            (tab === t
-              ? 'border-teal font-bold text-teal'
-              : 'border-transparent text-muted hover:text-teal')
-          }
-        >
-          {t}
-        </button>
-      ))}
+      {tabs
+        .filter((t) => library || t !== tabs[5])
+        .map((t) => (
+          <button
+            key={t}
+            type="button"
+            onClick={() => change(t)}
+            aria-current={tab === t ? 'page' : undefined}
+            className={
+              'min-h-12 shrink-0 border-b-2 px-0.5 text-[13px] sm:text-sm ' +
+              (tab === t
+                ? 'border-teal font-bold text-teal'
+                : 'border-transparent text-muted hover:text-teal')
+            }
+          >
+            {t}
+          </button>
+        ))}
     </nav>
   )
 }

@@ -1,0 +1,102 @@
+{
+  "POST /cases/{case_id}/organization/search": {
+    "action": "browse",
+    "status": 200
+  },
+  "GET /cases/{case_id}/organization/items/{id}": {
+    "action": "item",
+    "status": 200
+  },
+  "POST /cases/{case_id}/organization/items/{id}/units": {
+    "action": "annotate",
+    "status": 201
+  },
+  "GET /cases/{case_id}/organization/units/{id}": {
+    "action": "unit",
+    "status": 200
+  },
+  "POST /cases/{case_id}/organization/items/{id}/reviews": {
+    "action": "review",
+    "status": 200
+  },
+  "POST /cases/{case_id}/organization/drafts": {
+    "action": "draft",
+    "status": 201
+  },
+  "GET /cases/{case_id}/organization/drafts/{id}": {
+    "action": "draft_info",
+    "status": 200
+  },
+  "POST /cases/{case_id}/organization/drafts/{id}/revisions": {
+    "action": "revise",
+    "status": 200
+  },
+  "POST /cases/{case_id}/organization/drafts/{id}/decisions": {
+    "action": "decide",
+    "status": 200
+  },
+  "GET /cases/{case_id}/organization/entries/{id}": {
+    "action": "entry",
+    "status": 200
+  },
+  "POST /cases/{case_id}/organization/entries/{id}/withdrawals": {
+    "action": "withdraw",
+    "status": 200
+  },
+  "GET /cases/{case_id}/organization/refs/{id}": {
+    "action": "locate",
+    "status": 200
+  },
+  "POST /cases/{case_id}/organization/propositions": {
+    "action": "propose",
+    "status": 201
+  },
+  "GET /cases/{case_id}/organization/propositions/{id}": {
+    "action": "proposition",
+    "status": 200
+  },
+  "POST /cases/{case_id}/organization/propositions/{id}/uses": {
+    "action": "use",
+    "status": 200
+  },
+  "POST /cases/{case_id}/organization/propositions/{id}/facts": {
+    "action": "candidate",
+    "status": 201
+  },
+  "GET /cases/{case_id}/organization/facts/{id}": {
+    "action": "fact",
+    "status": 200
+  },
+  "POST /cases/{case_id}/organization/facts/{id}/assessments": {
+    "action": "assess",
+    "status": 200
+  },
+  "POST /cases/{case_id}/organization/facts/{id}/decisions": {
+    "action": "verify",
+    "status": 200
+  },
+  "POST /cases/{case_id}/organization/propositions/{id}/origins": {
+    "action": "origin",
+    "status": 201
+  },
+  "GET /cases/{case_id}/organization/origins/{id}": {
+    "action": "group",
+    "status": 200
+  },
+  "POST /cases/{case_id}/organization/origins/{id}/decisions": {
+    "action": "judge",
+    "status": 200
+  },
+  "POST /cases/{case_id}/organization/propositions/{id}/issues": {
+    "action": "issue",
+    "status": 201
+  },
+  "GET /cases/{case_id}/organization/issues/{id}": {
+    "action": "problem",
+    "status": 200
+  },
+  "POST /cases/{case_id}/organization/issues/{id}/decisions": {
+    "action": "resolve",
+    "status": 200
+  }
+}
