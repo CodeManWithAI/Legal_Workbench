@@ -1,4 +1,4 @@
-﻿param([Parameter(Mandatory)][ValidateSet("start","stop")][string]$Action)
+﻿param([Parameter(Mandatory)][ValidateSet("start","stop")][string]$Action,[switch]$Lab)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $root = Split-Path $PSScriptRoot
@@ -8,6 +8,13 @@ $env:PYTHONPATH = "$root\apps\business-api;$root"
 $settings = Join-Path $root '.local\caseaxis.env'
 $dc = @('compose','--env-file',$settings,'-f','compose.yaml','-p','caseaxis-poc')
 $workerFile = Join-Path $root '.local\serve.pid'
+$prefix = ''
+$serveArgs = @('-m','scripts.serve')
+if ($Lab) {
+    $prefix = 'lab-'
+    $serveArgs += '--lab'
+    $workerFile = Join-Path $root '.local\lab-serve.pid'
+}
 $gate = $null
 
 function Test-CaseAxisEngine {
@@ -25,7 +32,11 @@ function Test-CaseAxisWorker {
 
 function Stop-CaseAxisWorker {
     if (Test-CaseAxisWorker) {
-        & .\scripts\axis.ps1 stop
+        if ($Lab) {
+            [IO.File]::WriteAllText("$root\.local\lab-stop.request","stop")
+        } else {
+            & .\scripts\axis.ps1 stop
+        }
         for ($i=0; $i -lt 80; $i++) {
             if (!(Test-CaseAxisWorker)) {return}
             Start-Sleep -Milliseconds 250
@@ -60,10 +71,15 @@ function Start-CaseAxisDesktop {
         Stop-CaseAxisWorker
     }
     Write-Host '正在准备数据库、会话服务和文件存储…'
-    & .\scripts\axis.ps1 up
-    & .\scripts\axis.ps1 password lead
+    if ($Lab) {
+        & "$root\apps\business-api\.venv\Scripts\python.exe" -m scripts.ai_stack prepare --lab
+        if ($LASTEXITCODE) {throw '未能准备联调库。请先启动基础数据服务。'}
+    } else {
+        & .\scripts\axis.ps1 up
+        & .\scripts\axis.ps1 password lead
+    }
     Write-Host '正在启动案轴…'
-    $worker = Start-Process -FilePath "$root\apps\business-api\.venv\Scripts\python.exe" -ArgumentList @('-m','scripts.serve') -WorkingDirectory $root -WindowStyle Hidden -PassThru -RedirectStandardOutput "$root\.local\workbench.log" -RedirectStandardError "$root\.local\workbench.err.log"
+    $worker = Start-Process -FilePath "$root\apps\business-api\.venv\Scripts\python.exe" -ArgumentList $serveArgs -WorkingDirectory $root -WindowStyle Hidden -PassThru -RedirectStandardOutput "$root\.local\${prefix}workbench.log" -RedirectStandardError "$root\.local\${prefix}workbench.err.log"
     for ($i=0; $i -lt 60; $i++) {
         if ($worker.HasExited) { break }
         if ((Test-CaseAxisWorker) -and (Test-CaseAxisPage)) { return }
@@ -76,14 +92,19 @@ function Start-CaseAxisDesktop {
 try {
     if (!(Test-Path -LiteralPath $settings)) {throw '缺少本机配置，请按 README 完成首次安装。'}
     try {
-        $gate = [IO.File]::Open("$root\.local\desktop.lock",'OpenOrCreate','ReadWrite','None')
+        $gate = [IO.File]::Open("$root\.local\${prefix}desktop.lock",'OpenOrCreate','ReadWrite','None')
     } catch [IO.IOException] {
         throw '正在启动或停止案轴，请等待前一个窗口完成。'
     }
     if ($Action -eq 'stop') {
         Write-Host '正在停止案轴…'
         Stop-CaseAxisWorker
-        if (Test-CaseAxisEngine) {
+        if ($Lab) {
+            & .\scripts\axis.ps1 ai-stop -Lab
+        } elseif (Test-CaseAxisEngine) {
+            if (Test-Path -LiteralPath "$root\.local\ai.env") {
+                & .\scripts\axis.ps1 ai-stop
+            }
             docker.exe @dc stop
             if ($LASTEXITCODE) {throw '未能停止案轴数据服务，请检查 Docker Desktop。'}
         }
@@ -92,9 +113,17 @@ try {
         $line = Get-Content -LiteralPath $settings | Where-Object { $_ -match '^WEB_PORT=' }
         if ($line -notmatch '^WEB_PORT=(\d{1,5})$') {throw '请检查 WEB_PORT 配置。'}
         $base = "https://127.0.0.1:$($Matches[1])"
+        if ($Lab) { $base = "https://127.0.0.1:18187" }
         Start-CaseAxisDesktop
+        if ($Lab -or (Test-Path -LiteralPath "$root\.local\ai.enabled")) {
+            try {
+                & .\scripts\axis.ps1 ai-start -Lab:$Lab
+            } catch {
+                Write-Warning '可选的智能处理暂未就绪。收件和人工整理仍可继续。'
+            }
+        }
         Write-Host "工作台已就绪 $base/login"
-        if ($env:CASEAXIS_TEST_NO_BROWSER -ne '1') {
+        if (!$Lab -and $env:CASEAXIS_TEST_NO_BROWSER -ne '1') {
             Start-Process -FilePath "$base/login"
         }
     }

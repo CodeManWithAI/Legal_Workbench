@@ -1,0 +1,75 @@
+# 每个运行环境使用独立项目名、持久卷、队列身份和回环端口。
+x-worker: &worker
+  image: caseaxis-worker:0.5
+  build: ./apps/workers
+  depends_on:
+    rabbit:
+      condition: service_healthy
+  restart: on-failure:3
+  read_only: true
+  tmpfs: ["/tmp"]
+  networks: [tasks]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  environment: &access
+    AXIS_BROKER: amqp://pool:${AI_WORKER_PASSWORD:?}@rabbit:5672/axis
+    PYTHONDONTWRITEBYTECODE: "1"
+services:
+  cache:
+    profiles: [lab]
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    ports: ["127.0.0.1:26384:6379"]
+    environment:
+      REDISCLI_AUTH: ${AI_WORKER_PASSWORD:?}
+    command: ["sh", "-ec", "exec docker-entrypoint.sh redis-server --save '' --requirepass \"$$REDISCLI_AUTH\""]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 3s
+      retries: 12
+  rabbit:
+    image: rabbitmq:4.2-alpine@sha256:260a1a45e055e8481ca5665bc4468e94b094200f6a58f11e3be0839adf702011
+    hostname: axis-broker
+    volumes: ["broker:/var/lib/rabbitmq"]
+    environment:
+      RABBITMQ_DEFAULT_USER: axis
+      RABBITMQ_DEFAULT_PASS: ${AI_BROKER_PASSWORD:?}
+      RABBITMQ_DEFAULT_VHOST: axis
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "+S 2:2"
+      WORKER_PASSWORD: ${AI_WORKER_PASSWORD:?}
+    ports: ["127.0.0.1:${AI_BROKER_PORT:?}:5672"]
+    networks: [tasks, default]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 6s
+      timeout: 8s
+      retries: 20
+  ocr:
+    <<: *worker
+    environment:
+      <<: *access
+      AXIS_POOL: parse:ocr
+  asr:
+    <<: *worker
+    environment:
+      <<: *access
+      AXIS_POOL: parse:asr
+  extract:
+    <<: *worker
+    environment:
+      <<: *access
+      AXIS_POOL: extract:llm
+  mining:
+    <<: *worker
+    environment:
+      <<: *access
+      AXIS_POOL: mining:agent
+  research:
+    <<: *worker
+    environment:
+      <<: *access
+      AXIS_POOL: research:rag
+networks:
+  tasks:
+    internal: true
+volumes:
+  broker:

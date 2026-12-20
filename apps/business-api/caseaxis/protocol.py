@@ -51,6 +51,8 @@ def result(rid, data=None, status=200, reason=None):
         code, message = ERRORS[status]
         if reason:
             code, message = ("FORBIDDEN" if reason == "DENIED" else reason), BUSINESS_ERRORS[reason]
+            if status == 409 and reason == "QUOTA_EXCEEDED":
+                message = "额度仍然不足，补足后再继续。"
         obj["error"] = {"code": code, "message": message, "retryable": status == 503}
     return JSONResponse(obj, status_code=status, headers={"Cache-Control": "no-store"})
 

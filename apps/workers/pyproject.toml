@@ -1,0 +1,11 @@
+[project]
+name = "caseaxis-workers"
+version = "0.5.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "celery>=5.5,<6",
+    "kombu>=5.5,<6",
+]
+
+[dependency-groups]
+dev = ["pytest>=8,<10"]

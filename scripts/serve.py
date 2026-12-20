@@ -62,11 +62,15 @@ def services(db="caseaxis", api=CFG["API_PORT"], web=CFG["WEB_PORT"]):
 
 
 if __name__ == "__main__":
-    stop = ROOT / ".local/stop.request"
+    lab = sys.argv[1:] == ["--lab"]
+    if sys.argv[1:] and not lab:
+        raise SystemExit("无效的工作台启动参数")
+    stop = ROOT / (".local/lab-stop.request" if lab else ".local/stop.request")
     stop.unlink(missing_ok=True)
-    pid_file = ROOT / ".local/serve.pid"
+    pid_file = ROOT / (".local/lab-serve.pid" if lab else ".local/serve.pid")
     try:
-        with services() as children:
+        target = services("caseaxis_test_ai_lab", 18186, 18187) if lab else services()
+        with target as children:
             pid_file.write_text(str(os.getpid()), encoding="ascii")
             while all(p.poll() is None for p in children):
                 if stop.exists():
@@ -77,5 +81,7 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         pass
     finally:
-        if pid_file.exists() and pid_file.read_text(encoding="ascii") == str(os.getpid()):
+        if pid_file.exists() and pid_file.read_text(encoding="ascii") == str(
+            os.getpid()
+        ):
             pid_file.unlink()

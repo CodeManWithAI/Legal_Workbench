@@ -6,8 +6,14 @@ import { CaseEditor } from './CaseForm'
 import { Library } from './Library'
 import { Intake } from './Intake'
 import { Team, permissions } from './Team'
+import { CaseTasks } from './CaseTasks'
 
 const verbs: Record<string, string> = {
+  ai_submit: '提交测试任务',
+  ai_resume: '继续处理任务',
+  ai_cancel: '取消任务',
+  ai_progress: '更新任务进度',
+  ai_reject: '任务访问或操作',
   create: '创建案件',
   create_task: '派发补证任务',
   create_batch: '登记收件清单',
@@ -63,6 +69,7 @@ const fields: Record<string, string> = {
 
 function Event({ event: e }: { event: Entry }) {
   const info = e.details
+  const task = e.action.startsWith('ai_')
   const detail = [
     info.name,
     info.permission === 'organize'
@@ -86,7 +93,7 @@ function Event({ event: e }: { event: Entry }) {
     <li className="flex flex-wrap items-start justify-between gap-2 py-3.5">
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-2">
-          <strong>{e.actor_role === 'system' ? '本机检查服务' : e.actor_name}</strong>
+          <strong>{e.actor_role === 'system' ? (task ? '系统' : '本机检查服务') : e.actor_name}</strong>
           {e.action.startsWith('review-')
             ? '密码复核'
             : info.permission &&
@@ -95,15 +102,15 @@ function Event({ event: e }: { event: Entry }) {
               ? e.action === 'grant'
                 ? '授予'
                 : '撤销'
-              : (verbs[e.action] ?? e.action)}
+              : (verbs[e.action] ?? (task ? '任务记录' : e.action))}
           {e.outcome === 'deny' && <Badge tone="red">已拒绝</Badge>}
         </p>
-        {detail && <p className="mt-1 break-words text-muted">{detail}</p>}
+        {!task && detail && <p className="mt-1 break-words text-muted">{detail}</p>}
         <details className="mt-1 text-xs text-muted">
           <summary>查看明细</summary>
           <p className="mt-2 break-all">
-            操作身份 {roleNames[e.actor_role] ?? e.actor_role} ·{' '}
-            {e.outcome === 'ok' ? '成功' : '未通过 ' + e.reason_code}
+            操作身份 {e.actor_role === 'system' ? '系统' : (roleNames[e.actor_role] ?? e.actor_role)} ·{' '}
+            {e.outcome === 'ok' ? '成功' : task ? '未通过' : '未通过 ' + e.reason_code}
             {info.before ? ' · 版本 ' + info.before + ' → ' + info.after : ''}
           </p>
           {info.prior_grant_id && <p className="break-all">原授权 {info.prior_grant_id}</p>}
@@ -208,6 +215,7 @@ export function DetailsView({ ctx, detail }: { ctx: Context; detail: Details }) 
             )}
           </div>
         )}
+        {overview && m.actions.includes('manage') && <CaseTasks ctx={ctx} path={path} />}
         {tab === tabs[2] && <Team detail={detail} ctx={ctx} />}
         {tab === tabs[4] &&
           (ctx.options.evidence_intake ? (

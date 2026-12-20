@@ -8,6 +8,12 @@
 
 重复双击启动会复用正在运行的工作台。Docker Desktop 未运行时启动脚本会尝试拉起它，冷启动请稍候。首次初始化空演示库时，启动窗口会要求输入两遍主办账号的密码（12 至 512 位），输入时字符不回显。已有密码不会被覆盖。请为本机 PoC 单独设置密码，不要用于其他系统。
 
+## V0.5 AI 基础设施
+
+本机合成样本验收已通过。[查看验收范围、实测结果及限制](tests/reports/ai-infrastructure-acceptance.md)。
+
+本版提供独立调度、模型网关、五类队列、本地 BGE-M3、授权进度与计量。律师仍用原工作台。可选服务安装后跟随桌面启停，停用时保留原办案功能。验收只处理固定合成样本，常规启动、检查和回归均不向云端提交请求。详见 [安装和故障排查](V0.5.md)、[云端合成实测](tests/reports/ai-cloud.md) 和 [升级与回退](database/UPGRADE.md)。
+
 ## V0.4 证据整理 · 已归档
 
 2026-12-19 四项验收意见已按确认方案处理。冲突历史保留原决定，每次回看原文均登记对应引用。采用 PostgreSQL 参数化检索，保留独立的冲突版本表。修订后全量回归 107 项通过。详见 [OpenSpec 验收报告](tests/reports/evidence-organization-acceptance.md)。代码已提交 `d892984`。[归档记录](openspec/changes/archive/2026-12-19-evidence-organization/proposal.md)包含本轮验收修订。
