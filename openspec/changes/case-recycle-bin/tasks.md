@@ -11,4 +11,4 @@
 
 ## Workflow follow-up
 
-- 2026-12-21 [工程验证](../../../tests/reports/case-recycle-bin.md)已完成，用户试用和归档另行记录。
+- 2026-12-21 [工程验证](../../../tests/reports/case-recycle-bin.md)完成，用户试用后确认验收通过。归档另行处理。
