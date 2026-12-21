@@ -44,9 +44,9 @@ class Transfer:
 class Intake(Operation):
     def prepare(self):
         r = self.ctx.request
-        self.writing = r.method != "GET" and self.action != "org_browse"
+        self.writing = r.method != "GET" and self.action not in ("org_browse", "parse_plan", "org_check_conflicts")
         self.scope = actor(self.ctx, writing=self.writing)
-        if self.action == "org_browse":
+        if self.action in ("org_browse", "parse_plan", "org_check_conflicts"):
             auth.csrf(self.ctx, self.ctx.record["csrf"])
         self.case = membership(self.ctx, self.scope, r.path_params["case_id"], lock=True)
         self.cid = self.case.id

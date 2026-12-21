@@ -188,7 +188,7 @@ def _unconfirmed(db, run_id, call):
     )
 
 
-def adjust(db, run, key, kind, amount=None, call=None):
+def adjust(db, run, key, kind, amount=None, call=None, *, reservation=None):
     """调用方持有业务事务。按律所、案件、任务、调用的固定顺序串行更新。"""
     pending_only = kind in ("confirm", "clear")
     rows = accounts(db, run)
@@ -230,8 +230,9 @@ def adjust(db, run, key, kind, amount=None, call=None):
             text("""SELECT reservation_key,
                  CASE WHEN :only THEN pending ELSE remaining-pending END AS available
                 FROM budget_hold WHERE run_id=:r AND account_id=:a
+                AND (CAST(:hold AS uuid) IS NULL OR reservation_key=:hold)
                 ORDER BY reservation_key FOR UPDATE"""),
-            {"r": run.id, "a": account.id, "only": pending_only},
+                {"r": run.id, "a": account.id, "only": pending_only, "hold": reservation},
         ).all()
         available = sum((h.available for h in holds), ZERO)
         if amount is None:

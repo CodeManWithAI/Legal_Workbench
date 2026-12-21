@@ -138,8 +138,9 @@ def test_resume_cancel_and_refresh(ai_web):
         assert status == 202
         p.reload()
         expect(p.get_by_text("剩余额度不足", exact=False)).to_be_visible(timeout=10000)
-        click(p, "查看费用")
+        click(p, "成本与用量")
         expect(p.get_by_text("本案当前任期内的任务费用")).to_be_visible()
+        click(p, "打开案件")
         click(p, "继续处理")
         expect(p.get_by_role("alert")).to_contain_text("额度仍然不足")
         replenish(admin, run_id)

@@ -1,10 +1,14 @@
 """案件范围内的整理接口与操作权限。"""
 
+from functools import wraps
+
 from fastapi import Request
 
-from . import ledger, library, origins
+from . import fact_generation, ledger, library, origins
+from .batch_review import batch_review
+from .intake_access import Transfer
 from .organization import serve
-from .protocol import PREFIX
+from .protocol import PREFIX, Problem
 
 BASE = PREFIX + "/cases/{case_id}/organization/"
 ROUTES = [
@@ -12,7 +16,9 @@ ROUTES = [
     ("GET", "items/{id}", None, library.item, 200),
     ("POST", "items/{id}/units", "edit_split", library.annotate, 201),
     ("GET", "units/{id}", None, library.unit, 200),
+    ("POST", "items/{id}/batch-reviews", "verify_material", batch_review, 200),
     ("POST", "items/{id}/reviews", None, library.review, 200),
+    ("POST", "drafts/confirm", "confirm_split", library.confirm_draft, 200),
     ("POST", "drafts", "edit_split", library.draft, 201),
     ("GET", "drafts/{id}", None, library.draft_info, 200),
     ("POST", "drafts/{id}/revisions", "edit_split", library.revise, 200),
@@ -20,6 +26,8 @@ ROUTES = [
     ("GET", "entries/{id}", None, library.entry, 200),
     ("POST", "entries/{id}/withdrawals", "confirm_split", library.withdraw, 200),
     ("GET", "refs/{id}", None, library.locate, 200),
+    ("POST", "facts/generate", "verify_fact", fact_generation.generate_facts, 200),
+    ("POST", "facts/manual", "verify_fact", fact_generation.manual_fact, 201),
     ("POST", "propositions", "edit_split", ledger.propose, 201),
     ("GET", "propositions/{id}", None, ledger.proposition, 200),
     ("POST", "propositions/{id}/uses", None, ledger.use, 200),
@@ -30,6 +38,7 @@ ROUTES = [
     ("POST", "propositions/{id}/origins", "edit_split", origins.origin, 201),
     ("GET", "origins/{id}", None, origins.group, 200),
     ("POST", "origins/{id}/decisions", "confirm_origin", origins.judge, 200),
+    ("POST", "propositions/{id}/check-conflicts", None, origins.check_conflicts, 200),
     ("POST", "propositions/{id}/issues", "edit_split", origins.issue, 201),
     ("GET", "issues/{id}", None, origins.problem, 200),
     ("POST", "issues/{id}/decisions", "resolve_conflict", origins.resolve, 200),
@@ -44,9 +53,20 @@ def register(app, execute):
             )
 
         def post(request: Request, body: dict):
-            return execute(
-                request, serve, action, handler, request.path_params.get("id"), body, status
-            )
+            target = request.path_params.get("id")
+            result = execute(request, serve, action, handler, target, body, status)
+            if not isinstance(result, Transfer):
+                return result
+            try:
+                analysis = result.perform()
+            except Exception:  # noqa: BLE001 离线推理失败不得泄露原文
+                analysis = Problem(503)
+
+            @wraps(handler)
+            def finish(op, key, payload):
+                return handler(op, key, payload, analysis=analysis)
+
+            return execute(request, serve, action, finish, target, body, status)
 
         return get if method == "GET" else post
 

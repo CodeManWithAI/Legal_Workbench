@@ -73,6 +73,24 @@ def summary(op, r):
     )
 
 
+def usage(op):
+    if not op.manager:
+        raise Problem(403)
+    rows = op.query("""SELECT r.id, p.item_id, r.created_at, r.state,
+        count(l.run_id) AS calls, coalesce(sum(l.elapsed_ms), 0) AS elapsed_ms
+        FROM parse_input p JOIN ai_run r ON r.id=p.run_id
+        LEFT JOIN invocation_log l ON l.run_id=r.id
+        WHERE r.firm_id=:firm AND r.case_id=:cid AND r.sample IS NULL
+        GROUP BY r.id,p.item_id ORDER BY r.created_at DESC,r.id""")
+    items = []
+    for row in rows.mappings():
+        key = str(row.item_id)
+        if visible(op, key):
+            require(op, key)
+            items.append(dict(row, name=op.docs[key]["original_name"]))
+    return jsonable_encoder({"items": items, "local_only": True, "actual_cost": "0"})
+
+
 def options(op):
     active = parse_formats.ready(op)
     items = {}
@@ -311,10 +329,54 @@ def unit_record(row, op):
     }
 
 
-def detail(op):
-    run = current(op, op.target)
+def reading_passages(units, issues):
+    """阅读稿按已核文字重排，原文上的风险不能被改字消除。"""
+    from .passages import passages
+
+    original = passages(units, issues)
+    reading = []
+    for u in units:
+        corrected = next(
+            (v["text"] for v in reversed(u["review"]["history"]) if v["action"] == "ACCEPT"),
+            "",
+        )
+        reading.append({**u, "text": corrected} if corrected and corrected != u["text"] else u)
+    if all(a is b for a, b in zip(units, reading, strict=True)):
+        return original
+    previous = {p["id"]: (p, g["risks"]) for g in original for p in g["parts"]}
+    result = passages(reading, issues)
+    for group in result:
+        risks = dict.fromkeys(group["risks"])
+        for part in group["parts"]:
+            old, reasons = previous[part["id"]]
+            risks.update(dict.fromkeys(reasons))
+            if not old["eligible"]:
+                part["eligible"] = False
+        group["risks"] = list(risks)
+        if risks:
+            for part in group["parts"]:
+                if part["status"] == "OPEN":
+                    part["eligible"] = False
+    return result
+
+
+def review_holds(op, key):
+    """load 按决定时间倒序加载。建议不能抹掉律师的暂缓、待补或退回。"""
+    decisions = {}
+    for row in op.rows.values():
+        if (
+            row["kind"] == "review"
+            and row.get("topic") == "校对"
+            and row["items"] == [key]
+            and row["current"]
+            and row["state"] in ("暂缓", "待补", "退回", "纳入")
+        ):
+            decisions.setdefault(row["unit_id"], row["state"])
+    return {uid: d for uid, d in decisions.items() if d != "纳入"}
+
+
+def read_segments(op, run):
     key = str(run.item_id)
-    doc = op.docs[key]
     units, issues = [], []
     for row in history(op, run):
         owner = row.claimed_by if held(op, row, op.raw[key]) else None
@@ -330,6 +392,37 @@ def detail(op):
             issues.append(dict(row.issue, id=str(row.id), review=review))
         else:
             units.append(dict(**unit_record(row, op), review=review))
+    sections = reading_passages(units, issues)
+    holds = review_holds(op, key)
+    included = {
+        uid
+        for row in op.rows.values()
+        if row["kind"] == "material"
+        and row["current"]
+        and not row["impact"]
+        and row["items"] == [key]
+        for uid in row["units"]
+    }
+    for group in sections:
+        for part in group["parts"]:
+            uid = part.get("accepted_id")
+            hold = holds.get(uid) or holds.get(part["id"])
+            if hold:
+                part.update(review_decision=hold, blocked=True, eligible=False)
+            if uid:
+                record = op.rows.get(uid)
+                part["included"] = uid in included
+                if not record or not record["current"] or record["impact"] or part["included"]:
+                    part["eligible"] = False
+    return {"units": units, "issues": issues, "passages": sections}
+
+
+def detail(op):
+    run = current(op, op.target)
+    key = str(run.item_id)
+    doc = op.docs[key]
+    view = read_segments(op, run)
+    units = view["units"]
     failed = (
         op.query(
             "SELECT part FROM work_unit WHERE run_id=:r AND state='FAILED' ORDER BY shard", r=run.id
@@ -339,14 +432,25 @@ def detail(op):
     )
     result = dict(
         **summary(op, run),
-        units=units,
-        issues=issues,
+        **view,
+        item_revision=doc["revision"],
+        source_revision=run.source_revision,
         name=doc["original_name"],
         ext=doc["detected_type"],
         failed_parts=failed,
         relations=[],
     )
     if op.manager:
+        from .semantic_budget import run_usage
+        from .semantic_view import notes_for
+
+        if can_control(op, run) and str(run.file_version_id) == str(doc["file_version_id"]):
+            result["semantic_usage"] = run_usage(op.db, op.case, run)
+            result["semantic_notes"] = (
+                notes_for(op.db, run, result)
+                if run.member_id == op.viewer and run.unexpired
+                else []
+            )
         result["usage"] = [
             dict(row)
             for row in op.query(
@@ -717,6 +821,12 @@ def perform(op, action, data):
                 if op.sources.get(i) != replay["source"][i]:
                     raise Problem(412)
             return replay["receipt"]
+    if action == "plan":
+        from .directory import plan
+
+        return plan(op, data)
+    if action == "usage":
+        return usage(op)
     if action == "options":
         return options(op)
     if action in ("batch", "health"):
@@ -791,6 +901,7 @@ def register(app, execute):
         return post
 
     for route, name in (
+        ("usage", "usage"),
         ("options", "options"),
         ("health", "health"),
         ("batches/{id}", "batch"),
@@ -799,6 +910,17 @@ def register(app, execute):
         ("items/{id}/media", "media"),
     ):
         app.get(BASE + route, name="parse_" + name)(read(name))
+    @app.post(BASE + "plan", name="parse_plan")
+    def plan(request: Request, body: dict):
+        first = execute(request, serve, "plan", body)
+        if not isinstance(first, Transfer):
+            return first
+        try:
+            result = first.perform()
+        except Exception:  # noqa: BLE001 模型错误不返回原文
+            result = Problem(503)
+        return execute(request, serve, "plan", body, result)
+
     app.post(BASE + "batches", name="parse_submit")(write("submit"))
     for name in ("retry", "cancel", "resume", "reparse"):
         app.post(BASE + "runs/{id}/" + name, name="parse_" + name)(write(name))

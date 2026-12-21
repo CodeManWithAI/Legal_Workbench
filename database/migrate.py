@@ -3,7 +3,7 @@ from alembic.config import Config
 from caseaxis.runtime import ROOT, database
 
 
-def migrate(name="caseaxis", target="head"):
+def migrate(name="caseaxis", target="v11_parsing"):
     config = Config()
     config.set_main_option("script_location", str(ROOT / "database/migrations"))
     engine = database(name, admin=True)

@@ -15,6 +15,8 @@ import {
 } from './parsing'
 
 export type Props = {
+  arrange: import('./Workflow').Organize
+  focusItem: (item: string) => void
   ctx: Context
   base: string
   docs: Doc[]
@@ -25,11 +27,13 @@ export type Props = {
 type Snapshot = { opts: Options; health: Health; run?: Result; old?: Result }
 export type Action = 'cancel' | 'resume' | 'retry' | 'reparse'
 export type Plan = { inputs: Input[]; action?: Action; run?: Run; parts?: string[] }
-export function useParsing({ ctx, base, docs, initialItem, preview, lost }: Props) {
+export function useParsing({ focusItem, ctx, base, docs, initialItem, preview, lost }: Props) {
   const [snapshot, setSnapshot] = useState<Snapshot>()
   const [selected, setSelected] = useState(initialItem)
   const [version, setVersion] = useState(new URLSearchParams(location.search).get('run') || '')
-  const [targetUnit, setTargetUnit] = useState('')
+  const [targetUnit, setTargetUnit] = useState(
+    new URLSearchParams(location.search).get('unit') || '',
+  )
   const [compare, setCompare] = useState(false)
   const [batch, setBatch] = useState(false)
   const [marked, setMarked] = useState<string[]>([])
@@ -44,6 +48,7 @@ export function useParsing({ ctx, base, docs, initialItem, preview, lost }: Prop
   const root = base + '/parsing'
   const reload = () => setRefresh((n) => n + 1)
   function choose(item: string, run = '', unit = '') {
+    focusItem(item)
     setTargetUnit(unit)
     setSelected(item)
     setVersion(run)
@@ -54,6 +59,8 @@ export function useParsing({ ctx, base, docs, initialItem, preview, lost }: Prop
     const url = new URL(location.href)
     url.searchParams.set('parse', 'open')
     url.searchParams.set('item', item)
+    if (unit) url.searchParams.set('unit', unit)
+    else url.searchParams.delete('unit')
     if (run) url.searchParams.set('run', run)
     else url.searchParams.delete('run')
     const receipt = docs.find((d) => d.id === item)?.submission_id

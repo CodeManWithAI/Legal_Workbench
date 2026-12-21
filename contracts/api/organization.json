@@ -1,4 +1,16 @@
 {
+  "POST /cases/{case_id}/organization/propositions/{id}/check-conflicts": {
+    "action": "check_conflicts",
+    "status": 200
+  },
+  "POST /cases/{case_id}/organization/facts/generate": {
+    "action": "generate_facts",
+    "status": 200
+  },
+  "POST /cases/{case_id}/organization/facts/manual": {
+    "action": "manual_fact",
+    "status": 201
+  },
   "POST /cases/{case_id}/organization/search": {
     "action": "browse",
     "status": 200
@@ -15,8 +27,16 @@
     "action": "unit",
     "status": 200
   },
+  "POST /cases/{case_id}/organization/items/{id}/batch-reviews": {
+    "action": "batch_review",
+    "status": 200
+  },
   "POST /cases/{case_id}/organization/items/{id}/reviews": {
     "action": "review",
+    "status": 200
+  },
+  "POST /cases/{case_id}/organization/drafts/confirm": {
+    "action": "confirm_draft",
     "status": 200
   },
   "POST /cases/{case_id}/organization/drafts": {

@@ -2,6 +2,7 @@ import { Brand, Button, Badge, Heading, Notice, Empty } from './ui'
 import { initial, type Filters, type Listing, type Session } from './api'
 
 import { useState } from 'react'
+import { Usage } from './Usage'
 import { CaseEditor } from './CaseForm'
 import { DetailsView } from './DetailsView'
 import { type Details, type Options, type Open } from './case-api'
@@ -34,6 +35,12 @@ export function Workbench({
   const [creating, setCreating] = useState(false)
   const ctx = { user, options, signal, open }
   const home = () => open('/cases')
+  const usage = new URLSearchParams(location.search).get('view') === 'usage'
+  const listPath = usage ? '/cases?view=usage' : '/cases'
+  const usagePath = (id?: string) => (id ? '/cases/' + id : '/cases') + '?view=usage'
+  const nav = (active: boolean) =>
+    'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 font-bold ' +
+    (active ? 'bg-white text-pine' : 'hover:bg-white/10')
   return (
     <div className="min-h-screen lg:pl-56">
       <aside className="flex items-center justify-between bg-pine px-5 py-4 text-white lg:fixed lg:inset-y-0 lg:left-0 lg:w-56 lg:flex-col lg:items-stretch lg:justify-start lg:px-3 lg:py-7">
@@ -42,11 +49,7 @@ export function Workbench({
         </button>
         <nav aria-label="主导航" className="lg:mt-10">
           <div className="hidden px-3 pb-2 tracking-widest text-[#a5bdb8] lg:block">业务</div>
-          <button
-            onClick={home}
-            aria-current="page"
-            className="flex min-h-11 w-full items-center gap-3 rounded-lg bg-white px-3 font-bold text-pine"
-          >
+          <button onClick={home} aria-current={!usage ? 'page' : undefined} className={nav(!usage)}>
             <svg
               width="18"
               height="18"
@@ -59,6 +62,24 @@ export function Workbench({
               <path d="M2 5h6l2 2h8v9H2zM2 9h16" />
             </svg>
             我的案件
+          </button>
+          <button
+            aria-current={usage ? 'page' : undefined}
+            className={nav(usage)}
+            onClick={() => open(usagePath(detail?.item.id))}
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              aria-hidden="true"
+            >
+              <path d="M2 17h16M4 14V9m6 5V3m6 11V6" />
+            </svg>
+            成本与用量
           </button>
         </nav>
         <div className="mt-auto hidden border-t border-[#405b55] px-2 pt-5 text-[#bfd5cf] lg:block">
@@ -80,8 +101,8 @@ export function Workbench({
       </header>
       <main className="mx-auto max-w-[1420px] p-5 md:p-8">
         {!list && (
-          <button className="mb-6 text-teal" onClick={home}>
-            ← 返回我的案件
+          <button className="mb-6 text-teal" onClick={() => open(listPath)}>
+            {usage ? '← 选择其他案件' : '← 返回我的案件'}
           </button>
         )}
         {notice && (
@@ -90,13 +111,19 @@ export function Workbench({
           </div>
         )}
         {missing && <Empty>案件不存在或不可见</Empty>}
-        {detail && <DetailsView detail={detail} ctx={ctx} />}
+        {detail &&
+          (usage ? (
+            <Usage key={detail.item.id} item={detail.item} ctx={ctx} />
+          ) : (
+            <DetailsView detail={detail} ctx={ctx} />
+          ))}
         {list && (
           <>
             <Heading
-              title="我的案件"
-              sub={'当前可见 ' + list.total + ' 宗案件'}
+              title={usage ? '成本与用量' : '我的案件'}
+              sub={(usage ? '选择案名查看用量 · 当前可见 ' : '当前可见 ') + list.total + ' 宗案件'}
               action={
+                !usage &&
                 options.can_create && (
                   <Button tone="primary" onClick={() => setCreating(true)}>
                     新建案件
@@ -111,7 +138,7 @@ export function Workbench({
                 onSubmit={(e) => {
                   e.preventDefault()
                   const f = new FormData(e.currentTarget)
-                  open('/cases', { ...initial, ...Object.fromEntries(f) })
+                  open(listPath, { ...initial, ...Object.fromEntries(f) })
                 }}
               >
                 <input
@@ -145,7 +172,7 @@ export function Workbench({
                 <Button type="submit" tone="primary">
                   查询
                 </Button>
-                <Button onClick={home}>重置</Button>
+                <Button onClick={() => open(listPath)}>重置</Button>
               </form>
               {!list.items.length ? (
                 <div className="p-5">
@@ -171,7 +198,7 @@ export function Workbench({
                           <td className="min-w-56">
                             <button
                               className="text-left font-bold text-teal hover:underline"
-                              onClick={() => open('/cases/' + c.id)}
+                              onClick={() => open(usage ? usagePath(c.id) : '/cases/' + c.id)}
                             >
                               {c.title}
                             </button>
@@ -193,13 +220,13 @@ export function Workbench({
               {(filters.cursor || list.next_cursor) && (
                 <div className="flex justify-end gap-3 p-3">
                   {filters.cursor && (
-                    <Button onClick={() => open('/cases', { ...filters, cursor: undefined })}>
+                    <Button onClick={() => open(listPath, { ...filters, cursor: undefined })}>
                       回到首页
                     </Button>
                   )}
                   {list.next_cursor && (
                     <Button
-                      onClick={() => open('/cases', { ...filters, cursor: list.next_cursor! })}
+                      onClick={() => open(listPath, { ...filters, cursor: list.next_cursor! })}
                     >
                       下一页
                     </Button>

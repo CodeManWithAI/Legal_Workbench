@@ -8,13 +8,14 @@ type Props = {
   doc: Doc
   base: string
   signal: AbortSignal
+  related?: Area[]
   area: Area
   change: (r: Area) => void
   editable: boolean
   lost: () => void
 }
 
-export function Preview({ doc, base, signal, area, change, editable, lost }: Props) {
+export function Preview({ doc, base, signal, area, related, change, editable, lost }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [blob, setBlob] = useState<Blob>()
   const [error, setError] = useState('')
@@ -196,6 +197,21 @@ export function Preview({ doc, base, signal, area, change, editable, lost }: Pro
               start.current = null
             }}
           />
+          {related
+            ?.filter((a) => a.page === area.page)
+            .map(({ box: [x, y, w, h] }, i) => (
+              <div
+                key={i}
+                data-testid="related-region"
+                className="pointer-events-none absolute border border-teal bg-teal/15"
+                style={{
+                  left: x * 100 + '%',
+                  top: y * 100 + '%',
+                  width: w * 100 + '%',
+                  height: h * 100 + '%',
+                }}
+              />
+            ))}
           <div
             data-testid="region"
             className="pointer-events-none absolute border-2 border-amber-600 bg-amber-300/25"

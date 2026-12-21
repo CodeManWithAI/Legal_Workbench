@@ -1,4 +1,21 @@
 {
+  "GET /cases/{case_id}/semantic-policy": {
+    "status": 200,
+    "description": "仅主办读取本案语义授权、部署可用性、版本、每案与每件限额和已结算、预留、待核金额。未升级 v12 时返回 503，解析仍可在本地进行。"
+  },
+  "PUT /cases/{case_id}/semantic-policy": {
+    "status": 200,
+    "body": { "enabled": false, "case_limit": "10.00", "item_limit": "1.00" },
+    "description": "仅主办可按版本保存。使用幂等键，版本过期返回 412。开启仅适用于此后符合条件的新材料，不触发旧件补跑。"
+  },
+  "GET /cases/{case_id}/parsing/usage": {
+    "status": 200,
+    "description": "仅主办，按可见本地解析任务返回文件名、时间、状态、调用次数、累计毫秒和外部费用。含重新解析。"
+  },
+  "POST /cases/{case_id}/parsing/plan": {
+    "status": 200,
+    "description": "只读编排建议。scope 为 case、selection 或 single，items 分别为空、所选或唯一收件 ID。返回 files、groups、gaps、versions，逐处携带引用与风险。"
+  },
   "GET /cases/{case_id}/parsing/options": {
     "status": 200,
     "description": "按授权列出收件版本、核对版本、可用动作及运行历史"
@@ -13,7 +30,7 @@
   },
   "GET /cases/{case_id}/parsing/runs/{id}": {
     "status": 200,
-    "description": "返回授权片段、问题、候选及复核历史"
+    "description": "返回授权片段、问题、候选及复核历史。符合条件的主办可查看 semantic_usage 与 semantic_notes，语义辅助费用与本地解析费用分列。"
   },
   "GET /cases/{case_id}/parsing/items/{id}/versions": {
     "status": 200,

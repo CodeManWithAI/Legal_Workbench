@@ -17,7 +17,6 @@ type Run = {
   can_view_cost: boolean
   actions: Action[]
 }
-type Cost = { settled: string; reserved: string; pending: string }
 const stages: Record<string, string> = {
   PENDING: '已提交',
   QUEUED: '排队中',
@@ -153,7 +152,6 @@ function CurrentTask({ ctx, path, initial }: { ctx: Context; path: string; initi
   const [offline, setOffline] = useState(false)
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState(false)
-  const [cost, setCost] = useState<Cost>()
   const [controller] = useState(() => new AbortController())
   const revision = useRef(initial.revision)
   const recheck = useRef<() => Promise<void>>(async () => {})
@@ -179,7 +177,6 @@ function CurrentTask({ ctx, path, initial }: { ctx: Context; path: string; initi
       if (scope.aborted || next.run_id !== initial.run_id || next.revision < revision.current) return
       if (next.revision > revision.current) {
         setConfirm(false)
-        setCost(undefined)
         setNotice('')
       }
       revision.current = next.revision
@@ -265,20 +262,6 @@ function CurrentTask({ ctx, path, initial }: { ctx: Context; path: string; initi
     if (!scope.aborted) setBusy(false)
   }
 
-  async function toggleCost() {
-    if (cost) return setCost(undefined)
-    const scope = AbortSignal.any([signal, controller.signal])
-    setNotice('')
-    try {
-      const amount = await api<Cost>(path + '/ai-usage', { signal: scope })
-      if (!scope.aborted && revision.current === run.revision) setCost(amount)
-    } catch (error) {
-      if (scope.aborted) return
-      if (restricted(error)) return open(path)
-      setNotice('费用暂时无法读取，请稍后查看。')
-    }
-  }
-
   const left = run.total - run.completed
   const tone = run.state === 'SUCCEEDED' ? 'green'
     : run.state === 'FAILED' ? 'red'
@@ -311,7 +294,6 @@ function CurrentTask({ ctx, path, initial }: { ctx: Context; path: string; initi
           <p className="break-all select-all">查询编号 {run.run_id}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {run.can_view_cost && <Button onClick={toggleCost}>{cost ? '收起费用' : '查看费用'}</Button>}
           {run.actions.includes('cancel') && !confirm && (
             <Button disabled={busy || offline} onClick={() => setConfirm(true)}>取消任务</Button>
           )}
@@ -329,16 +311,6 @@ function CurrentTask({ ctx, path, initial }: { ctx: Context; path: string; initi
           <Button tone="danger" disabled={busy || offline} onClick={() => void act('cancel')}>
             确认取消任务
           </Button>
-        </div>
-      )}
-      {cost && run.can_view_cost && (
-        <div className="rounded-lg bg-paper p-4">
-          <p className="font-medium">本案当前任期内的任务费用</p>
-          <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2 tabular-nums">
-            <span>已结算 ¥{cost.settled}</span>
-            <span>已预留 ¥{cost.reserved}</span>
-            <span>其中待核对 ¥{cost.pending}</span>
-          </div>
         </div>
       )}
     </div>

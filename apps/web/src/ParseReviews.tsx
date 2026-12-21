@@ -16,7 +16,11 @@ import { Badge, Button, Notice } from './ui'
 import { ParsedSource } from './ParsedSource'
 import { Preview } from './Preview'
 
+import { Reading, type Organize, readingGroups, needsReview, openIssue } from './Workflow'
+
 type Props = {
+  arrange: Organize
+  enabled: boolean
   ctx: Context
   base: string
   doc: Doc
@@ -100,6 +104,8 @@ function samePosition(a: Position, b: Position) {
 }
 
 export function ParseReviews({
+  arrange,
+  enabled,
   ctx,
   base,
   doc,
@@ -118,7 +124,18 @@ export function ParseReviews({
   const issues = [...run.issues].sort(
     (a, b) => levels.indexOf(a.severity!) - levels.indexOf(b.severity!),
   )
-  const rows = [...issues, ...(onlyIssues ? [] : run.units)].filter((s) =>
+  const [changes, adjust] = useState<Record<string, boolean>>({})
+  const groups = readingGroups(run, changes)
+  const pieces = new Map(run.passages?.flatMap((g) => g.parts.map((p) => [p.id, p] as const)))
+  const rows = [
+    ...(onlyIssues ? issues.filter(openIssue) : issues),
+    ...(onlyIssues
+      ? run.units.filter((u) => {
+          const p = pieces.get(u.id)
+          return p && needsReview(p)
+        })
+      : run.units),
+  ].filter((s) =>
     [words(s), positionLabel(s.location), issue(s)].some((str) => str.includes(filter.trim())),
   )
   const current =
@@ -142,20 +159,53 @@ export function ParseReviews({
           .filter((h) => h.action === 'ACCEPT' && h.text?.trim())
       : []
   const relations = current && run.relations?.filter((r) => r.unit_ids.includes(current.id))
+  const activeGroup = groups.find((g) => g.parts.some((p) => p.id === current?.id))
+  const groupSegments =
+    activeGroup?.parts.map((p) => run.units.find((u) => u.id === p.id)!).filter(Boolean) || []
   const quote = current?.text
   const r = current?.review
   const historical = file.runs[0]?.id !== run.id
   const gotoUnit = (u: Segment) => {
-    setOnlyIssues(false)
-    setFilter('')
+    if (!rows.includes(u)) {
+      setOnlyIssues(false)
+      setFilter('')
+    }
     select(u.id)
     setLimit(Math.max(limit, issues.length + run.units.indexOf(u) + 1))
   }
   if (!run.units.length && !issues.length) return null
   return (
     <div className="grid gap-4 mt-4 border-t border-line pt-4">
+      {!historical && (
+        <Reading
+          key={[run.id, run.item_revision, filter, onlyIssues].join(':')}
+          changes={changes}
+          adjust={adjust}
+          groups={groups}
+          ctx={ctx}
+          base={base}
+          doc={doc}
+          run={run}
+          go={gotoUnit}
+          canDecide={
+            enabled && file.can_decide && ['SUCCEEDED', 'PARTIAL_SUCCESS'].includes(run.status)
+          }
+          lost={lost}
+          arrange={arrange}
+          filter={filter}
+          shown={new Set(rows.map((r) => r.id))}
+          onlyIssues={onlyIssues}
+          showIssues={() => {
+            setFilter('')
+            setOnlyIssues(true)
+            requestAnimationFrame(() => document.getElementById('review-original')?.focus())
+          }}
+        />
+      )}
       <div className="flex gap-3 items-center flex-wrap">
-        <h3 className="text-base font-bold">原件对照</h3>
+        <h3 id="review-original" tabIndex={-1} className="text-base font-bold">
+          原件对照
+        </h3>
         <span className="text-muted">
           {run.units.length} 段 · {issues.length} 个提示与问题
         </span>
@@ -206,6 +256,9 @@ export function ParseReviews({
                 base={base}
                 ctx={ctx}
                 current={current}
+                related={groupSegments
+                  .filter((u) => u.id !== current.id)
+                  .map((u) => pageArea(u.location))}
                 lost={lost}
               />
             ) : (
@@ -214,6 +267,7 @@ export function ParseReviews({
                 base={base}
                 ctx={ctx}
                 location={current.location}
+                passage={groupSegments.map((u) => u.location)}
                 quote={quote}
                 lost={lost}
               />
@@ -234,6 +288,18 @@ export function ParseReviews({
                 </small>
               )}
             </div>
+            {activeGroup && groupSegments.length > 1 && (
+              <div className="border-l-2 border-teal pl-3">
+                <strong>连读原文 · {groupSegments.length} 处</strong>
+                <p className="mt-1 whitespace-pre-wrap">{activeGroup.text}</p>
+                <small className="text-muted">下方单条操作只处理当前选中的原文。</small>
+              </div>
+            )}
+            {activeGroup?.risks.length &&
+            !historical &&
+            !['ACCEPT', 'REJECT'].includes(r?.status || '') ? (
+              <Notice>{activeGroup.risks.join('、')}</Notice>
+            ) : null}
             {current.code ? (
               <Notice>{current.detail}</Notice>
             ) : (
@@ -351,12 +417,16 @@ export function ParseReviews({
   )
 }
 function PageSource({
+  related,
   doc,
   current,
   base,
   ctx,
   lost,
-}: Pick<Props, 'doc' | 'base' | 'ctx' | 'lost'> & { current: Segment }) {
+}: Pick<Props, 'doc' | 'base' | 'ctx' | 'lost'> & {
+  current: Segment
+  related?: import('./organize').Area[]
+}) {
   const [area, change] = useState(() => pageArea(current.location || {}))
   if (!current.location?.page && doc.original_name.toLowerCase().endsWith('.pdf')) {
     return <Notice>缺少可核对的页码，请通过收件回执查看原件。</Notice>
@@ -365,6 +435,7 @@ function PageSource({
     <Preview
       doc={doc}
       area={area}
+      related={related}
       change={change}
       base={base}
       signal={ctx.signal}

@@ -123,6 +123,48 @@ def group(op, key, b):
     return dict(**res, counts=counts(op.rows.values(), res["record"]["prop"]))
 
 
+def check_conflicts(op, key, b, *, analysis=None):
+    from . import directory, semantic_input
+    from .intake_access import Transfer, denied
+
+    fields(b, ["uses"])
+    p = op.find(key, "proposition", fresh=True)
+    op.match(p["revision"])
+    op.allowed(p["items"])
+    rows = links(op, key, b["uses"])
+    check(len({r["ref"] for r in rows}) >= 2)
+    if not any(
+        all(action in op.rights[i] for i in op.used)
+        for action in ("resolve_conflict", "edit_split")
+    ):
+        denied()
+    texts = [r["quote"] for r in rows]
+    snapshot = digest([str(op.viewer), key, b["uses"], texts])
+    if analysis is None:
+        def infer():
+            if not directory.ENGINE.acquire(blocking=False):
+                return snapshot, {}, None
+            try:
+                return snapshot, *semantic_input.related([t[:1000] for t in texts])
+            finally:
+                directory.ENGINE.release()
+
+        return Transfer(infer)
+    if isinstance(analysis, Problem):
+        raise analysis
+    before, matches, version = analysis
+    if before != snapshot:
+        raise Problem(412)
+    pairs = sorted({tuple(sorted((i, j))) for i, j in matches.items()})
+    op.meta.update(model=version, inputs=len(rows), pairs=len(pairs))
+    return {
+        "model": version,
+        "count": len(rows),
+        "truncated": sum(len(t) > 1000 for t in texts),
+        "pairs": [[rows[i]["id"], rows[j]["id"]] for i, j in pairs],
+    }
+
+
 def issue(op, key, b):
     fields(b, ["uses", "issue_type", "question", "risk"], ["subject", "event", "lawyer"])
     p = focus(op, key)

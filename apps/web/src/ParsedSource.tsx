@@ -13,6 +13,7 @@ type Props = {
   ctx: Context
   location?: Position
   quote?: string
+  passage?: Position[]
   lost: () => void
 }
 export function ParsedSource(props: Props) {
@@ -91,10 +92,11 @@ function Structure({ doc, base, ctx, location, lost }: Props) {
   }
 }
 
-function Media({ doc, base, ctx, location: p }: Props) {
+function Media({ doc, base, ctx, location: p, passage }: Props) {
   const ref = useRef<HTMLMediaElement | null>(null)
   const [error, setError] = useState(false)
   const [time, setTime] = useState(0)
+  const until = useRef<number | undefined>(undefined)
   const video = /\.mp4$/i.test(doc.original_name)
   const start = (p?.start_ms || 0) / 1000
   const end = (p?.end_ms ?? Infinity) / 1000
@@ -105,7 +107,16 @@ function Media({ doc, base, ctx, location: p }: Props) {
     onLoadedMetadata: () => {
       if (ref.current && start < ref.current.duration) ref.current.currentTime = start
     },
-    onTimeUpdate: () => setTime(ref.current?.currentTime ?? 0),
+    onTimeUpdate: () => {
+      const node = ref.current
+      setTime(node?.currentTime ?? 0)
+      if (node && until.current != null && node.currentTime >= until.current) {
+        node.pause()
+        const boundary = until.current
+        until.current = undefined
+        if (boundary < node.duration && node.currentTime > boundary) node.currentTime = boundary
+      }
+    },
     onError: () => setError(true),
     ref: (node: HTMLMediaElement | null) => {
       ref.current = node
@@ -132,6 +143,7 @@ function Media({ doc, base, ctx, location: p }: Props) {
     }
   }, [doc.file_version_id, ctx.signal])
   useEffect(() => {
+    until.current = undefined
     if (ref.current && ref.current.readyState && start < ref.current.duration) {
       ref.current.pause()
       ref.current.currentTime = start
@@ -153,11 +165,32 @@ function Media({ doc, base, ctx, location: p }: Props) {
           />
         )}
       </div>
+      {!error &&
+      passage?.length &&
+      passage.every(
+        (x) =>
+          (x.type === 'audio' || (x.type === 'video' && x.speaker)) &&
+          x.start_ms != null &&
+          x.end_ms != null,
+      ) ? (
+        <Button
+          onClick={() => {
+            const node = ref.current
+            if (!node) return
+            node.currentTime = passage[0].start_ms! / 1000
+            until.current = passage[passage.length - 1].end_ms! / 1000
+            void node.play().catch(() => setError(true))
+          }}
+        >
+          回听整段 · {passage.length} 处发言
+        </Button>
+      ) : null}
       {error && <Notice>无法播放，请重新核对权限和原件格式。</Notice>}
       {!error && p?.start_ms != null && (
         <Button
           onClick={() => {
             if (ref.current) {
+              until.current = undefined
               ref.current.currentTime = start
               void ref.current.play().catch(() => setError(true))
             }

@@ -75,7 +75,15 @@ export async function api<T>(
       headers,
       signal: AbortSignal.any([
         opts.signal,
-        AbortSignal.timeout(opts.part || opts.binary ? 60000 : 15000),
+        AbortSignal.timeout(
+          path.endsWith('/check-conflicts') ||
+            path.endsWith('/parsing/plan') ||
+            path.endsWith('/facts/generate')
+            ? 240000
+            : opts.part || opts.binary
+              ? 60000
+              : 15000,
+        ),
       ]),
     })
     if (opts.binary && res.ok) return (await res.blob()) as T

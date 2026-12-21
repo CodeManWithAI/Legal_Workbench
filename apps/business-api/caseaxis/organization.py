@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 
 from . import auth
 from .access import as_id
-from .intake_access import Intake, denied
+from .intake_access import Intake, Transfer, denied
 from .operations import conflict
 from .protocol import Problem
 from .team import LAWYER_ACTIONS
@@ -261,12 +261,19 @@ class Workspace(Intake):
         key = str(self.target) if target else None
         if action and action not in self.actions:
             denied()
+        if (
+            self.action in ("org_confirm_draft", "org_generate_facts", "org_manual_fact")
+            and not self.manager
+        ):
+            denied()
         old = self.replay() if self.writing else None
         if old:
             self.allowed(old["items"], action)
             return old["result"]
         with self.db.begin_nested():
             result = handler(self, key, self.body)
+            if isinstance(result, Transfer):
+                return result
             if action:
                 self.allowed(self.used.copy(), action)
             if self.writing:

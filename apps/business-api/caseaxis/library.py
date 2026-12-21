@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from cryptography.fernet import InvalidToken
 
-from .access import as_id
+from .access import as_id, manage
 from .annotations import fixtures
 from .operations import conflict, digest, fields, string
 from .organization import check, enum, ids, impact
@@ -271,11 +271,14 @@ def structure(op, groups, act, formal=False):
     result = []
     for g in groups:
         check(isinstance(g, dict))
-        fields(g, ["title", "units"], ["category", "tags"])
+        fields(g, ["title", "units"], ["category", "tags", "summary", "purpose"])
         units = ids(g["units"])
         normalized = {"title": string(g["title"]), "units": units}
         for k in ["category", "tags"]:
             normalized[k] = string(g[k]) if g.get(k) else ""
+        for k in ("summary", "purpose"):
+            if k in g:
+                normalized[k] = "" if g[k] == "" else string(g[k], 500)
         for uid in units:
             u = op.find(uid, "unit", fresh=True)
             op.allowed(u["items"], act)
@@ -343,6 +346,31 @@ def part(op, u):
     return row
 
 
+def confirm_draft(op, key, b):
+    """主办一次提交并确认，两个版本与全部条目共用事务和幂等回执。"""
+    manage(op.case)
+    fields(b, ["groups"], ["draft_id", "reason"])
+    prior = None
+    if "draft_id" in b:
+        prior = draft_row(op, b["draft_id"])
+        op.match(prior["revision"])
+        if not prior["current"] or prior["impact"] or prior["state"] in ("已确认", "待确认"):
+            raise Problem(412)
+        op.allowed(prior["items"], "edit_split")
+        op.allowed(prior["items"], "confirm_split")
+    reason = b.get("reason", "")
+    check(isinstance(reason, str))
+    reason = reason.strip() or "主办律师直接确认生成证据条目"
+    submitted = draft_update(op, prior, {"groups": b["groups"], "submit": True, "reason": reason})
+    op.meta["submitted"] = submitted["id"]
+    # 重新读取刚提交的版本及其实际链 ID，保留变更前材料的权限范围。
+    used = op.used.copy()
+    op.load()
+    op.allowed(sorted(used), "confirm_split")
+    old = draft_row(op, submitted["id"])
+    return finalize(op, old, b["groups"], "已确认", reason)
+
+
 def decide(op, key, b):
     fields(b, ["decision", "reason"], ["groups"])
     old = draft_row(op, key)
@@ -353,11 +381,15 @@ def decide(op, key, b):
     if old["state"] != "待确认":
         conflict()
     d = enum(b["decision"], ["暂不拆分", "退回", "已确认"])
-    groups, units = structure(op, b.get("groups", old["groups"]), "confirm_split", d == "已确认")
+    return finalize(op, old, b.get("groups", old["groups"]), d, b["reason"])
+
+
+def finalize(op, old, proposed, d, reason):
+    groups, units = structure(op, proposed, "confirm_split", d == "已确认")
     result = op.save(
         "review",
         d,
-        {"topic": "拆分", "groups": groups, "reason": string(b["reason"], 500)},
+        {"topic": "拆分", "groups": groups, "reason": string(reason, 500)},
         old["items"] + [r["items"][0] for r in units],
         [r["id"] for r in units],
         prior=old,

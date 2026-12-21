@@ -99,6 +99,11 @@ export type Segment = {
   severity?: string
 }
 export type Result = Run & {
+  item_revision: number
+  source_revision: number
+  passages: import('./Workflow').Passage[]
+  semantic_notes?: import('./SemanticResults').SemanticNote[]
+  semantic_usage?: import('./SemanticResults').SemanticUsage | null
   units: Segment[]
   issues: Segment[]
   failed_parts: string[]

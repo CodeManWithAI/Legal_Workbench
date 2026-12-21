@@ -31,8 +31,16 @@ export type Part = Mark & {
   gap?: string
   overlap?: boolean
 }
-export type Group = { title: string; category: string; tags: string; units: string[] }
+export type Group = {
+  summary?: string
+  purpose?: string
+  title: string
+  category: string
+  tags: string
+  units: string[]
+}
 export type Row = Mark & {
+  origin?: { method: string; gap: string; topic: string }
   active: boolean
   fact: string
   validity: string
@@ -70,6 +78,7 @@ export type Row = Mark & {
   subject: string
   prop: string
   direction: string
+  summary?: string
   purpose: string
   ref: string
   statement: string
@@ -108,7 +117,7 @@ export type Props = {
   ctx: Context
   base: string
   locate: (ref: string) => void
-  go: (doc: string, area?: Area) => void
+  go: (doc: string, area?: Area & { location?: Position; quote?: string }) => void
   send: (path: string, body: object, revision?: number) => Promise<string | undefined>
   can: (ids: string[], action: string) => boolean
   busy: boolean

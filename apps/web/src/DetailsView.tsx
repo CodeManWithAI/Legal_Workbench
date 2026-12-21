@@ -7,6 +7,7 @@ import { Library } from './Library'
 import { Intake } from './Intake'
 import { Team, permissions } from './Team'
 import { CaseTasks } from './CaseTasks'
+import { SemanticPolicy } from './SemanticPolicy'
 
 const verbs: Record<string, string> = {
   ai_submit: '提交测试任务',
@@ -39,12 +40,17 @@ const verbs: Record<string, string> = {
   org_proposition: '回看命题',
   org_use: '登记证据用途',
   org_candidate: '提议事实',
+  org_generate_facts: '生成事实候选',
+  org_manual_fact: '手动新增事实候选',
   org_fact: '回看事实版本',
   org_verify: '核验事实',
   org_assess: '评估支持情况',
   org_origin: '提出来源分组',
   org_group: '核查来源',
   org_judge: '决定来源关系',
+  parse_usage: '查看解析用量',
+  semantic_policy: '更新语义辅助授权与限额',
+  org_check_conflicts: '核查冲突线索',
   org_issue: '登记冲突',
   org_problem: '回看核查问题',
   org_resolve: '处理冲突',
@@ -216,6 +222,9 @@ export function DetailsView({ ctx, detail }: { ctx: Context; detail: Details }) 
           </div>
         )}
         {overview && m.actions.includes('manage') && <CaseTasks ctx={ctx} path={path} />}
+        {tab === tabs[1] && m.actions.includes('manage') && (
+          <SemanticPolicy key={path} ctx={ctx} path={path} />
+        )}
         {tab === tabs[2] && <Team detail={detail} ctx={ctx} />}
         {tab === tabs[4] &&
           (ctx.options.evidence_intake ? (

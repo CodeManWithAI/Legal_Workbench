@@ -36,6 +36,25 @@ v8_facts 新增主体、双时间、命题、断言、用途、事实和评估�
 回退优先停止新调度并冻结在途状态，核对已发送调用和待核费用，保留新表与流水，恢复兼容业务版本。不得清空 RabbitMQ 卷重置额度。降级只在一次性隔离库演练，使用 `tests/test_schema.py` 与 `tests/test_org_upgrade.py` 验证回退与再升级。旧数据存在时禁止将生产库回退到 base。
 
 
+## V0.5 语义授权 v12_semantic（仅隔离演练）
+
+旧库的语义设置接口在主办核权后返回 503，本地解析不依赖该接口。请仅在隔离环境演练。
+
+默认迁移目标仍为 `v11_parsing`。在仓库根目录按测试环境配置运行下列命令，测试仅对随机临时库显式执行 `migrate(space[0], "v12_semantic")`。新增 `semantic_policy`、`semantic_job`、`semantic_candidate` 及解析输入组合唯一约束。迁移不授权、不补跑旧件，也不切换桌面用户库。
+
+```powershell
+$env:PYTHONPATH="$PWD\apps\business-api;$PWD"
+$env:PYTHONUTF8="1"
+$testTemp = Join-Path ([IO.Path]::GetTempPath()) ("caseaxis-" + [Guid]::NewGuid().ToString("N"))
+& .\apps\business-api\.venv\Scripts\python.exe -m pytest -q --basetemp "$testTemp" tests/test_workflow_local.py tests/test_semantic_budget.py tests/test_semantic_review.py --live
+```
+
+新建律所和案件预算账户的额度默认为零。任务额度默认也为零，只有混合部署中经主办授权后符合条件的 L1 新件才按单件上限设置任务额度。每案 10 元和单件 1 元是默认限额，修改设置不会提高律所或案件账户余额。测试只在临时库内写入演练额度。业务付费须另行核准。详见[授权与费用契约](../contracts/api/workflow-semantic.md)。
+
+用 `test_workflow_local.py` 核对存量证据。从 v11 生成正式条目后升级，切换案件授权、重放旧解析完成事件，关闭并恢复本地解析。逐次核对引用、原件 SHA-256 和新任务数。模拟网关只用于判断是否发生出站尝试，用户库切换及真实付费须单独验收。
+
+停用时先关闭按案授权，待核费用仍计入占用。保留预占与授权记录，核对账本和历史引用后才可恢复。演练结束由测试夹具清理临时库，禁止用降级脚本删除生产账本。
+
 ## V0.5 材料解析 v11_parsing
 
 交付开关为 CASEAXIS_PARSING。桌面库默认关闭，专用探测、自检、实验库禁止受理业务解析。自动化测试使用新建的 caseaxis_test_ 隔离库，消息和对象前缀均带独立库名。本轮不迁移现有桌面数据或专用账本。

@@ -225,15 +225,19 @@ export function Parsing(props: Props) {
             <>
               <label className="flex gap-2 items-center">
                 <input type="checkbox" checked disabled />
-                仅使用本地处理 · {plan.inputs.length} 件
+                本次解析仅使用本地处理 · {plan.inputs.length} 件
               </label>
               <p>
                 预计外部服务费用 <strong className="text-teal">¥{opts.estimated_cost}</strong>
               </p>
               <p className="text-muted text-sm">
-                需进一步识别的范围将在清点后显示。未能识别的片段可人工补录。
+                解析和整理均在本地完成。请对照原件核查疑点，未识别处可补录。
               </p>
-              {plan.action === 'reparse' && <p>本次会重新处理整件材料，生成新版本。旧版的自动结果、人工补录与核定记录保留供对比。</p>}
+              {plan.action === 'reparse' && (
+                <p>
+                  本次会重新处理整件材料，生成新版本。旧版的自动结果、人工补录与核定记录保留供对比。
+                </p>
+              )}
             </>
           )}
           {outdated && <Notice>材料状态已变化，请关闭后重新选择。</Notice>}
@@ -333,28 +337,19 @@ export function Parsing(props: Props) {
                 )}
                 {run.can_control && opts.enabled && file.runs[0]?.id === run.id && (
                   <>
-                    {run.can_cancel && (
-                      <Button onClick={() => control('cancel')}>取消解析</Button>
-                    )}
-                    {run.can_resume && (
-                      <Button onClick={() => control('resume')}>恢复解析</Button>
-                    )}
+                    {run.can_cancel && <Button onClick={() => control('cancel')}>取消解析</Button>}
+                    {run.can_resume && <Button onClick={() => control('resume')}>恢复解析</Button>}
                     {run.can_retry && run.failed_parts.length > 0 && (
-                      <Button onClick={() => control('retry', run.failed_parts)}>重试失败范围</Button>
+                      <Button onClick={() => control('retry', run.failed_parts)}>
+                        重试失败范围
+                      </Button>
                     )}
-                    {run.can_reparse && <Button onClick={() => control('reparse')}>重新解析</Button>}
+                    {run.can_reparse && (
+                      <Button onClick={() => control('reparse')}>重新解析</Button>
+                    )}
                   </>
                 )}
               </div>
-              {run.actual_cost != null && (
-                <details className="my-3 text-sm">
-                  <summary className={link}>本件用量与费用</summary>
-                  <p>
-                    本地处理 {run.usage?.reduce((n, r) => n + r.calls, 0)} 次 · 预计外部费用 ¥
-                    {run.estimated_cost}· 实际外部费用 ¥{run.actual_cost}
-                  </p>
-                </details>
-              )}
               {run.failed_parts.length > 0 && (
                 <details className="mt-3">
                   <summary className="text-rust">未完成范围 · {run.failed_parts.length} 段</summary>
@@ -373,6 +368,8 @@ export function Parsing(props: Props) {
                 </details>
               )}
               <ParseReviews
+                enabled={opts.enabled}
+                arrange={props.arrange}
                 key={run.id}
                 ctx={ctx}
                 base={base}

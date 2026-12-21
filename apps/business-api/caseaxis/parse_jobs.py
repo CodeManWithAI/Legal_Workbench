@@ -105,7 +105,10 @@ def create(op, batch, key, previous):
         previous_id=previous.id if previous else None,
         profile=PROFILE,
     )
-    if not ai_billing.reserve(op.db, run, 0, defaults=(0, 0, 0), key=run.id):
+    from .semantic_budget import task_limit
+
+    limit = 0 if previous else task_limit(op.db, run, item)
+    if not ai_billing.reserve(op.db, run, 0, defaults=(0, 0, limit), key=run.id):
         conflict()
     schedule(op.db, run, item.detected_type, "probe", 0, item.sha256)
     ai.enqueue(op.db, run.id)
@@ -677,7 +680,11 @@ def process_one(rt):
         logging.getLogger("caseaxis").warning("解析工具未完成 %s", type(exc).__name__)
         output, reason = None, "TEMPORARY"
     with rt.db.begin() as db:
-        finish(db, lease, output, error=reason or None)
+        finished = finish(db, lease, output, error=reason or None)
+    if finished and not reason:
+        from .semantic_dispatch import completed
+
+        completed(rt, lease)
     return True
 
 

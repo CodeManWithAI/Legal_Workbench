@@ -46,7 +46,7 @@ def focus(op, key):
     return p
 
 
-def propose(op, key, b):
+def propose(op, key, b, *, origin=None):
     fields(
         b,
         ["question", "ref", "purpose", "direction"],
@@ -94,6 +94,8 @@ def propose(op, key, b):
         "identity": "候选",
         "supersedes": previous or "",
     }
+    if origin:
+        payload["origin"] = origin
     p = op.save(
         "proposition",
         "待核实",
@@ -152,6 +154,10 @@ def add_basis(op, prop, scope, b, rec, ref):
 def use(op, key, b):
     p = focus(op, key)
     op.match(p["revision"])
+    return update_use(op, key, b, p)
+
+
+def update_use(op, key, b, p):
     fields(
         b,
         ["ref", "purpose", "direction"],
@@ -214,13 +220,15 @@ def amount(b):
     return value
 
 
-def store_fact(op, prop, b, state, selected, prior=None, active=False):
+def store_fact(op, prop, b, state, selected, prior=None, active=False, *, origin=None):
     values = {
         "prop": prop["id"],
         "uses": [u["id"] for u in selected],
         "statement": string(b["statement"], 1000),
         "amount": amount(b),
-        "source": "LAWYER" if prior else enum(b.get("source", "MANUAL"), ["MANUAL", "FIXTURE"]),
+        "source": "LAWYER"
+        if prior
+        else origin or enum(b.get("source", "MANUAL"), ["MANUAL", "FIXTURE"]),
         "reason": option(b, "reason", 500),
         "scope": option(b, "scope", 500),
         "identity": enum(b.get("identity", "候选"), ["候选", "已确认", "已驳回"]),
@@ -256,7 +264,9 @@ def candidate(op, key, b):
 
 def verify(op, key, b):
     fields(
-        b, ["decision", "statement", "uses", "reason", "scope"], ["amount", "identity", "current"]
+        b,
+        ["decision", "statement", "uses", "reason", "scope"],
+        ["amount", "identity", "current", "verify_uses"],
     )
     r = op.find(key, "fact")
     op.match(r["revision"])
@@ -276,9 +286,28 @@ def verify(op, key, b):
     state = enum(b["decision"], ["律师确认", "待核实", "存在争议", "已驳回"])
     if r["state"] in ("已驳回", "存在争议") and state != "待核实":
         conflict()
-    selected = links(op, r["prop"], b["uses"], state == "律师确认")
+    together = b.get("verify_uses") is True
+    selected = links(op, r["prop"], b["uses"], state == "律师确认" and not together)
     if state == "律师确认":
         check(any(u["direction"] == "正向" for u in selected))
+        if together:
+            check(op.manager and bool(p.get("origin")))
+            for index, u in enumerate(selected):
+                if u["state"] != "已核验":
+                    revised = update_use(
+                        op,
+                        r["prop"],
+                        {
+                            "lawyer": True,
+                            "prior": u["id"],
+                            "ref": u["ref"],
+                            "direction": u["direction"],
+                            "purpose": u["purpose"],
+                            "reason": b["reason"],
+                        },
+                        p,
+                    )
+                    selected[index] = {**u, "id": revised["id"]}
     active = not current or str(current) == key or state == "律师确认"
     res = store_fact(op, p, b, state, selected, r, active)
     op.insert(

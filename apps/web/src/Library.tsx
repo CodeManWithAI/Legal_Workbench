@@ -15,6 +15,7 @@ import {
   card,
   full,
 } from './organize'
+import { Guide, type ArrangementSeed } from './Workflow'
 import { Drafts, Entries } from './Arrangement'
 import { Ledger } from './Ledger'
 import { Preview } from './Preview'
@@ -55,6 +56,11 @@ export function Library({ ctx, item }: IntakeProps) {
             : entries,
   )
   const [data, setData] = useState<Data>()
+  const [seed, setSeed] = useState<ArrangementSeed>()
+  const [focus, setFocus] = useState(param('item'))
+  const [parseNav, advance] = useState(0)
+  const [basis, setBasis] = useState('')
+  const [filterItem, narrow] = useState('')
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -66,12 +72,21 @@ export function Library({ ctx, item }: IntakeProps) {
   const [found, setFound] = useState<string[]>()
   const [epoch, bump] = useState(0)
   const seq = useRef(0)
+  const restoreFocus = useRef<HTMLElement | null>(null)
+  const [draftEpoch, restartDraft] = useState(0)
+  useEffect(() => {
+    if (!back && !['事实账本', '来源分组', '冲突核查'].includes(view)) setBasis('')
+  }, [view, back])
   const keys = useRef(new Map<string, string>())
   const post = (body: object) =>
     api<Data>(root + '/search', { body, signal: ctx.signal, token: ctx.user.csrf_token })
   const clear = (msg: string) => {
     seq.current++
     setData(undefined)
+    setBasis('')
+    setFocus('')
+    setSeed(undefined)
+    narrow('')
     setError(msg)
     setFound(undefined)
     select('')
@@ -167,13 +182,73 @@ export function Library({ ctx, item }: IntakeProps) {
       clearTimeout(timer)
     }
   }, [data, predicate, view])
+  function arrangeFrom(scope: ArrangementSeed) {
+    setFocus(scope.item)
+    if (
+      !data?.items
+        .find((d) => d.id === scope.item)
+        ?.actions.some((a) => ['edit_split', 'confirm_split'].includes(a))
+    ) {
+      switchTo(originals)
+      setMessage('已纳入，请交由有权成员继续整理。')
+      return
+    }
+    const previous = data.records.find(
+      (x) =>
+        x.items.includes(scope.item) &&
+        x.topic === '拆分' &&
+        x.current &&
+        !x.impact &&
+        x.state !== '已确认',
+    )
+    restartDraft((n) => n + 1)
+    setSeed(previous ? { item: scope.item, draft: previous.id, groups: previous.groups } : scope)
+    switchTo('拆分与归并')
+    setMessage(
+      previous
+        ? '已纳入，继续在办草稿。请核对是否需要加入新片段。'
+        : '已纳入，请核对草稿和原文范围。',
+    )
+  }
+  function navigate(next: string, id: string, preview = false, unit = '') {
+    switchTo(next)
+    setFocus(id)
+    if (next === parsing) {
+      const url = new URL(location.href)
+      url.searchParams.delete('run')
+      if (unit) url.searchParams.set('unit', unit)
+      if (id) url.searchParams.set('item', id)
+      else url.searchParams.delete('item')
+      if (preview) url.searchParams.set('parse', 'preview')
+      history.replaceState(null, '', url)
+      advance((n) => n + 1)
+    } else if (next === originals) {
+      select(id)
+      setArea(full)
+      setPosition({})
+    } else if (next === entries) narrow(id)
+  }
   function switchTo(next: string) {
+    narrow('')
     seq.current++
     if (next === originals || next === entries) localStorage.setItem(preference, next)
     setView(next)
     const url = new URL(location.href)
-    if (next === parsing) url.searchParams.set('parse', 'open')
-    else {
+    url.searchParams.delete('unit')
+    if (next === parsing) {
+      url.searchParams.set('parse', 'open')
+      if (
+        focus &&
+        data?.items.some(
+          (d) =>
+            d.id === focus &&
+            d.actions.some((a) =>
+              ['verify_material', 'edit_split', 'verify_fact', 'confirm_split'].includes(a),
+            ),
+        )
+      )
+        url.searchParams.set('item', focus)
+    } else {
       url.searchParams.delete('parse')
       url.searchParams.delete('run')
       url.searchParams.delete('item')
@@ -220,14 +295,17 @@ export function Library({ ctx, item }: IntakeProps) {
   }
   function go(id: string, pos: Area & { location?: Position; quote?: string } = full) {
     seq.current++
-    if (view !== originals) setBack(view)
+    if (view !== originals) {
+      restoreFocus.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null
+      setBack(view)
+    }
     setView(originals)
     select(id)
+    setFocus(id)
     setArea(pos.location ? pageArea(pos.location) : { page: pos.page, box: pos.box })
     setPosition({ location: pos.location, quote: pos.quote })
-    requestAnimationFrame(() =>
-      document.getElementById('original')?.scrollIntoView({ block: 'start' }),
-    )
+    requestAnimationFrame(() => document.getElementById('original')?.focus())
   }
   async function send(path: string, body: object, revision?: number) {
     if (busy || ctx.signal.aborted) return
@@ -238,11 +316,28 @@ export function Library({ ctx, item }: IntakeProps) {
     const key = keys.current.get(signature) || crypto.randomUUID()
     keys.current.set(signature, key)
     try {
-      const result = await write<{ id: string }>(ctx, root + '/' + path, body, revision, key)
+      const result = await write<{
+        id: string
+        generated?: number
+        model_groups?: number
+        evaluated?: number
+        covered?: number
+      }>(ctx, root + '/' + path, body, revision, key)
       if (ctx.signal.aborted) return
       keys.current.delete(signature)
       await reload()
-      setMessage('已保存，可在历史记录中核对。')
+      setMessage(
+        result.generated !== undefined
+          ? '已新增 ' +
+              result.generated +
+              ' 条事实候选，其中本地模型辅助 ' +
+              result.model_groups +
+              ' 条。已跳过 ' +
+              result.covered +
+              ' 处已有依据。' +
+              (result.generated && !result.evaluated ? '模型未返回结果，本次仅用规则。' : '')
+          : '已保存，可在历史记录中核对。',
+      )
       return result.id
     } catch (e) {
       fail(e)
@@ -264,7 +359,11 @@ export function Library({ ctx, item }: IntakeProps) {
   const doc = data.items.find((i) => i.id === selected)
   const list = data.records.filter(
     (r) =>
-      r.kind === 'entry' && r.current && r.state !== '已撤销' && (!found || found.includes(r.id)),
+      r.kind === 'entry' &&
+      r.current &&
+      r.state !== '已撤销' &&
+      (!filterItem || r.items.includes(filterItem)) &&
+      (!found || found.includes(r.id)),
   )
   const arrange = data.actions.some((x) => ['edit_split', 'confirm_split'].includes(x))
   const tabs = [
@@ -298,9 +397,40 @@ export function Library({ ctx, item }: IntakeProps) {
           </Button>
         }
       >
+        {ctx.options.document_parsing && (
+          <>
+            <Guide
+              ctx={ctx}
+              base={base}
+              data={data}
+              id={focus}
+              view={view}
+              choose={(id) => {
+                setFocus(id)
+                if (view === originals) {
+                  select(id)
+                  setArea(full)
+                  setPosition({})
+                }
+                if (view === entries) narrow(id)
+              }}
+              open={navigate}
+              arrange={arrangeFrom}
+              intake={(d) =>
+                ctx.open(base + '?tab=证据收件' + (d ? '&batch=' + d.submission_id : ''))
+              }
+              lost={() => clear('材料或权限已更新，请重新载入。')}
+            />
+          </>
+        )}
         <div className="flex flex-wrap gap-2">
           {tabs.map((k) => (
-            <Button key={k} tone={view === k ? 'primary' : 'plain'} onClick={() => switchTo(k)}>
+            <Button
+              disabled={busy}
+              key={k}
+              tone={view === k ? 'primary' : 'plain'}
+              onClick={() => switchTo(k)}
+            >
               {k}
             </Button>
           ))}
@@ -353,11 +483,14 @@ export function Library({ ctx, item }: IntakeProps) {
       )}
       {ledger && (
         <div hidden={!!back}>
-          <Ledger {...props} section={page} />
+          <Ledger {...props} section={page} basis={basis} openFacts={() => switchTo('事实账本')} />
         </div>
       )}
       {view === parsing && (
         <Parsing
+          key={parseNav}
+          arrange={arrangeFrom}
+          focusItem={setFocus}
           ctx={ctx}
           base={base}
           docs={data.items}
@@ -368,12 +501,35 @@ export function Library({ ctx, item }: IntakeProps) {
       )}
       {arrange && view !== parsing && (
         <div hidden={view !== '拆分与归并'}>
-          <Drafts {...props} />
+          <Drafts
+            {...props}
+            key={draftEpoch}
+            focus={focus}
+            reload={reload}
+            lost={() => clear('材料或权限已更新，请重新载入。')}
+            seed={seed}
+            done={(item) => {
+              setSeed(undefined)
+              navigate(entries, item)
+            }}
+          />
         </div>
       )}
       {view === entries && (
         <Section title={'正式条目 · ' + list.length} sub="仅显示获准范围内的证据。">
-          <Entries {...props} list={list} />
+          {filterItem && (
+            <button className={link} onClick={() => narrow('')}>
+              显示全部条目
+            </button>
+          )}
+          <Entries
+            {...props}
+            list={list}
+            propose={(ref) => {
+              setBasis(ref)
+              switchTo('事实账本')
+            }}
+          />
           {!list.length && (
             <div className="p-6 text-center text-muted">
               暂无符合条件的证据条目。
@@ -418,7 +574,11 @@ export function Library({ ctx, item }: IntakeProps) {
             )}
           </Section>
           {doc && (
-            <div id="original" className="grid items-start min-w-0 gap-4 xl:grid-cols-[1.35fr_1fr]">
+            <div
+              id="original"
+              tabIndex={-1}
+              className="grid items-start min-w-0 gap-4 xl:grid-cols-[1.35fr_1fr]"
+            >
               <Section
                 title={doc.original_name}
                 sub={doc.submission_no + ' · ' + doc.receipt_no}
@@ -428,6 +588,10 @@ export function Library({ ctx, item }: IntakeProps) {
                       onClick={() => {
                         setView(back)
                         setBack('')
+                        const previous = restoreFocus.current
+                        requestAnimationFrame(() => {
+                          if (previous?.isConnected) previous.focus()
+                        })
                       }}
                     >
                       返回{back}
