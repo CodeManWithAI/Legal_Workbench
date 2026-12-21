@@ -18,6 +18,8 @@ def space():
     name = "caseaxis_test_" + uuid4().hex
     manager = database(admin=True)
     with manager.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+        # Docker 卷创建测试库可能等待检查点，只放宽建库连接。
+        conn.execute(text("SET statement_timeout = '45s'"))
         conn.execute(text(f'CREATE DATABASE "{name}"'))
     admin = database(name, True)
     try:

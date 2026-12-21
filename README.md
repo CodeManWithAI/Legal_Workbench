@@ -8,6 +8,12 @@
 
 重复双击启动会复用正在运行的工作台。Docker Desktop 未运行时启动脚本会尝试拉起它，冷启动请稍候。首次初始化空演示库时，启动窗口会要求输入两遍主办账号的密码（12 至 512 位），输入时字符不回显。已有密码不会被覆盖。请为本机 PoC 单独设置密码，不要用于其他系统。
 
+## V0.5 材料解析
+
+[工程验收报告](tests/reports/document-parsing-acceptance.md) · [律师操作指南](apps/web/材料解析操作指南.md) · [解析接口及复核示例](contracts/api/parsing.md) · [升级与回退](database/UPGRADE.md)
+
+本地 PoC 需要 v11_parsing、[文档解析环境](apps/document-parser/README.md)和[媒体解析环境](apps/media-parser/README.md)。桌面库默认关闭新入口。使用隔离验证库时，确认具备依赖和迁移后通过 CASEAXIS_PARSING=1 启用并重启应用。历史收件只在主办选择后排队。外部模型费用为零，自动结果须经人工核对和纳入。
+
 ## V0.5 AI 基础设施
 
 本机合成样本验收已通过。[查看验收范围、实测结果及限制](tests/reports/ai-infrastructure-acceptance.md)。

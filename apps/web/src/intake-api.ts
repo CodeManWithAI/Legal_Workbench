@@ -18,6 +18,8 @@ export type Settings = {
   tasks: Task[]
   limits: Record<string, number>
   formats: string[]
+  format_details?: Record<string, { check: boolean; parse: boolean; note?: string }>
+  parsing_enabled?: boolean
   grants: Record<string, { levels: string[]; kind: string; ids: string[] }>
 }
 export type Summary = {

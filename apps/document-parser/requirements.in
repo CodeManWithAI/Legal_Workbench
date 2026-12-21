@@ -1,0 +1,10 @@
+pymupdf==2.3
+python-docx==1.2.0
+openpyxl==3.1.5
+defusedxml==0.7.1
+olefile==0.47
+pillow==13.0.0
+opencv-python==4.12.0.88
+rapidocr-onnxruntime==1.4.4
+rapid-layout==1.2.1
+rapid-table==3.0.2

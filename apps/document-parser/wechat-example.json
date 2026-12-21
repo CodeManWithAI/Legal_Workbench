@@ -1,0 +1,9 @@
+{
+  "version": "caseaxis.wechat.v1",
+  "conversation": "虚构会话-001",
+  "messages": [
+    {"id":"a1","order":1,"sender":"甲","direction":"incoming","time":"2026-03-02 11:20","type":"text","text":"下个月还你20万元","attachments":[]},
+    {"id":"a2","order":2,"sender":"乙","direction":"outgoing","time":null,"type":"text","text":"请问具体是哪一天？","attachments":[]},
+    {"id":"a4","order":4,"sender":"甲","direction":"incoming","time":null,"type":"audio","text":"","attachments":[]}
+  ]
+}

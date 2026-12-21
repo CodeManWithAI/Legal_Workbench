@@ -42,12 +42,14 @@ def tasks(op):
 
 
 def options(op):
+    from . import parse_formats
+
     return {
         "actions": op.actions,
         "manager": op.manager,
         "viewer": op.viewer,
         "limits": LIMITS,
-        "formats": ["pdf", "jpeg", "jpg", "png"],
+        **parse_formats.options(op),
         "grants": {
             k: {
                 "kind": g.scope_kind,

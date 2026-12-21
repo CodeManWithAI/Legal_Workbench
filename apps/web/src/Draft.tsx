@@ -23,6 +23,9 @@ export function Draft({ opts, prior, busy, start, close }: Props) {
     (t) => t.owner_id === opts.viewer && t.state === 'open' && t.kind === 'supplement',
   )
   const total = entries.reduce((a, e) => a + e.file.size, 0)
+  const formats = opts.formats ?? ['pdf', 'jpg', 'jpeg', 'png']
+  const ext = (file: File) =>
+    file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : ''
   function pick(files: File[]) {
     setMessage('')
     if (
@@ -30,12 +33,7 @@ export function Draft({ opts, prior, busy, start, close }: Props) {
       files.reduce((a, f) => a + f.size, total) > l.max_batch
     )
       return setMessage('超出本批件数或总大小限制。')
-    const invalid = files.filter(
-      (f) =>
-        !f.size ||
-        f.size > l.max_file ||
-        !opts.formats.includes(f.name.split('.').pop()!.toLowerCase()),
-    )
+    const invalid = files.filter((f) => !f.size || f.size > l.max_file || !formats.includes(ext(f)))
     if (invalid.length)
       setMessage(
         invalid
@@ -152,15 +150,15 @@ export function Draft({ opts, prior, busy, start, close }: Props) {
           >
             <strong>拖放文件到这里，或选择文件</strong>
             <span className="text-xs text-muted">
-              PDF / JPEG / PNG　单件 ≤ {size(l.max_file)}　每批 ≤ {prior ? 1 : l.max_items} 件 ·{' '}
-              {size(l.max_batch)}
+              {formats.map((f) => f.toUpperCase()).join(' / ')}　单件 ≤ {size(l.max_file)}　每批 ≤{' '}
+              {prior ? 1 : l.max_items} 件 · {size(l.max_batch)}
             </span>
             <input
               aria-label="选择材料"
               className="mx-auto max-w-full file:mr-2 file:rounded-lg file:bg-teal file:px-4 file:py-2 file:text-white"
               type="file"
               multiple={!prior}
-              accept=".pdf,.png,.jpg,.jpeg"
+              accept={formats.map((f) => '.' + f).join(',')}
               onChange={(e) => {
                 pick(Array.from(e.target.files ?? []))
                 e.target.value = ''
@@ -168,6 +166,7 @@ export function Draft({ opts, prior, busy, start, close }: Props) {
             />
           </div>
           {entries.map(({ file, item_key, source: s }, idx) => {
+            const detail = opts.format_details?.[ext(file)]
             const change = (field: keyof Source, value: string) =>
               setEntries(
                 entries.map((x, j) =>
@@ -206,6 +205,13 @@ export function Draft({ opts, prior, busy, start, close }: Props) {
                     {idx + 1}. {file.name}
                   </strong>
                   {size(file.size)}
+                  {detail && (
+                    <span className="text-xs text-muted">
+                      {detail.check ? '可检查' : '待恢复检查'} ·{' '}
+                      {detail.parse ? '可自动解析' : '自动解析暂不可用'}
+                      {detail.note && ' · ' + detail.note}
+                    </span>
+                  )}
                   {!idx && entries.length > 1 && (
                     <Button
                       onClick={() => {

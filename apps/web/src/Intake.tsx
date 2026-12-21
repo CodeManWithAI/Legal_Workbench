@@ -14,6 +14,7 @@ import {
   type Batch,
 } from './intake-api'
 import { transmit } from './transmit'
+import { type Options, runStates } from './parsing'
 
 const states: Record<string, string> = {
   uploading: '待提交',
@@ -40,11 +41,49 @@ export function Intake({ ctx, item }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [cursor, setCursor] = useState('')
+  const [processing, setProcessing] = useState<Record<string, string>>({})
   const keys = useRef(new Map<string, string>())
   const base = '/cases/' + item.id
   const list = base + '/submissions'
   const { signal } = ctx
   const path = list + '/' + current?.id
+  useEffect(() => {
+    setProcessing({})
+    if (
+      !current ||
+      !opts?.parsing_enabled ||
+      !opts.manager ||
+      draft ||
+      busy ||
+      !current.items.some((i) => i.source_check === 'CHECKED')
+    )
+      return
+    const c = new AbortController()
+    const scope = AbortSignal.any([signal, c.signal])
+    let timer: number
+    async function status() {
+      try {
+        const options = await api<Options>(base + '/parsing/options', { signal: scope })
+        if (scope.aborted) return
+        const result: Record<string, string> = {}
+        for (const i of options.items) {
+          if (i.runs[0] && !i.can_start)
+            result[i.item_id] = runStates[i.runs[0].status] || '状态待核'
+        }
+        setProcessing(result)
+        timer = window.setTimeout(status, 10000)
+      } catch (e) {
+        if (scope.aborted) return
+        setProcessing({})
+        if (e instanceof Failure && [401, 403, 404].includes(e.status)) fail(e)
+      }
+    }
+    void status()
+    return () => {
+      c.abort()
+      clearTimeout(timer)
+    }
+  }, [current, opts, signal, busy, draft])
   function fail(e: unknown) {
     if (signal.aborted) return
     const f = e as Failure
@@ -379,6 +418,8 @@ export function Intake({ ctx, item }: Props) {
                     url={path + '/items/' + i.id}
                     busy={busy}
                     manager={opts.manager}
+                    parsing={!!opts.parsing_enabled && !!ctx.options.evidence_organization}
+                    parseState={processing[i.id]}
                     act={act}
                     refresh={() => refresh(cursor, current.id)}
                     correct={

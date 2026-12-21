@@ -1,0 +1,66 @@
+{
+  "GET /cases/{case_id}/parsing/options": {
+    "status": 200,
+    "description": "按授权列出收件版本、核对版本、可用动作及运行历史"
+  },
+  "GET /cases/{case_id}/parsing/health": {
+    "status": 200,
+    "description": "按案或 batch_id 查询可见的覆盖范围和问题计数"
+  },
+  "GET /cases/{case_id}/parsing/batches/{id}": {
+    "status": 200,
+    "description": "按批次回查受理情况"
+  },
+  "GET /cases/{case_id}/parsing/runs/{id}": {
+    "status": 200,
+    "description": "返回授权片段、问题、候选及复核历史"
+  },
+  "GET /cases/{case_id}/parsing/items/{id}/versions": {
+    "status": 200,
+    "description": "按收件回查各解析版本"
+  },
+  "GET /cases/{case_id}/parsing/items/{id}/media": {
+    "status": 200,
+    "description": "核对原件摘要后返回媒体，支持单段 Range 及 416"
+  },
+  "POST /cases/{case_id}/parsing/batches": {
+    "status": 202,
+    "description": "仅本地受理已核对的精确文件版本，整批提交"
+  },
+  "POST /cases/{case_id}/parsing/runs/{id}/cancel": {
+    "status": 200,
+    "description": "停止未完成的片段"
+  },
+  "POST /cases/{case_id}/parsing/runs/{id}/retry": {
+    "status": 200,
+    "description": "仅重跑所选失败范围"
+  },
+  "POST /cases/{case_id}/parsing/runs/{id}/resume": {
+    "status": 200,
+    "description": "恢复可恢复的暂停任务"
+  },
+  "POST /cases/{case_id}/parsing/runs/{id}/reparse": {
+    "status": 200,
+    "description": "创建新运行并引用前版"
+  },
+  "POST /cases/{case_id}/parsing/reviews/{id}/claim": {
+    "status": 200,
+    "description": "领取复核"
+  },
+  "POST /cases/{case_id}/parsing/reviews/{id}/release": {
+    "status": 200,
+    "description": "释放本人的领取"
+  },
+  "POST /cases/{case_id}/parsing/reviews/{id}/suggestions": {
+    "status": 200,
+    "description": "初核建议或补录"
+  },
+  "POST /cases/{case_id}/parsing/reviews/{id}/decisions": {
+    "status": 200,
+    "description": "律师决定，采纳生成修订版本，纳入另行办理"
+  },
+  "POST /cases/{case_id}/parsing/relations/{id}/decisions": {
+    "status": 200,
+    "description": "独立核对身份、材料来源及信息来源，引用当前建议和理由"
+  }
+}

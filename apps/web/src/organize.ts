@@ -1,4 +1,5 @@
 import type { Context } from './case-api'
+import type { Position } from './parsing'
 export type Area = { page: number; box: number[] }
 export const full: Area = { page: 1, box: [0, 0, 1, 1] }
 export type Doc = {
@@ -18,7 +19,7 @@ export type Doc = {
   category: string
   source_check: string
 }
-export type Mark = Area & { quote: string; quality: string }
+export type Mark = Area & { quote: string; quality: string; location?: Position }
 export type Part = Mark & {
   file_version_id: string
   id: string

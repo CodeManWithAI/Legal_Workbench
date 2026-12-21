@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { api } from './api'
 import { showDate, type Context } from './case-api'
 import { write, sha, type Item } from './intake-api'
@@ -10,6 +11,8 @@ type Props = {
   url: string
   busy: boolean
   manager: boolean
+  parsing: boolean
+  parseState?: string
   correct?: () => void
   act: (fn: () => Promise<unknown>) => void
   refresh: () => Promise<void>
@@ -20,8 +23,31 @@ const decisions: Record<string, string> = {
   PENDING: '待核',
 }
 
-export function Receipt({ i, ctx, url, busy, manager, correct, act, refresh }: Props) {
+export function Receipt({
+  i,
+  ctx,
+  url,
+  busy,
+  manager,
+  parsing,
+  parseState,
+  correct,
+  act,
+  refresh,
+}: Props) {
   const ready = i.state === 'ACCEPTED'
+  const [check, setCheck] = useState('PENDING')
+  function library(mode = '') {
+    const [base, path] = url.split('/submissions/')
+    ctx.open(
+      base +
+        '?tab=证据材料库&item=' +
+        i.id +
+        '&batch=' +
+        path.split('/')[0] +
+        (mode ? '&parse=' + mode : ''),
+    )
+  }
   async function original() {
     const blob = await api<Blob>(url + '/original?file_version_id=' + i.file_version_id, {
       signal: ctx.signal,
@@ -36,7 +62,7 @@ export function Receipt({ i, ctx, url, busy, manager, correct, act, refresh }: P
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 0)
   }
-  const save = (path: string, form: HTMLFormElement) =>
+  const save = (path: string, form: HTMLFormElement, preview = false) =>
     act(async () => {
       const body = Object.fromEntries(new FormData(form).entries())
       await write(
@@ -47,7 +73,9 @@ export function Receipt({ i, ctx, url, busy, manager, correct, act, refresh }: P
         crypto.randomUUID(),
         path === 'organization' ? 'PATCH' : 'POST',
       )
-      await refresh()
+      if (ctx.signal.aborted) return
+      if (preview) library('preview')
+      else await refresh()
     })
   return (
     <>
@@ -70,10 +98,17 @@ export function Receipt({ i, ctx, url, busy, manager, correct, act, refresh }: P
               补正自 {i.prior_item_id} · {i.change_reason}
             </p>
           )}
-          {i.source_check && <strong className="text-teal">{decisions[i.source_check]}</strong>}
+          {i.source_check && (
+            <strong className="text-teal">
+              {i.source_check === 'CHECKED' && parseState
+                ? '收件已核对，' + parseState
+                : decisions[i.source_check]}
+            </strong>
+          )}
           {i.reviews?.map((r, j) => (
             <p key={j}>
-              {showDate(r.created_at)}　{decisions[r.decision]} · {r.reason}
+              {showDate(r.created_at)}　
+              {r.decision === 'CHECKED' ? '收件已核对' : decisions[r.decision]} · {r.reason}
             </p>
           ))}
         </div>
@@ -82,19 +117,13 @@ export function Receipt({ i, ctx, url, busy, manager, correct, act, refresh }: P
         <div className="grid min-w-0 gap-2 justify-items-start">
           <p className="break-all font-mono text-xs text-muted">SHA-256　{i.sha256}</p>
           {ctx.options.evidence_organization && (
-            <Button
-              disabled={busy}
-              onClick={() =>
-                ctx.open(
-                  url.split('/submissions/')[0] +
-                    '?tab=证据材料库&item=' +
-                    i.id +
-                    '&batch=' +
-                    url.split('/submissions/')[1].split('/')[0],
-                )
-              }
-            >
+            <Button disabled={busy} onClick={() => library()}>
               定位到材料库
+            </Button>
+          )}
+          {parsing && i.source_check === 'CHECKED' && (
+            <Button disabled={busy} onClick={() => library('open')}>
+              查看解析与复核
             </Button>
           )}
           <Button disabled={busy} onClick={() => act(original)}>
@@ -109,12 +138,18 @@ export function Receipt({ i, ctx, url, busy, manager, correct, act, refresh }: P
             className="grid gap-3 mt-3"
             onSubmit={(e) => {
               e.preventDefault()
-              save('source-check', e.currentTarget)
+              const submitter = (e.nativeEvent as SubmitEvent).submitter
+              save('source-check', e.currentTarget, submitter?.getAttribute('value') === 'preview')
             }}
           >
             <input name="file_version_id" type="hidden" value={i.file_version_id} />
             <Field label="核对决定">
-              <select name="decision" className="field" defaultValue="PENDING">
+              <select
+                name="decision"
+                className="field"
+                value={check}
+                onChange={(e) => setCheck(e.target.value)}
+              >
                 <option value="PENDING">待核</option>
                 <option value="CHECKED" disabled={!!i.unknown_reason}>
                   已核对
@@ -126,9 +161,26 @@ export function Receipt({ i, ctx, url, busy, manager, correct, act, refresh }: P
             <Field label="核对意见">
               <input name="reason" maxLength={500} required className="field" />
             </Field>
-            <Button type="submit" disabled={busy}>
-              保存核对
-            </Button>
+            {parsing && check === 'CHECKED' ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="submit" disabled={busy}>
+                  仅核对
+                </Button>
+                <button
+                  type="submit"
+                  disabled={busy}
+                  value="preview"
+                  className="min-h-11 rounded-lg bg-teal px-4 font-medium text-white hover:bg-[#14564f] disabled:opacity-55"
+                >
+                  核对并解析
+                </button>
+                <small className="text-muted">开始前可查看处理范围与费用。</small>
+              </div>
+            ) : (
+              <Button type="submit" disabled={busy}>
+                保存核对
+              </Button>
+            )}
           </form>
         </details>
       )}

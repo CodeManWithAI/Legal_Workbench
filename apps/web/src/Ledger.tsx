@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Badge, Button, Notice, Section } from './ui'
 import { type Props, type Row, type Part, link, stamp, card } from './organize'
 import { Origins, Issues } from './Origins'
+import { markLabel } from './parsing'
 
 export type Sheet = Props & {
   p: Row
@@ -47,7 +48,7 @@ export function Refs({ refs }: { refs: Part[] }) {
     <>
       {refs.map((r, n) => (
         <option key={r.id} value={r.id}>
-          {n + 1} · 第 {r.page} 页 · {r.quote.slice(0, 50)}
+          {n + 1} · {markLabel(r)} · {r.quote.slice(0, 50)}
         </option>
       ))}
     </>

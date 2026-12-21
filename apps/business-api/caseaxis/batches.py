@@ -45,6 +45,8 @@ def prior_allowed(op, row):
 
 
 def validate(op, i, receivers, tid, previous):
+    from .parse_formats import FORMATS, LEGACY, ready
+
     if not isinstance(i, dict):
         invalid()
     fields(
@@ -89,7 +91,8 @@ def validate(op, i, receivers, tid, previous):
         or v["sensitivity"] not in ["L1", "L2", "L3"]
         or v["received_at"] > op.now
         or re.search(r"[/\\\x00-\x1f]", name)
-        or not re.search(r"\.(pdf|png|jpe?g)$", name, re.IGNORECASE)
+        or "." not in name
+        or name.rsplit(".", 1)[-1].lower() not in (FORMATS if ready(op) else LEGACY)
         or not re.fullmatch("[0-9a-f]{64}", v["sha256"])
         or type(v["size_bytes"]) is not int
         or v["size_bytes"] <= 0

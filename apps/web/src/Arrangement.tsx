@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Badge, Button, Section, Notice } from './ui'
 import { card, link, stamp, type Group, type Props, type Row } from './organize'
+import { markLabel, sourceName } from './parsing'
 
 function blank(): Group {
   return { title: '', category: '', tags: '', units: [] }
@@ -89,7 +90,7 @@ export function Drafts({ data, can, go, send, busy }: Props) {
                                     className={link + ' mr-2'}
                                     onClick={() => go(u.items[0], u)}
                                   >
-                                    第 {u.page} 页
+                                    {markLabel(u)}
                                   </button>
                                 )
                               )
@@ -158,8 +159,8 @@ export function Drafts({ data, can, go, send, busy }: Props) {
                     .filter((r) => !g.units.includes(r.id))
                     .map((r) => (
                       <option key={r.id} value={r.id}>
-                        {data.items.find((i) => i.id === r.items[0])?.original_name} · P{r.page}　
-                        {r.quote.slice(0, 22)}
+                        {data.items.find((i) => i.id === r.items[0])?.original_name} ·{' '}
+                        {markLabel(r)}　{r.quote.slice(0, 22)}
                       </option>
                     ))}
                 </select>
@@ -272,14 +273,14 @@ export function Entries({ list, data, can, locate, send, busy }: Props & { list:
           <div className="border-l-2 border-teal pl-3" key={p.id}>
             <p className="whitespace-pre-wrap">{p.quote}</p>
             <div className="flex flex-wrap gap-2 text-sm text-muted">
-              <span>{p.source === 'FIXTURE' ? '标注样例' : '人工录入'}</span>
+              <span>{sourceName(p.source)}</span>
               {!!p.order && <span>消息 {p.order}</span>}
               {p.context && <span>{p.context}</span>}
               {p.overlap && <Badge tone="amber">人工标记重叠或相似</Badge>}
               {p.gap && <span className="text-rust">待补 · {p.gap}</span>}
             </div>
             <button className={link} onClick={() => locate(p.id)}>
-              {i + 1} · {data.items.find((d) => d.id === p.item_id)?.original_name} · 第 {p.page} 页
+              {i + 1} · {data.items.find((d) => d.id === p.item_id)?.original_name} · {markLabel(p)}
               ↗
             </button>
           </div>

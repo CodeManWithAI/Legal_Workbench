@@ -83,9 +83,49 @@ def _match(columns, parameter):
     return f"bool_or(strpos(lower(concat_ws(' ', {values})), lower(:{parameter})) > 0)"
 
 
+def admitted_units(op):
+    """仅用于原件检索。命中已核定且当前纳入的文字不授予复核区读取权限。"""
+    return (
+        op.query(
+            """SELECT DISTINCT u.id FROM material_version m
+        JOIN material_part p ON p.material_version_id=m.id
+        JOIN content_unit_version u ON u.id=p.unit_version_id
+        WHERE m.firm_id=:firm AND m.case_id=:cid AND m.state='已纳入'
+        AND u.firm_id=m.firm_id AND u.case_id=m.case_id AND u.items=m.items
+        AND u.items <@ CAST(:checked AS uuid[]) AND cardinality(u.items)=1
+        AND u.payload->>'quality'='清晰' AND u.payload->>'source'<>'AUTO'
+        AND u.payload->>'run_id' IS NOT NULL
+        AND NOT EXISTS(SELECT 1 FROM material_version n
+            WHERE n.chain_id=m.chain_id AND n.revision>m.revision)
+        AND NOT EXISTS(SELECT 1 FROM content_unit_version n
+            WHERE n.chain_id=u.chain_id AND n.revision>u.revision)
+        AND NOT EXISTS(SELECT 1 FROM org_impact o WHERE o.target_id IN (u.id,m.id))""",
+            checked=[as_id(k) for k, d in op.docs.items() if d["source_check"] == "CHECKED"],
+        )
+        .scalars()
+        .all()
+    )
+
+
 def search_page(op, view, keyword, filters, limit, start):
     targets = _ITEMS if view == "items" else _RECORDS
-    current = [r for r in op.rows.values() if r["current"]]
+    included = {
+        uid
+        for material in op.rows.values()
+        if material["kind"] == "material" and material["current"] and not material["impact"]
+        for uid in material["units"]
+    }
+    current = [
+        r
+        for r in op.rows.values()
+        if r["current"]
+        and not (r["impact"] and r["kind"] in ("entry", "use"))
+        and (
+            r["kind"] != "unit"
+            or not (r.get("run_id") or r.get("source") in ("AUTO", "SUPPLEMENT"))
+            or (r["id"] in included and r.get("quality") == "清晰" and not r["impact"])
+        )
+    ]
     predicates = [_match(TEXT_FIELDS, "keyword")] if keyword else []
     params = {}
     for name, columns in FILTERS.items():
@@ -111,7 +151,7 @@ def search_page(op, view, keyword, filters, limit, start):
     page = op.query(
         sql,
         docs=[as_id(k) for k in op.docs],
-        visible=[as_id(r["id"]) for r in current],
+        visible=[as_id(r["id"]) for r in current] + (admitted_units(op) if view == "items" else []),
         reopened=[as_id(r["id"]) for r in current if "prior_state" in r],
         kind="entry" if view == "entries" else "issue",
         keyword=keyword,

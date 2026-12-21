@@ -1,5 +1,7 @@
 # 案轴业务接口
 
+[V0.5 材料解析、定位及复核](parsing.md) · [路由清单](parsing.json)
+
 [V0.5 任务进度、控制及用量权限](ai.md) · [六条常规路由样例](ai.json) · [内部控制消息](ai-control.md) · [成本字段映射](ai-billing.md)
 
 [V0.3 收件、传输与逐件核对](intake.md) · [收件路由](intake.json)

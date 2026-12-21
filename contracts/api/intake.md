@@ -6,6 +6,12 @@ JSON 正文示例 `{"request_id":"00000000-0000-4000-8000-000000000001","data":{
 
 GET /case-options 增量返回 evidence_intake=true 表示服务已支持收件。连接旧服务时客户端沿用 V0.2 按案上传授权格式，提示升级后再收件。
 
+### V0.5 材料解析
+
+启用后，按本案 intake-options 的 formats 和 format_details 展示扩展格式、可检查状态和未就绪说明。没有新增字段时沿用 PDF、PNG、JPG、JPEG。单件、批次上限和分片大小一律读取 limits。建批时逐件校验文件名、大小和总额。上传后先经本机防护扫描，按字节核对 UTF-8 文本、微信 JSON、Office 文档结构、音视频容器、编码及时间。加密、伪装及主动内容隔离，损坏件单独报告。检查依赖暂不可用时保留待检。其他合格件仍可核对。
+
+主办核对后可在[材料解析](parsing.md)预览并选择仅本地处理。自动结果不能覆盖原件。重新核对来源时旧申请失效，须按新版本重新发起。合成混合批次见[真实扫描报告](../../tests/reports/parsing-scan.md)。
+
 ### 补证
 GET C/intake-options 返回 actions、people、limits 和 tasks。主办 POST C/intake-tasks，正文 `{"owner_id":"本案 people.owner_id","title":"补交合成回单"}`，201 返回 id 和 open。GET C/intake-tasks 仅列当前可见任务。接收人使用 people.receiver_id。
 

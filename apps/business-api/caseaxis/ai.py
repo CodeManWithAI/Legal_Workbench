@@ -82,7 +82,7 @@ def audit(db, run, action, rid, key=None, target=None, fingerprint=None):
             "fp": fingerprint,
             "details": Jsonb(
                 {
-                    "synthetic": True,
+                    "synthetic": run.sample is not None,
                     "state": run.state,
                     "revision": run.revision,
                     "reason": run.reason,
@@ -183,6 +183,16 @@ def submit(db, scope, cid, sample, version, key, rid):
 
 
 def stop(db, run, state, reason):
+    # 取消和撤权也要封存已开始的本地尝试。迟到输出永远不替换结果。
+    if run.sample is None:
+        for call in db.scalars(
+            text("""UPDATE invocation_log SET finished_at=clock_timestamp(),
+           elapsed_ms=greatest(0,extract(epoch FROM clock_timestamp()-sent_at)*1000)::int,
+           outcome='stopped',error_code=:reason,usage=jsonb_build_object('calls',1)
+           WHERE run_id=:r AND mode='local' AND finished_at IS NULL RETURNING call_key"""),
+            {"reason": reason, "r": run.id},
+        ):
+            billing.entry(db, run.id, f"{call}:calls", "usage", call=call, meter="calls", qty=1)
     args = {"r": run.id, "s": state, "why": reason}
     db.execute(
         text("""UPDATE work_attempt SET ended_at=clock_timestamp(),state=:s,reason=:why
@@ -206,7 +216,7 @@ def stop(db, run, state, reason):
 def control(db, scope, cid, run_id, action, revision, key, rid):
     member = principal(db, scope, cid)
     run = db.execute(
-        text("""SELECT * FROM ai_run WHERE id=:r AND firm_id=:firm
+        text("""SELECT * FROM ai_run WHERE id=:r AND firm_id=:firm AND sample IS NOT NULL
                         AND case_id=:c AND member_id=:m AND active AND expires_at>now()
                         FOR UPDATE"""),
         dict(scope, r=run_id, c=cid, m=member),

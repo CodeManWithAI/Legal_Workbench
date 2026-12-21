@@ -26,7 +26,12 @@ CLOSED = ai.FINAL | {"BLOCKED"}
 
 
 def eligible(db, run):
-    if run.input_version != 1 or run.sample not in ai.SAMPLES:
+    if run.sample is None:
+        from .parse_jobs import valid_input
+
+        if not valid_input(db, run):
+            return "STALE"
+    elif run.input_version != 1 or run.sample not in ai.SAMPLES:
         return "STALE"
     allowed = db.scalar(
         text("""SELECT 1 FROM case_member m JOIN case_file c ON c.id=m.case_id
@@ -57,7 +62,7 @@ def outgoing(db):
     rows = db.execute(
         text("""SELECT o.id,u.run_id,u.pool,u.id AS unit_id
       FROM ai_outbox o JOIN work_unit u ON u.id=o.unit_id
-      WHERE o.state IN ('ready','publishing','published') AND o.due_at<=clock_timestamp()
+      JOIN ai_run r ON r.id=u.run_id WHERE r.sample IS NOT NULL AND o.state IN ('ready','publishing','published') AND o.due_at<=clock_timestamp()
       AND u.state IN ('QUEUED','RETRYING') AND o.generation=u.active_attempt_no+1
       ORDER BY o.due_at LIMIT 32 FOR UPDATE OF o SKIP LOCKED""")
     ).all()
@@ -120,7 +125,7 @@ def choose(items, active, now, weights, quotas):
     return min((x for x in ready if not competing or cases[x.case_id] < 4), key=rank, default=None)
 
 
-def claim(db, slots=8, weights=None, quotas=None, coordinator=None):
+def claim(db, slots=8, weights=None, quotas=None, coordinator=None, *, parsing=False):
     if not db.scalar(text("SELECT pg_try_advisory_xact_lock(501809)")):
         return None
     active = db.execute(
@@ -134,7 +139,9 @@ def claim(db, slots=8, weights=None, quotas=None, coordinator=None):
     items = db.execute(
         text("""SELECT o.id AS event,r.case_id,r.firm_id,u.* FROM ai_outbox o
       JOIN work_unit u ON u.id=o.unit_id JOIN ai_run r ON r.id=u.run_id
-      WHERE o.state='relayed' AND u.state='QUEUED' AND o.generation=u.active_attempt_no+1""")
+      WHERE (r.sample IS NULL)=:parsing AND o.state='relayed' AND u.state='QUEUED'
+      AND o.generation=u.active_attempt_no+1"""),
+        {"parsing": parsing},
     ).all()
     job = choose(items, active, datetime.now(UTC), weights or {}, quotas or {})
     if not job:
@@ -183,14 +190,14 @@ def current(db, lease):
 
 def ready(db, lease):
     run, job = current(db, lease)
-    if not job or job.expired or job.phase != "CLAIMED" or not guard(db, run):
+    if not job or run.sample is None or job.expired or job.phase != "CLAIMED" or not guard(db, run):
         return None
     return "local" if run.sample == "local" else "simulation"
 
 
 def begin(db, lease, version=None):
     run, job = current(db, lease)
-    if not job or job.expired or job.phase != "CLAIMED" or not guard(db, run):
+    if not job or run.sample is None or job.expired or job.phase != "CLAIMED" or not guard(db, run):
         return None
     if version is not None and run.sample != "local":
         return None
@@ -246,8 +253,10 @@ def begin(db, lease, version=None):
     return {"call": str(call), "capability": cap, "model": model, "mode": mode}
 
 
-def heartbeat(db, lease):
+def heartbeat(db, lease, *, parsing=False):
     run, job = current(db, lease)
+    if run and (run.sample is None) != parsing:
+        return False
     if not job or job.expired or not guard(db, run):
         return False
     db.execute(
@@ -293,6 +302,8 @@ def late_usage(db, lease, report):
 
 def finish(db, lease, report=None, *, expired=False):
     run, job = current(db, lease)
+    if run and run.sample is None:
+        return False
     if job and job.expired and not expired:
         finish(db, lease, expired=True)
         late_usage(db, lease, report)
@@ -403,7 +414,7 @@ def finish(db, lease, report=None, *, expired=False):
 
 def recover(db):
     leases = db.scalars(
-        text("""SELECT lease_id FROM work_attempt WHERE ended_at IS NULL
+        text("""SELECT lease_id FROM work_attempt a JOIN work_unit u ON u.id=a.unit_id JOIN ai_run r ON r.id=u.run_id WHERE r.sample IS NOT NULL AND ended_at IS NULL
                   AND lease_until<=clock_timestamp() ORDER BY lease_until LIMIT 32""")
     ).all()
     return sum(finish(db, x, expired=True) for x in leases)

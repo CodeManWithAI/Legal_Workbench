@@ -54,9 +54,12 @@ def test_all_routes():
         (ROOT / "contracts/api/organization.json").read_text(encoding="utf8")
     )
     tasks = json.loads((ROOT / "contracts/api/ai.json").read_text(encoding="utf8"))
+    parsing = json.loads(
+        (ROOT / "contracts/api/parsing.json").read_text(encoding="utf8")
+    )
     assert len(legacy) == 20 and routes == legacy | set(additions) | set(
         organization
-    ) | set(tasks)
+    ) | set(tasks) | set(parsing)
     assert len(tasks) == 6 and "POST /cases/{case_id}/ai-runs" not in routes
     assert {path for path in tasks if path.startswith("POST ")} == {
         "POST /cases/{case_id}/ai-runs/{run_id}/" + action

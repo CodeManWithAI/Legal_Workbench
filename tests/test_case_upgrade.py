@@ -91,5 +91,5 @@ def test_empty_roundtrip(legacy, space):
     migrate(name)
     with engine.connect() as db:
         assert (
-            db.scalar(text("SELECT version_num FROM alembic_version")) == "v10_ai"
+            db.scalar(text("SELECT version_num FROM alembic_version")) == "v11_parsing"
         )

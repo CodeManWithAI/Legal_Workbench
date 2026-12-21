@@ -98,6 +98,17 @@ def material_unit(op, key, u, previous=None):
     from psycopg.types.json import Jsonb
 
     i = op.raw[key]
+    if previous and previous.get("location"):
+        anchor = op.query(
+            "SELECT anchor_id FROM content_unit_version WHERE id=:v", v=previous["id"]
+        ).scalar_one()
+        u.update(location=previous["location"], run_id=previous.get("run_id"))
+        result = op.save("unit", "人工校正", u, [key], prior=previous, anchor_id=anchor)
+        if "".join(previous["quote"].split()) != "".join(u["quote"].split()) or u.get(
+            "quality"
+        ) != previous.get("quality"):
+            impact(op, [previous["id"]], result["id"], "原文已校正")
+        return result
     anchor = op.insert(
         "source_anchor",
         item_id=i.id,
@@ -137,6 +148,7 @@ def annotate(op, key, b):
         ["file_version_id", "page", "box", "quote", "quality"],
         ["source", "context", "order", "overlap", "gap"],
     )
+    check(op.raw[key].detected_type in ("pdf", "png", "jpg", "jpeg"))
     edit_item(op, key, b)
     p = b["page"]
     rect = b["box"]
@@ -192,6 +204,7 @@ def review(op, key, b):
     }
     decision = op.save("review", d, payload, [key], [u["id"]], kind_label="校对")
     if d == "采纳" and field in ("原文", "质量"):
+        check(u.get("source") != "AUTO")
         new = {
             k: u[k]
             for k in (
@@ -213,7 +226,7 @@ def review(op, key, b):
     if d not in ("纳入", "退回", "待补"):
         return decision
     if d == "纳入":
-        check(u["quality"] == "清晰")
+        check(u["quality"] == "清晰" and u.get("source") != "AUTO")
     prior = next(
         (
             r
@@ -376,6 +389,8 @@ def decide(op, key, b):
                             "quality",
                             "source",
                             "file_version_id",
+                            "location",
+                            "run_id",
                         )
                     },
                 )

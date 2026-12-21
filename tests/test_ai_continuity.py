@@ -277,3 +277,100 @@ def test_upgrade_and_compatible_fallback(
         assert info(recovered, case + "/ai-usage")["reserved"] == "0.000000"
         assert recovered.logout().status_code == 200
     assert summary(engine, additional)["invocation_log"][0] == 0
+
+    # 从有真实人工历史和合成费用的 v10 升级，逐表比对旧列。
+    import hashlib
+
+    keep = [
+        "account",
+        "case_member",
+        "case_grant",
+        "file_version",
+        "content_unit_version",
+        "source_anchor",
+        "fact_version",
+        "ai_run",
+        "work_unit",
+        "usage_entry",
+        "budget_hold",
+        "ai_probe",
+    ]
+    with engine.connect() as db:
+        cols = {
+            t: db.scalars(
+                text("""SELECT column_name FROM information_schema.columns
+         WHERE table_schema='public' AND table_name=:t ORDER BY ordinal_position"""),
+                {"t": t},
+            ).all()
+            for t in keep
+        }
+
+    def old_fields():
+        with engine.connect() as db:
+            return {
+                table: hashlib.sha256(
+                    str(
+                        db.execute(
+                            text(f"SELECT {','.join(names)} FROM {table} ORDER BY 1,2")
+                        ).all()
+                    ).encode()
+                ).hexdigest()
+                for table, names in cols.items()
+            }
+
+    def audit_history():
+        # 验证旧事件逐条不变。回查本身会合法追加新的审计事件。
+        with engine.connect() as db:
+            return {
+                sha256(row.encode()).digest()
+                for row in db.scalars(
+                    text("SELECT to_jsonb(e)::text FROM case_audit e")
+                )
+            }
+
+    baseline = old_fields()
+    history = audit_history()
+    assert history
+    migrate(name)
+    migrate(name)
+    assert old_fields() == baseline
+    assert audit_history() == history
+    with engine.connect() as db:
+        assert db.scalar(text("SELECT count(*) FROM parse_input")) == 0
+        assert (
+            db.scalar(
+                text(
+                    "SELECT count(*) FROM ai_run WHERE purpose='SAMPLE' AND sample IS NOT NULL"
+                )
+            )
+            == 1
+        )
+    verify_access_parsing(kit, accounts, confirmed, versions)
+    with monkeypatch.context() as env:
+        env.setenv("CASEAXIS_PARSING", "0")
+        assert not info(lead, case + "/parsing/options")["enabled"]
+        assert info(lead, root + "/facts/" + confirmed)["record"]["premise"]
+    assert history <= audit_history()
+    with_checks = audit_history()
+    downgrade(engine, NEW)
+    assert old_fields() == baseline
+    assert audit_history() == with_checks
+    migrate(name)
+    assert old_fields() == baseline
+    assert audit_history() == with_checks
+
+
+def verify_access_parsing(kit, accounts, confirmed, versions):
+    b, assistant, case, root, _, _ = kit
+    assert info(b, root + "/facts/" + confirmed)["record"]["premise"]
+    assert search(b, root, view="entries")["total"] == 3
+    assert info(b, case + "/parsing/options")["items"]
+    assert assistant.client.get(case + "/parsing/options").status_code == 403
+    assert accounts["ops"].client.get(case + "/parsing/options").status_code == 404
+    for p, (version, expected) in versions.items():
+        assert (
+            sha256(
+                b.client.get(p + "/original?file_version_id=" + version).content
+            ).hexdigest()
+            == expected
+        )

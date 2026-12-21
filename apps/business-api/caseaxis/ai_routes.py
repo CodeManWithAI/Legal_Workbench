@@ -43,7 +43,7 @@ QUERY = """
       FROM ai_run r JOIN case_member m
         ON m.firm_id=r.firm_id AND m.case_id=r.case_id AND m.id=r.member_id
       JOIN case_file c ON c.firm_id=m.firm_id AND c.id=m.case_id
-     WHERE r.firm_id=:firm AND r.case_id=:cid AND r.actor_id=:mid AND r.member_id=:member
+     WHERE r.sample IS NOT NULL AND r.firm_id=:firm AND r.case_id=:cid AND r.actor_id=:mid AND r.member_id=:member
        AND m.active AND m.is_lead AND m.membership_id=:mid AND c.lead_id=:mid
        AND c.status='办理中' AND r.active AND r.expires_at>now()
 """
@@ -130,7 +130,21 @@ def find_run(ctx, params, run_id):
         text(QUERY + " AND r.id=:run"), dict(params, run=as_id(run_id))
     ).one_or_none()
     if not row:
-        raise Problem(404)
+        # 既有订阅入口可回查业务进度，每帧都复核在任主办、收件、来源版本。
+        if not ctx.db.scalar(text("SELECT to_regclass('public.parse_input') IS NOT NULL")):
+            raise Problem(404)
+        r = ctx.db.execute(
+            text("""SELECT r.* FROM ai_run r JOIN parse_input p ON r.id=p.run_id
+           JOIN intake_item i ON i.id=p.item_id AND i.file_version_id=p.file_version_id
+           WHERE r.firm_id=:firm AND r.case_id=:cid AND r.actor_id=:mid AND r.member_id=:member
+           AND r.id=:run AND r.active AND i.blocked_at IS NULL AND i.state='ACCEPTED'
+           AND i.source_check='CHECKED' AND p.source_revision=(SELECT max(item_revision)
+           FROM item_review WHERE item_id=i.id)"""),
+            dict(params, run=as_id(run_id)),
+        ).first()
+        if not r:
+            raise Problem(404)
+        return dict(snapshot(ctx, r), synthetic=False, actions=[], can_view_cost=True)
     return snapshot(ctx, row)
 
 

@@ -370,7 +370,7 @@ USAGE_SQL = text("""
           JOIN firm_member f ON f.id=m.membership_id AND f.firm_id=r.firm_id AND f.id=r.actor_id
           JOIN account actor ON actor.id=f.account_id
           JOIN firm org ON org.id=r.firm_id
-     WHERE r.firm_id=:f AND r.case_id=:c AND r.member_id=:m
+     WHERE r.sample IS NOT NULL AND r.firm_id=:f AND r.case_id=:c AND r.member_id=:m
         AND r.active AND r.expires_at>statement_timestamp() AND m.active AND m.is_lead
         AND f.can_lead AND f.active AND actor.active AND org.active AND c.status='办理中'
      ORDER BY r.created_at,r.id

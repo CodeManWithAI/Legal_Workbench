@@ -11,6 +11,7 @@ from pathlib import Path
 from PIL import Image
 from pypdf import PdfReader
 
+from . import parse_formats
 from .runtime import ROOT
 
 PENDING = ("SECURITY_CHECK", "SCANNER_UNAVAILABLE")
@@ -123,14 +124,14 @@ def structure(body, ext):
         if inspect(pdf.trailer):
             return "ACTIVE_CONTENT"
     else:
-        return "FORMAT_RISK"
+        return parse_formats.check(body, ext)
     return None
 
 
 def scan(body, name):
     ext = Path(name).suffix.lower().lstrip(".")
     magic = {"png": b"\x89PNG", "jpg": b"\xff\xd8", "jpeg": b"\xff\xd8", "pdf": b"%PDF-"}
-    if ext not in magic or not body.startswith(magic[ext]):
+    if ext not in parse_formats.FORMATS or (ext in magic and not body.startswith(magic[ext])):
         return "QUARANTINED", "FORMAT_RISK"
     try:
         with tempfile.TemporaryDirectory(dir=ROOT / ".local") as directory:
@@ -145,6 +146,8 @@ def scan(body, name):
         return PENDING
     try:
         issue = structure(body, ext)
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return PENDING
     except Exception:  # noqa: BLE001 损坏文件仅影响当前条目
         return "FAILED", "DAMAGED"
     return ("QUARANTINED", issue) if issue else ("ACCEPTED", None)

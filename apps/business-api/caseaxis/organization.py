@@ -132,8 +132,8 @@ class Workspace(Intake):
         }
         for kind, table in TABLES.items():
             seen = set()
-            for r in self.query(f"""SELECT v.*,a.display_name FROM {table} v JOIN case_member m ON m.id=v.author_id
-                    JOIN firm_member f ON f.id=m.membership_id JOIN account a ON a.id=f.account_id
+            for r in self.query(f"""SELECT v.*,coalesce(a.display_name,'自动解析') AS display_name FROM {table} v LEFT JOIN case_member m ON m.id=v.author_id
+                    LEFT JOIN firm_member f ON f.id=m.membership_id LEFT JOIN account a ON a.id=f.account_id
                     WHERE v.firm_id=:firm AND v.case_id=:cid ORDER BY v.created_at DESC,v.revision DESC""").mappings():
                 current = r.chain_id not in seen
                 seen.add(r.chain_id)
@@ -170,6 +170,10 @@ class Workspace(Intake):
                     ),
                 )
                 row = self.rows[key]
+                if kind == "unit" and row.get("checks"):
+                    from .parse_quality import restrict_attachments
+
+                    row["checks"] = restrict_attachments(row["checks"], self.docs)
                 if kind == "fact":
                     row["active"] = r.active
                     row["validity"] = (

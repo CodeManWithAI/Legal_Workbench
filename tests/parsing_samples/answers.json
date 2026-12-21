@@ -1,0 +1,164 @@
+{
+  "version": "v0.5-20261221-1",
+  "scope": "仅供工程测试，样本由程序构造，未经双人独立标注",
+  "samples": [
+    {
+      "id": "dev-note",
+      "case": "DEV-01",
+      "family": "dev-note",
+      "split": "development",
+      "format": "txt",
+      "body": "借款人：张某。\n借款金额1000元。",
+      "expected": {
+        "parts": [
+          "probe"
+        ],
+        "critical": [
+          [
+            "line:2",
+            "AMOUNT",
+            "1000元"
+          ]
+        ],
+        "people": [
+          [
+            "line:1",
+            "PERSON",
+            "张某"
+          ]
+        ],
+        "events": [
+          [
+            "line:1",
+            "EVENT",
+            "借款"
+          ],
+          [
+            "line:2",
+            "EVENT",
+            "借款"
+          ]
+        ]
+      },
+      "sha256": "af7b11e5f6b55c4ef21e9a48925117b2912c5c8e6d85292d913f16b76cf9c9fc"
+    },
+    {
+      "id": "test-note",
+      "case": "TEST-01",
+      "family": "test-note",
+      "split": "evaluation",
+      "format": "txt",
+      "body": "付款人：李某。\n转账日期2025年7月2日。\n支付450000元。",
+      "expected": {
+        "parts": [
+          "probe"
+        ],
+        "critical": [
+          [
+            "line:2",
+            "DATE",
+            "2025年7月2日"
+          ],
+          [
+            "line:3",
+            "AMOUNT",
+            "450000元"
+          ]
+        ],
+        "people": [
+          [
+            "line:1",
+            "PERSON",
+            "李某"
+          ]
+        ],
+        "events": [
+          [
+            "line:1",
+            "EVENT",
+            "付款"
+          ],
+          [
+            "line:2",
+            "EVENT",
+            "转账"
+          ],
+          [
+            "line:3",
+            "EVENT",
+            "支付"
+          ]
+        ]
+      },
+      "sha256": "ac9353e1e3ace514672fe01552ef6cdc5f8e78bd5c4d92cb6546ffa9b754d327"
+    },
+    {
+      "id": "test-chat",
+      "case": "TEST-02",
+      "family": "test-chat",
+      "split": "evaluation",
+      "format": "json",
+      "body": {
+        "version": "caseaxis.wechat.v1",
+        "conversation": "合成会话",
+        "messages": [
+          {
+            "id": "m1",
+            "order": 1,
+            "sender": "甲",
+            "direction": "incoming",
+            "time": "2025-03-20 10:05",
+            "type": "text",
+            "text": "我没有收到那笔转账",
+            "attachments": []
+          },
+          {
+            "id": "m2",
+            "order": 2,
+            "sender": "甲",
+            "direction": "incoming",
+            "time": null,
+            "type": "text",
+            "text": "更正为收到2000元",
+            "attachments": []
+          }
+        ]
+      },
+      "expected": {
+        "parts": [
+          "probe"
+        ],
+        "critical": [
+          [
+            "message:m1",
+            "MESSAGE",
+            "我没有收到那笔转账"
+          ],
+          [
+            "message:m2",
+            "MESSAGE",
+            "更正为收到2000元"
+          ],
+          [
+            "message:m2",
+            "AMOUNT",
+            "2000元"
+          ]
+        ],
+        "events": [
+          [
+            "message:m1",
+            "EVENT",
+            "收到"
+          ],
+          [
+            "message:m2",
+            "EVENT",
+            "收到"
+          ]
+        ]
+      },
+      "sha256": "dfa70eb178fe4e45ac75331ba34549f1befed73b40b87f0753ebea2e3ee2727e"
+    }
+  ]
+}

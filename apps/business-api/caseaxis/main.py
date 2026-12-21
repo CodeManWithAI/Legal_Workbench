@@ -171,7 +171,9 @@ def create_app(rt):
     from .intake_routes import register
 
     register(app, execute)
-    from . import ai_routes, organization_routes
+    from . import ai_routes, organization_routes, parse_routes
+
+    parse_routes.register(app, execute)
 
     organization_routes.register(app, execute)
     ai_routes.register(app, execute)

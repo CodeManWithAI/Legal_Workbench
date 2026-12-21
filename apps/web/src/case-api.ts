@@ -6,6 +6,7 @@ export type Options = {
   can_create: boolean
   evidence_intake?: boolean
   evidence_organization?: boolean
+  document_parsing?: boolean
   leads: Person[]
   case_types: string[]
   stages: string[]

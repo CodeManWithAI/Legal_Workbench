@@ -38,6 +38,9 @@ def options(ctx):
         "can_create": can,
         "evidence_intake": True,
         "evidence_organization": True,
+        "document_parsing": bool(
+            ctx.db.scalar(text("SELECT to_regclass(\x27public.parse_input\x27) IS NOT NULL"))
+        ),
         "case_types": TYPES,
         "stages": STAGES,
         "filters": sorted(set(TYPES) | set(current)),

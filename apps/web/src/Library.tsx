@@ -18,8 +18,12 @@ import {
 import { Drafts, Entries } from './Arrangement'
 import { Ledger } from './Ledger'
 import { Preview } from './Preview'
+import { inPage, markLabel, pageArea, sourceName, type Position } from './parsing'
+import { ParsedSource } from './ParsedSource'
+import { Parsing } from './ParsingPane'
 
 const originals = '原始文件',
+  parsing = '解析与复核',
   entries = '证据条目'
 const filters = {
   batch: '批次',
@@ -40,13 +44,15 @@ export function Library({ ctx, item }: IntakeProps) {
   const preference = ['caseaxis-library', ctx.user.membership_id, item.id].join('/')
   const initial = localStorage.getItem(preference)
   const [view, setView] = useState(
-    param('item')
-      ? originals
-      : initial === entries || initial === originals
-        ? initial
-        : item.case_role === 'assistant'
-          ? originals
-          : entries,
+    ctx.options.document_parsing && param('parse')
+      ? parsing
+      : param('item')
+        ? originals
+        : initial === entries || initial === originals
+          ? initial
+          : item.case_role === 'assistant'
+            ? originals
+            : entries,
   )
   const [data, setData] = useState<Data>()
   const [error, setError] = useState('')
@@ -54,6 +60,7 @@ export function Library({ ctx, item }: IntakeProps) {
   const [busy, setBusy] = useState(false)
   const [selected, select] = useState(param('item'))
   const [area, setArea] = useState<Area>(full)
+  const [position, setPosition] = useState<{ location?: Position; quote?: string }>({})
   const [back, setBack] = useState('')
   const [predicate, filter] = useState<Record<string, string>>({})
   const [found, setFound] = useState<string[]>()
@@ -69,6 +76,7 @@ export function Library({ ctx, item }: IntakeProps) {
     setFound(undefined)
     select('')
     setArea(full)
+    setPosition({})
     filter({})
     setBack('')
     setMessage('')
@@ -106,7 +114,7 @@ export function Library({ ctx, item }: IntakeProps) {
     }
   }, [ctx.signal, epoch])
   useEffect(() => {
-    if (!data || busy) return
+    if (!data || busy || view === parsing) return
     let live = true
     const t = setInterval(async () => {
       const s = seq.current
@@ -124,7 +132,7 @@ export function Library({ ctx, item }: IntakeProps) {
       live = false
       clearInterval(t)
     }
-  }, [data, busy])
+  }, [data, busy, view])
   const { query = '', ...criteria } = predicate
   useEffect(() => {
     let live = true
@@ -163,6 +171,18 @@ export function Library({ ctx, item }: IntakeProps) {
     seq.current++
     if (next === originals || next === entries) localStorage.setItem(preference, next)
     setView(next)
+    const url = new URL(location.href)
+    if (next === parsing) url.searchParams.set('parse', 'open')
+    else {
+      url.searchParams.delete('parse')
+      url.searchParams.delete('run')
+      url.searchParams.delete('item')
+    }
+    history.replaceState(null, '', url)
+    if (view === parsing && next !== parsing) {
+      setData(undefined)
+      void reload()
+    }
     select('')
     setBack('')
     filter({})
@@ -198,12 +218,13 @@ export function Library({ ctx, item }: IntakeProps) {
       if (s === seq.current) fail(e)
     }
   }
-  function go(id: string, pos: Area = full) {
+  function go(id: string, pos: Area & { location?: Position; quote?: string } = full) {
     seq.current++
     if (view !== originals) setBack(view)
     setView(originals)
     select(id)
-    setArea({ page: pos.page, box: pos.box })
+    setArea(pos.location ? pageArea(pos.location) : { page: pos.page, box: pos.box })
+    setPosition({ location: pos.location, quote: pos.quote })
     requestAnimationFrame(() =>
       document.getElementById('original')?.scrollIntoView({ block: 'start' }),
     )
@@ -248,6 +269,7 @@ export function Library({ ctx, item }: IntakeProps) {
   const arrange = data.actions.some((x) => ['edit_split', 'confirm_split'].includes(x))
   const tabs = [
     originals,
+    ...(ctx.options.document_parsing ? [parsing] : []),
     entries,
     ...(arrange ? ['拆分与归并'] : []),
     '事实账本',
@@ -282,15 +304,17 @@ export function Library({ ctx, item }: IntakeProps) {
               {k}
             </Button>
           ))}
-          <button
-            className={link + ' ml-auto'}
-            onClick={() => {
-              setMessage('')
-              void reload()
-            }}
-          >
-            刷新
-          </button>
+          {view !== parsing && (
+            <button
+              className={link + ' ml-auto'}
+              onClick={() => {
+                setMessage('')
+                void reload()
+              }}
+            >
+              刷新
+            </button>
+          )}
         </div>
         {[originals, entries].includes(view) && (
           <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -332,7 +356,17 @@ export function Library({ ctx, item }: IntakeProps) {
           <Ledger {...props} section={page} />
         </div>
       )}
-      {arrange && (
+      {view === parsing && (
+        <Parsing
+          ctx={ctx}
+          base={base}
+          docs={data.items}
+          initialItem={param('item')}
+          preview={param('parse') === 'preview'}
+          lost={() => clear('材料或权限已更新，请重新载入。')}
+        />
+      )}
+      {arrange && view !== parsing && (
         <div hidden={view !== '拆分与归并'}>
           <Drafts {...props} />
         </div>
@@ -352,10 +386,7 @@ export function Library({ ctx, item }: IntakeProps) {
       )}
       {view === originals && (
         <>
-          <Section
-            title={'原始文件 · ' + docs.length}
-            sub="尚未运行自动解析。未标注的文件只匹配已登记的信息。"
-          >
+          <Section title={'原始文件 · ' + docs.length} sub="未标注的文件只匹配已登记的信息。">
             <div className="max-h-72 overflow-auto divide-y divide-line">
               {docs.map((i) => (
                 <button
@@ -404,16 +435,27 @@ export function Library({ ctx, item }: IntakeProps) {
                   )
                 }
               >
-                <Preview
-                  key={doc.id}
-                  doc={doc}
-                  base={base}
-                  signal={ctx.signal}
-                  area={area}
-                  change={setArea}
-                  editable={can([doc.id], 'edit_split') && doc.source_check === 'CHECKED'}
-                  lost={() => clear('原件访问已失效。')}
-                />
+                {inPage(doc.original_name) ? (
+                  <Preview
+                    key={doc.id}
+                    doc={doc}
+                    base={base}
+                    signal={ctx.signal}
+                    area={area}
+                    change={setArea}
+                    editable={can([doc.id], 'edit_split') && doc.source_check === 'CHECKED'}
+                    lost={() => clear('原件访问已失效。')}
+                  />
+                ) : (
+                  <ParsedSource
+                    doc={doc}
+                    base={base}
+                    ctx={ctx}
+                    location={position.location}
+                    quote={position.quote}
+                    lost={() => clear('原件访问已失效。')}
+                  />
+                )}
               </Section>
               <Annotations key={doc.id} {...props} doc={doc} area={area} />
             </div>
@@ -460,7 +502,7 @@ function Annotations({
       (r) => r.kind === 'material' && r.current && !r.impact && r.items[0] === doc.id,
     )?.units || []
   useEffect(() => {
-    if (!edit) return
+    if (!edit || !inPage(doc.original_name)) return
     api<{ samples: Mark[] }>(base + '/organization/' + path, { signal: ctx.signal })
       .then((d) => setSamples(d.samples))
       .catch(() => setWarning('样例加载失败，请重新载入。'))
@@ -496,7 +538,8 @@ function Annotations({
       {doc.source_check !== 'CHECKED' ? (
         <Notice>来源尚未核对通过，请主办律师在收件回执逐件核对。</Notice>
       ) : (
-        edit && (
+        edit &&
+        inPage(doc.original_name) && (
           <form
             className="grid gap-3 mb-4"
             onSubmit={async (e) => {
@@ -599,10 +642,10 @@ function Annotations({
                   (!u.current ? '历史版本' : accepted.includes(u.id) ? '已纳入' : '待审核')}
               </Badge>
               <Badge>
-                {u.source === 'FIXTURE' ? '标注样例' : '人工录入'} · {u.quality}
+                {sourceName(u.source)} · {u.quality}
               </Badge>
               <button className={link} onClick={() => go(doc.id, u)}>
-                定位第 {u.page} 页
+                定位{markLabel(u)}
               </button>
             </div>
             <p className="whitespace-pre-wrap font-medium">{u.quote}</p>
@@ -627,51 +670,62 @@ function Annotations({
             {related(u.id).map((r) => (
               <p key={r.id}>关联命题 · {r.question}</p>
             ))}
-            {u.current && !u.impact && doc.source_check === 'CHECKED' && (edit || review) && (
-              <details>
-                <summary className={link}>{review ? '核验与纳入' : '建议更正'}</summary>
-                <form
-                  className="mt-3 grid gap-2"
-                  onSubmit={async (e) => {
-                    e.preventDefault()
-                    const f = e.currentTarget
-                    if (
-                      await send(
-                        path + '/reviews',
-                        { file_version_id, unit_id: u.id, ...Object.fromEntries(new FormData(f)) },
-                        doc.revision,
-                      )
-                    )
-                      f.reset()
-                  }}
-                >
-                  <select className={input} aria-label="核验字段" name="field">
-                    {['原文', '金额', '案由', '身份', '归属', '质量'].map((x) => (
-                      <option key={x}>{x}</option>
-                    ))}
-                  </select>
-                  <input className={input} name="value" placeholder="建议值或修订原文" />
-                  <select className={input} aria-label="处理决定" name="decision">
-                    {[
-                      ...(review ? ['纳入', '暂缓', '待补', '退回', '采纳'] : []),
-                      ...(edit ? ['建议'] : []),
-                    ].map((x) => (
-                      <option key={x}>{x}</option>
-                    ))}
-                  </select>
-                  <input
-                    required
-                    className={input}
-                    name="reason"
-                    aria-label="核验依据"
-                    placeholder="说明归属、关键字段或处理依据"
-                  />
-                  <Button disabled={busy} type="submit">
-                    记录决定
-                  </Button>
-                </form>
-              </details>
+            {u.source === 'AUTO' && u.quality === '待核' && (
+              <p className="text-muted">请先在「解析与复核」中对照原件。</p>
             )}
+            {u.current &&
+              !u.impact &&
+              !(u.source === 'AUTO' && u.quality === '待核') &&
+              doc.source_check === 'CHECKED' &&
+              (edit || review) && (
+                <details>
+                  <summary className={link}>{review ? '核验与纳入' : '建议更正'}</summary>
+                  <form
+                    className="mt-3 grid gap-2"
+                    onSubmit={async (e) => {
+                      e.preventDefault()
+                      const f = e.currentTarget
+                      if (
+                        await send(
+                          path + '/reviews',
+                          {
+                            file_version_id,
+                            unit_id: u.id,
+                            ...Object.fromEntries(new FormData(f)),
+                          },
+                          doc.revision,
+                        )
+                      )
+                        f.reset()
+                    }}
+                  >
+                    <select className={input} aria-label="核验字段" name="field">
+                      {['原文', '金额', '案由', '身份', '归属', '质量'].map((x) => (
+                        <option key={x}>{x}</option>
+                      ))}
+                    </select>
+                    <input className={input} name="value" placeholder="建议值或修订原文" />
+                    <select className={input} aria-label="处理决定" name="decision">
+                      {[
+                        ...(review ? ['纳入', '暂缓', '待补', '退回', '采纳'] : []),
+                        ...(edit ? ['建议'] : []),
+                      ].map((x) => (
+                        <option key={x}>{x}</option>
+                      ))}
+                    </select>
+                    <input
+                      required
+                      className={input}
+                      name="reason"
+                      aria-label="核验依据"
+                      placeholder="说明归属、关键字段或处理依据"
+                    />
+                    <Button disabled={busy} type="submit">
+                      记录决定
+                    </Button>
+                  </form>
+                </details>
+              )}
           </article>
         ))}
       </div>

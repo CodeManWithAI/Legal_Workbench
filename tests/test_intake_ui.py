@@ -128,7 +128,7 @@ def decide(r, decision, reason):
     r.get_by_text("核对来源", exact=True).click()
     r.get_by_label("核对决定").select_option(decision)
     r.get_by_label("核对意见").fill(reason)
-    click(r, "保存核对")
+    click(r, "仅核对" if button(r, "仅核对").count() else "保存核对")
     expect(r.get_by_text(reason, exact=False)).to_be_visible()
 
 
