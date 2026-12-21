@@ -88,8 +88,9 @@ def create_app(rt):
         q: str = Query("", max_length=120),
         cursor: str = Query("", max_length=4096),
         limit: int = Query(20, ge=1, le=100),
+        trash: bool = False,
     ):
-        return execute(request, cases.listing, status, case_type, q.strip(), cursor, limit)
+        return execute(request, cases.listing, status, case_type, q.strip(), cursor, limit, trash)
 
     @app.get(PREFIX + "/cases/{case_id}")
     def detail(request: Request, case_id: str):
@@ -106,6 +107,14 @@ def create_app(rt):
     @app.patch(PREFIX + "/cases/{case_id}")
     def edit(request: Request, case_id: str, body: dict):
         return execute(request, write, "edit", body, records.edit, case_id)
+
+    @app.post(PREFIX + "/cases/{case_id}/trash")
+    def trash_case(request: Request, case_id: str, body: dict):
+        return execute(request, write, "case_trash", body, records.recycle, case_id)
+
+    @app.post(PREFIX + "/cases/{case_id}/restore")
+    def restore_case(request: Request, case_id: str, body: dict):
+        return execute(request, write, "case_restore", body, records.recycle, case_id)
 
     @app.post(PREFIX + "/auth/step-up")
     def step_up(request: Request, body: dict):

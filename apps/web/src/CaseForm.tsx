@@ -13,6 +13,7 @@ type FormProps = {
   prepare: (form: FormData) => Write
   complete: (id: string, form: FormData) => void
   sensitive?: boolean
+  danger?: boolean
 }
 
 export function CaseForm({
@@ -24,6 +25,7 @@ export function CaseForm({
   complete,
   close,
   sensitive,
+  danger,
 }: FormProps) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -100,12 +102,49 @@ export function CaseForm({
           <Button disabled={busy} onClick={cancel}>
             取消
           </Button>
-          <Button tone={sensitive ? 'danger' : 'primary'} type="submit" disabled={busy}>
+          <Button tone={sensitive || danger ? 'danger' : 'primary'} type="submit" disabled={busy}>
             {busy ? '正在提交…' : label}
           </Button>
         </div>
       </form>
     </Modal>
+  )
+}
+
+export function RecycleCase({
+  ctx, item, close, restore = false,
+}: {
+  ctx: Context
+  item: Matter
+  close: () => void
+  restore?: boolean
+}) {
+  const path = '/cases/' + item.id
+  return (
+    <CaseForm
+      ctx={ctx}
+      title={restore ? '恢复案件？' : '将案件移入回收站？'}
+      label={restore ? '确认恢复' : '移入回收站'}
+      danger={!restore}
+      close={close}
+      prepare={() => ({
+        path: path + (restore ? '/restore' : '/trash'),
+        revision: item.revision,
+        payload: { case_no: item.case_no },
+      })}
+      complete={() => ctx.open(restore ? path : '/cases', undefined,
+        restore ? '案件已恢复。' : '案件已移入回收站，可在「我的案件」中恢复。')}
+    >
+      <div className="rounded-lg bg-canvas p-4 break-words">
+        <p className="font-bold">{item.title}</p>
+        <p className="mt-1 text-sm text-muted">{item.case_no}</p>
+      </div>
+      <p className="leading-7">
+        {restore
+          ? '恢复后，团队成员可按当前有效权限重新访问本案。'
+          : '移入后，所有成员将无法打开本案。原件和操作历史会保留，主办律师可在回收站恢复案件。'}
+      </p>
+    </CaseForm>
   )
 }
 

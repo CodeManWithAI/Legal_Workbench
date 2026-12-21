@@ -5,11 +5,11 @@ from uuid import UUID
 from cryptography.fernet import InvalidToken
 from sqlalchemy import text
 
-from .access import actor
+from .access import IN_TRASH, actor
 from .auth import touch
 from .protocol import Problem
 
-SCOPE = """
+MEMBER_SCOPE = """
     FROM case_file c
     JOIN case_member m ON m.case_id=c.id AND m.firm_id=c.firm_id AND m.active
     JOIN firm_member viewer ON viewer.id=m.membership_id AND viewer.firm_id=m.firm_id AND viewer.active
@@ -17,6 +17,9 @@ SCOPE = """
     JOIN account owner ON owner.id=lead.account_id
     WHERE c.firm_id=:firm AND m.membership_id=:mid AND viewer.account_id=:uid
 """
+SCOPE = MEMBER_SCOPE + " AND NOT " + IN_TRASH
+TRASH_SCOPE = MEMBER_SCOPE + """ AND m.is_lead AND viewer.can_lead
+    AND c.lead_id=m.membership_id AND c.status='办理中' AND """ + IN_TRASH
 SELECT = """
     SELECT c.id,c.case_no,c.title,c.case_type,c.stage,c.status,c.lead_id,
            owner.display_name AS lead_name,c.cause,c.represented_party,c.revision,
@@ -63,9 +66,9 @@ def detail(ctx, case_id):
     return result
 
 
-def listing(ctx, status, case_type, q, cursor, limit):
+def listing(ctx, status, case_type, q, cursor, limit, trash=False):
     params = scope(ctx)
-    sql = SCOPE
+    sql = TRASH_SCOPE if trash else SCOPE
     if status:
         sql += " AND c.status=:status"
         params["status"] = status
@@ -75,7 +78,7 @@ def listing(ctx, status, case_type, q, cursor, limit):
     if q:
         sql += " AND (strpos(lower(c.title),lower(:q))>0 OR strpos(lower(c.case_no),lower(:q))>0)"
         params["q"] = q
-    signature = json.dumps(params, default=str, sort_keys=True)
+    signature = json.dumps({**params, "trash": trash}, default=str, sort_keys=True)
     total = ctx.db.scalar(text("SELECT count(*) " + sql), params)
     if cursor:
         try:
@@ -94,8 +97,12 @@ def listing(ctx, status, case_type, q, cursor, limit):
         token = json.dumps([signature, end.created_at.isoformat(), str(end.id)])
         next_cursor = ctx.rt.cipher.encrypt(token.encode()).decode()
     touch(ctx)
+    items = [view(row) for row in rows[:limit]]
+    if trash:
+        for item in items:
+            item.update(actions=["restore"], status="回收站", permission="主办 · 可恢复")
     return {
-        "items": [view(row) for row in rows[:limit]],
+        "items": items,
         "total": total,
         "next_cursor": next_cursor,
     }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Badge, Button, Empty, Heading, Section } from './ui'
 import { Tabs, tabs } from './Controls'
 import { type Context, type Details, type Entry, roleNames, showDate } from './case-api'
-import { CaseEditor } from './CaseForm'
+import { CaseEditor, RecycleCase } from './CaseForm'
 import { Library } from './Library'
 import { Intake } from './Intake'
 import { Team, permissions } from './Team'
@@ -57,6 +57,8 @@ const verbs: Record<string, string> = {
   source_check: '核对来源',
   report_misfile: '报告误传',
   edit: '编辑案件信息',
+  case_trash: '移入回收站',
+  case_restore: '恢复案件',
   grant: '授予上传权',
   revoke: '撤销上传权',
   remove: '移除成员',
@@ -130,6 +132,7 @@ function Event({ event: e }: { event: Entry }) {
 
 export function DetailsView({ ctx, detail }: { ctx: Context; detail: Details }) {
   const [editing, setEditing] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const { item: m, members, tab, history } = detail
   const overview = tab === tabs[0]
   const path = '/cases/' + m.id
@@ -162,8 +165,13 @@ export function DetailsView({ ctx, detail }: { ctx: Context; detail: Details }) 
         title={m.title}
         sub={m.case_no + ' · ' + m.case_type + ' · ' + m.stage}
         action={
-          <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
             <Badge tone="green">{m.status}</Badge>
+              {m.actions.includes('manage') && (
+                <button className="min-h-11 px-2 text-rust hover:underline" onClick={() => setDeleting(true)}>
+                  删除案件
+                </button>
+              )}
             {edit && (
               <Button tone="primary" onClick={() => setEditing(true)}>
                 编辑案件信息
@@ -271,6 +279,7 @@ export function DetailsView({ ctx, detail }: { ctx: Context; detail: Details }) 
         )}
       </div>
       {editing && <CaseEditor ctx={ctx} item={m} close={() => setEditing(false)} />}
+      {deleting && <RecycleCase ctx={ctx} item={m} close={() => setDeleting(false)} />}
     </>
   )
 }

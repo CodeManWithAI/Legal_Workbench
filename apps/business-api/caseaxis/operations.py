@@ -66,7 +66,10 @@ class Operation:
                 raise Problem(403, "DENIED")
             self.path = "cases"
             return
-        self.case = membership(self.ctx, self.scope, case_id, lock=True)
+        self.case = membership(
+            self.ctx, self.scope, case_id, lock=True,
+            allow_trash=self.action in ("case_trash", "case_restore"),
+        )
         self.cid = self.case.id
         manage(self.case)
         self.target = as_id(object_id) if object_id else self.cid

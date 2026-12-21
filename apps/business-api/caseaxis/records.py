@@ -4,7 +4,7 @@ from sqlalchemy import text
 
 from . import cases
 from .access import actor, as_id
-from .operations import fields, invalid, string
+from .operations import conflict, fields, invalid, string
 
 TYPES = ("民间借贷", "合同纠纷", "劳动争议", "侵权纠纷", "婚姻家庭纠纷")
 STAGES = ("诉前咨询", "一审准备", "一审", "二审", "仲裁", "执行")
@@ -106,6 +106,19 @@ def create(op):
     )
     op.meta.update(after=1, lead_id=str(lead))
     return {"id": str(op.cid), "case_no": case_no, "status": "办理中", "revision": 1}
+
+
+def recycle(op):
+    fields(op.body, ("case_no",))
+    number = op.query(
+        "SELECT case_no FROM case_file WHERE id=:cid AND firm_id=:firm"
+    ).scalar_one()
+    if op.body["case_no"] != number:
+        invalid()
+    trash = op.action == "case_trash"
+    if op.case.trashed == trash:
+        conflict()
+    return {"id": str(op.cid), "trashed": trash}
 
 
 def edit(op):

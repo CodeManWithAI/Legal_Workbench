@@ -1,4 +1,14 @@
 {
+  "POST /cases/{case_id}/trash": {
+    "status": 200,
+    "body": { "case_no": "CA-2026-0001" },
+    "description": "在任主办确认移入回收站，要求 If-Match 与 Idempotency-Key。GET /cases?trash=true 仅返回本人主办的回收站案件。"
+  },
+  "POST /cases/{case_id}/restore": {
+    "status": 200,
+    "body": { "case_no": "CA-2026-0001" },
+    "description": "在任主办按当前版本恢复案件，要求 If-Match 与 Idempotency-Key。原件、历史和成员关系保持不变。"
+  },
   "GET /case-options": {
     "status": 200,
     "returns": [

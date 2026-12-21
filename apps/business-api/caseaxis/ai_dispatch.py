@@ -10,6 +10,7 @@ from sqlalchemy import text
 
 from . import ai
 from . import ai_billing as billing
+from .access import IN_TRASH
 from .operations import digest
 
 CAP = dict(zip(ai.POOLS, ("ocr", "asr", "L1", "L2", "rerank")))
@@ -34,12 +35,13 @@ def eligible(db, run):
     elif run.input_version != 1 or run.sample not in ai.SAMPLES:
         return "STALE"
     allowed = db.scalar(
-        text("""SELECT 1 FROM case_member m JOIN case_file c ON c.id=m.case_id
+        text(f"""SELECT 1 FROM case_member m JOIN case_file c ON c.id=m.case_id
         JOIN firm_member f ON f.id=c.lead_id JOIN account a ON a.id=f.account_id
         JOIN firm t ON t.id=c.firm_id
         WHERE m.firm_id=:firm_id AND m.case_id=:case_id AND m.id=:member_id AND m.active
         AND m.is_lead AND m.membership_id=f.id AND f.id=:actor_id AND f.active AND f.can_lead
-        AND c.status='办理中' AND a.active AND t.active AND :expires_at>clock_timestamp()"""),
+        AND c.status='办理中' AND NOT {IN_TRASH}
+        AND a.active AND t.active AND :expires_at>clock_timestamp()"""),
         dict(run._mapping),
     )
     if not run.active or not allowed:

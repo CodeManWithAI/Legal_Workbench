@@ -3,7 +3,7 @@ import { initial, type Filters, type Listing, type Session } from './api'
 
 import { useState } from 'react'
 import { Usage } from './Usage'
-import { CaseEditor } from './CaseForm'
+import { CaseEditor, RecycleCase } from './CaseForm'
 import { DetailsView } from './DetailsView'
 import { type Details, type Options, type Open } from './case-api'
 
@@ -33,10 +33,12 @@ export function Workbench({
   notice,
 }: Props) {
   const [creating, setCreating] = useState(false)
+  const [restoring, setRestoring] = useState<Listing['items'][number]>()
   const ctx = { user, options, signal, open }
   const home = () => open('/cases')
   const usage = new URLSearchParams(location.search).get('view') === 'usage'
-  const listPath = usage ? '/cases?view=usage' : '/cases'
+  const trash = !!list && new URLSearchParams(location.search).get('view') === 'trash'
+  const listPath = usage ? '/cases?view=usage' : trash ? '/cases?view=trash' : '/cases'
   const usagePath = (id?: string) => (id ? '/cases/' + id : '/cases') + '?view=usage'
   const nav = (active: boolean) =>
     'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 font-bold ' +
@@ -120,17 +122,19 @@ export function Workbench({
         {list && (
           <>
             <Heading
-              title={usage ? '成本与用量' : '我的案件'}
-              sub={(usage ? '选择案名查看用量 · 当前可见 ' : '当前可见 ') + list.total + ' 宗案件'}
+              title={usage ? '成本与用量' : trash ? '案件回收站' : '我的案件'}
+              sub={(usage ? '选择案名查看用量 · 当前可见 ' : trash ? '仅显示本人主办的案件 · ' : '当前可见 ') + list.total + ' 宗案件'}
               action={
-                !usage &&
-                options.can_create && (
-                  <Button tone="primary" onClick={() => setCreating(true)}>
-                    新建案件
-                  </Button>
+                trash ? <Button onClick={home}>← 返回我的案件</Button> :
+                !usage && options.can_create && (
+                  <div className="flex gap-3">
+                    <Button onClick={() => open('/cases?view=trash')}>回收站</Button>
+                    <Button tone="primary" onClick={() => setCreating(true)}>新建案件</Button>
+                  </div>
                 )
               }
             />
+            {restoring && <RecycleCase restore ctx={ctx} item={restoring} close={() => setRestoring(undefined)} />}
             {creating && <CaseEditor ctx={ctx} close={() => setCreating(false)} />}
             <section className="overflow-hidden rounded-xl border border-line bg-paper">
               <form
@@ -160,7 +164,7 @@ export function Workbench({
                     <option key={t}>{t}</option>
                   ))}
                 </select>
-                <select
+                {!trash && <select
                   className="field w-auto"
                   name="status"
                   aria-label="案件状态"
@@ -168,7 +172,7 @@ export function Workbench({
                 >
                   <option value="">全部状态</option>
                   <option>办理中</option>
-                </select>
+                </select>}
                 <Button type="submit" tone="primary">
                   查询
                 </Button>
@@ -179,7 +183,7 @@ export function Workbench({
                   <Empty>
                     {filters.q || filters.status || filters.case_type || filters.cursor
                       ? '没有符合条件的案件'
-                      : '暂无可访问案件'}
+                      : trash ? '回收站为空' : '暂无可访问案件'}
                   </Empty>
                 </div>
               ) : (
@@ -187,7 +191,7 @@ export function Workbench({
                   <table className="w-full text-left">
                     <thead className="bg-[#edf3f0] text-muted">
                       <tr>
-                        {['案号 / 案名', '类型', '阶段', '主办', '状态', '当前权限'].map((h) => (
+                        {['案号 / 案名', '类型', '阶段', '主办', '状态', trash ? '操作' : '当前权限'].map((h) => (
                           <th key={h}>{h}</th>
                         ))}
                       </tr>
@@ -196,21 +200,25 @@ export function Workbench({
                       {list.items.map((c) => (
                         <tr className="border-t border-line bg-white hover:bg-[#f8fbfa]" key={c.id}>
                           <td className="min-w-56">
-                            <button
+                            {trash ? <strong>{c.title}</strong> : <button
                               className="text-left font-bold text-teal hover:underline"
                               onClick={() => open(usage ? usagePath(c.id) : '/cases/' + c.id)}
                             >
                               {c.title}
-                            </button>
+                            </button>}
                             <div className="mt-1 text-xs text-muted">{c.case_no}</div>
                           </td>
                           <td data-label="案件类型">{c.case_type}</td>
                           <td data-label="诉讼阶段">{c.stage}</td>
                           <td data-label="主办律师">{c.lead_name}</td>
                           <td data-label="状态">
-                            <Badge tone="green">{c.status}</Badge>
+                            <Badge tone={trash ? 'neutral' : 'green'}>{c.status}</Badge>
                           </td>
-                          <td data-label="当前权限">{c.permission}</td>
+                          <td data-label={trash ? '操作' : '当前权限'}>
+                            {trash && c.actions.includes('restore')
+                              ? <Button onClick={() => setRestoring(c)}>恢复案件</Button>
+                              : c.permission}
+                          </td>
                         </tr>
                       ))}
                     </tbody>

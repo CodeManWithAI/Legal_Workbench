@@ -141,6 +141,7 @@ async function load(
     try {
       if (path === '/cases') {
         const params = new URLSearchParams()
+        if (new URLSearchParams(location.search).get('view') === 'trash') params.set('trash', 'true')
         for (const [key, val] of Object.entries(filters)) if (val) params.set(key, val)
         const list = await api<Listing>('/cases?' + params, { active, signal })
         content = <Workbench {...props} list={list} />

@@ -6,6 +6,7 @@ from psycopg.types.json import Jsonb
 from sqlalchemy import text
 
 from . import ai_billing as billing
+from .access import IN_TRASH
 from .operations import digest
 from .protocol import Problem
 
@@ -38,10 +39,11 @@ def principal(db, scope, cid):
         params,
     )
     member = db.scalar(
-        text("""SELECT m.id FROM case_file c JOIN case_member m
+        text(f"""SELECT m.id FROM case_file c JOIN case_member m
         ON c.id=m.case_id AND m.membership_id=c.lead_id JOIN firm_member f
         ON f.id=m.membership_id JOIN account a ON a.id=f.account_id JOIN firm t ON t.id=c.firm_id
-        WHERE c.id=:c AND c.firm_id=:firm AND c.status='办理中' AND m.active AND m.is_lead
+        WHERE c.id=:c AND c.firm_id=:firm AND c.status='办理中' AND NOT {IN_TRASH}
+          AND m.active AND m.is_lead
           AND f.id=:mid AND f.can_lead AND f.active AND a.id=:uid AND a.active AND t.active"""),
         params,
     )
