@@ -180,13 +180,14 @@ def create_app(rt):
     from .intake_routes import register
 
     register(app, execute)
-    from . import ai_routes, organization_routes, parse_routes, semantic_budget
+    from . import ai_routes, legal, organization_routes, parse_routes, semantic_budget
 
     parse_routes.register(app, execute)
 
     organization_routes.register(app, execute)
     ai_routes.register(app, execute)
     semantic_budget.register(app, execute)
+    legal.register(app, execute)
     return app
 
 

@@ -16,3 +16,4 @@ dist/
 *.log
 playwright-report/
 test-results/
+/北大法宝积分余额截图.png

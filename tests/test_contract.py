@@ -57,7 +57,9 @@ def test_all_routes():
     parsing = json.loads(
         (ROOT / "contracts/api/parsing.json").read_text(encoding="utf8")
     )
-    assert len(legacy) == 22 and routes == legacy | set(additions) | set(
+    legal = json.loads((ROOT / "contracts/api/legal.json").read_text(encoding="utf8"))
+    assert len(legal) == 8 and all(v["status"] == 200 for v in legal.values())
+    assert len(legacy) == 22 and routes == legacy | set(legal) | set(additions) | set(
         organization
     ) | set(tasks) | set(parsing)
     assert len(tasks) == 6 and "POST /cases/{case_id}/ai-runs" not in routes

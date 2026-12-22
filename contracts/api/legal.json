@@ -1,0 +1,26 @@
+{
+  "GET /cases/{case_id}/legal/status": {
+    "status": 200
+  },
+  "POST /cases/{case_id}/legal/preview": {
+    "status": 200
+  },
+  "POST /cases/{case_id}/legal/confirm": {
+    "status": 200
+  },
+  "POST /cases/{case_id}/legal/cancel": {
+    "status": 200
+  },
+  "POST /cases/{case_id}/legal/balance": {
+    "status": 200
+  },
+  "POST /cases/{case_id}/legal/prices": {
+    "status": 200
+  },
+  "GET /cases/{case_id}/legal/receipts/{id}": {
+    "status": 200
+  },
+  "POST /cases/{case_id}/legal/citations": {
+    "status": 200
+  }
+}

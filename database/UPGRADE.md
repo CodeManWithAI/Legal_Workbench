@@ -36,6 +36,22 @@ v8_facts 新增主体、双时间、命题、断言、用途、事实和评估�
 回退优先停止新调度并冻结在途状态，核对已发送调用和待核费用，保留新表与流水，恢复兼容业务版本。不得清空 RabbitMQ 卷重置额度。降级只在一次性隔离库演练，使用 `tests/test_schema.py` 与 `tests/test_org_upgrade.py` 验证回退与再升级。旧数据存在时禁止将生产库回退到 base。
 
 
+## v14_legal
+
+v14 依赖 v13，新增个人检索记录 legal_request、独立赠分事件 legal_point_event 和版本化引用 legal_citation。默认迁移目标仍是 v11。日常库升级需另行安排停写、备份和恢复核验。不要对日常库运行测试库降级命令。
+
+在已启动依赖且装好项目依赖的本机，从项目根目录验证随机隔离库。脚本生成合成原件并升级 v13 至 v14，对比原件版本、内容摘要、案件与人民币账本。浏览器测试不接入真实账户。
+
+```powershell
+$env:PYTHONPATH="$PWD\apps\business-api;$PWD"
+$env:PYTHONUTF8="1"
+& .\apps\business-api\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --live tests/test_legal_upgrade.py tests/test_legal_browser.py
+```
+
+升级日常库前先停写，备份配置、数据库和原件版本。在临时库恢复并演练 v11 至 v14 升级，核对所有原表的数据摘要和新增空表。确认后用 `database.migrate.migrate("caseaxis", "v14_legal")` 指定目标版本，复核历史数据和原件。重复执行默认启动不回退 v14。
+
+日常工作台的 `.local/legal.enabled` 文件会在后端未显式设置环境变量时启用个人绑定。停用时将该文件改名并移除环境变量，或显式设置 `CASEAXIS_LEGAL_MCP=disabled`，重启工作台后仅提供本地预览与公开来源登记。开启方式和个人解除绑定见[操作指南](../apps/web/法律检索操作指南.md)。未发预览须重新检查授权。保留已有记录，待对账请求按[回执流程](../contracts/api/legal.md#回执与对账)处理。关闭工作台开关不撤销法宝控制台的令牌。
+
 ## v13_retrieval
 
 依赖 v12_semantic。先按原流程准备应用、隔离数据库、解析环境和本地 BGE-M3。默认迁移目标保持 v11_parsing。下列命令只在随机测试库演练，不能替换为日常数据库。v13 新增 retrieval_job、retrieval_window、retrieval_pack 及来源、解析、版本和决定触发器，不回扫旧案。

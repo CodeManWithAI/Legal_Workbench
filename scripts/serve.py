@@ -22,9 +22,16 @@ def wait_port(port, process=None):
     raise RuntimeError(f"端口 {port} 未就绪")
 
 
+def api_env(db, api):
+    env = dict(os.environ, CASEAXIS_TEST_PORT=str(api), CASEAXIS_DB=db)
+    if db == "caseaxis" and (ROOT / ".local/legal.enabled").is_file():
+        env.setdefault("CASEAXIS_LEGAL_MCP", "enabled")
+    return env
+
+
 @contextmanager
 def services(db="caseaxis", api=CFG["API_PORT"], web=CFG["WEB_PORT"]):
-    env = dict(os.environ, CASEAXIS_TEST_PORT=str(api), CASEAXIS_DB=db)
+    env = api_env(db, api)
     processes = []
     try:
         processes.append(
@@ -46,6 +53,8 @@ def services(db="caseaxis", api=CFG["API_PORT"], web=CFG["WEB_PORT"]):
             )
         )
         wait_port(api, processes[0])
+        env = env.copy()
+        env.pop("CASEAXIS_LEGAL_MCP", None)
         processes.append(
             subprocess.Popen(
                 ["node", "node_modules/vite/bin/vite.js", "--port", str(web)],
