@@ -26,7 +26,13 @@
 
 操作细节见[连续核验与回执处理](apps/web/材料解析操作指南.md#连续核验)和[时间轴使用说明](case-facts-guide.md#对照两种时间)。本次不运行混合检索、智能体挖掘或案件问答。未开放的分析、日程与文书能力不提供模拟入口。见[桌面工作台验证记录](tests/reports/desktop-workbench.md)。
 
-## V0.6-1 本案检索（隔离验证）
+## V0.6-2 北大法宝法律检索（计分检索受限）
+
+v14 在「法律研究 → 法律检索」提供本地发送预览、公开引用与版本核验。在任主办可分别手动核对个人法宝账户总积分和关键词工具单价。案卷与证据包留在本机。只有总余额和价格快照时，计分工具仍关闭。默认启动不会迁移日常库或调用法宝。
+
+参见[律师操作指南](apps/web/法律检索操作指南.md)、[升级演练](database/UPGRADE.md#v14_legal)、[接口与对账](contracts/api/legal.md)、[平台能力核对](contracts/api/pkulaw-capabilities.md)及[验收记录](tests/reports/legal-research.md)。
+
+## V0.6-1 本案检索
 
 新增「证据管理 → 本案检索」与「解析与复核 → 待核线索」。启用 v13 后，新材料获准解析完成自动入队，历史材料由主办按案补建。默认库不变。见[使用指南](apps/web/本案检索操作指南.md)、[隔离部署](database/UPGRADE.md#v13_retrieval)及[验证记录](tests/reports/hybrid-retrieval.md)。
 

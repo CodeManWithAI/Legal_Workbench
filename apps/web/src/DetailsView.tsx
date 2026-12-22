@@ -9,8 +9,16 @@ import { Intake } from './Intake'
 import { Team, permissions } from './Team'
 import { CaseTasks } from './CaseTasks'
 import { SemanticPolicy } from './SemanticPolicy'
+import { LegalResearch } from './LegalResearch'
 
 const verbs: Record<string, string> = {
+  legal_status: '查看法律检索状态',
+  legal_preview: '预览法律检索条件',
+  legal_confirm: '确认法律检索',
+  legal_cancel: '取消法律检索预览',
+  legal_balance: '核对北大法宝积分',
+  legal_receipt: '查看法律检索回执',
+  legal_citations: '登记或核验公开引用',
   ai_submit: '提交测试任务',
   ai_resume: '继续处理任务',
   ai_cancel: '取消任务',
@@ -204,6 +212,12 @@ export function DetailsView({ ctx, detail }: { ctx: Context; detail: Details }) 
           <Library ctx={ctx} item={m} />
         ) : (
           <Section title="暂无材料库权限">请由主办授权查看原件。</Section>
+        ))}
+      {tab === '法律检索' &&
+        (ctx.options.legal_research && m.actions.includes('manage') ? (
+          <LegalResearch key={ctx.user.membership_id + path} ctx={ctx} path={path} />
+        ) : (
+          <Section title="当前不可用">此功能仅供启用法律检索的在任主办使用。</Section>
         ))}
       <div className="grid min-w-0 gap-4">
         {overview && <CaseOverview key={path} ctx={ctx} detail={detail} />}
