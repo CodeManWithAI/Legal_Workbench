@@ -26,15 +26,21 @@
 
 操作细节见[连续核验与回执处理](apps/web/材料解析操作指南.md#连续核验)和[时间轴使用说明](case-facts-guide.md#对照两种时间)。本次不运行混合检索、智能体挖掘或案件问答。未开放的分析、日程与文书能力不提供模拟入口。见[桌面工作台验证记录](tests/reports/desktop-workbench.md)。
 
+## V0.6-1 本案检索（隔离验证）
+
+新增「证据管理 → 本案检索」与「解析与复核 → 待核线索」。启用 v13 后，新材料获准解析完成自动入队，历史材料由主办按案补建。默认库不变。见[使用指南](apps/web/本案检索操作指南.md)、[隔离部署](database/UPGRADE.md#v13_retrieval)及[验证记录](tests/reports/hybrid-retrieval.md)。
+
 ## 后续 OpenSpec 变更规划
 
 按 PRD V3.11 §20.7，`desktop-workbench` 先交付现有业务的工作台改版。下表是后续建议顺序，具体范围和验收标准以各项提案为准。
 
 | 顺序 | 拟议变更 | 首个可验证的结果 |
 | --- | --- | --- |
-| V0.6 第一步 | `hybrid-retrieval` | 在获准案件里查一笔付款。合并关键词、语义和主体／金额／时间三路结果，按片段和版本去重、融合、重排，从证据包回查正反两面的原文。 |
-| V0.6 第二步 | `agent-orchestration` | 以固定证据包演练并行任务，检查预算、超时恢复、运行状态和审计记录。 |
-| V0.6 第三步 | `evidence-mining` | 完成六路初查，按需追加最多一次专项核查，逐条展示依据、未覆盖范围和待复核发现。 |
+| V0.6 第一步 | [hybrid-retrieval](openspec/changes/hybrid-retrieval/proposal.md) | 新材料完成获准解析后自动建本地索引，历史材料由主办按案补建。在审核区查待核线索，核验纳入后在本案检索中用关键词、语义和结构化条件查款，回查正反依据。 |
+| V0.6 第二步 | [legal-research](openspec/changes/legal-research/proposal.md) | 以北大法宝 MCP 赠送积分查法规和类案，逐次确认外发条件和积分上限，核对适用时点与原文。可并行核实接入条件，本地检索独立验收。 |
+| V0.6 第三步 | `agent-orchestration` | 以固定证据包演练并行任务，检查预算、超时恢复、运行状态和审计记录。 |
+| V0.6 第四步 | `evidence-graph` | 用 Neo4j 追查人物、资金、事件和证据关系，逐条回查原文。推测关系仅供审核，不进入正式依据。 |
+| V0.6 第五步 | `evidence-mining` | 接入多智能体六路初查，按需追加最多一次专项核查，逐条展示依据、未覆盖范围和待复核发现。 |
 | 案件分析 | `case-reasoning`、`litigation-strategy` | 从要件矩阵核对支持依据、反向依据和缺口，形成可复核的策略与报告。 |
 | 问答与交付 | `case-qa`、`supplementary-analysis`、`task-and-cost-management`、`poc-acceptance` | 回查回答引用，补交材料后核对影响范围，核对任务和成本，完成 PoC 验收。 |
 

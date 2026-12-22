@@ -22,6 +22,7 @@ import { Preview } from './Preview'
 import { inPage, markLabel, pageArea, sourceName, type Position } from './parsing'
 import { ParsedSource } from './ParsedSource'
 import { Parsing } from './ParsingPane'
+import { Retrieval } from './Retrieval'
 
 const originals = '原始文件',
   parsing = '解析与复核',
@@ -62,6 +63,7 @@ export function Library({ ctx, item }: IntakeProps) {
             '来源分组',
             '冲突核查',
             ...(ctx.options.document_parsing ? [parsing] : []),
+            ...(ctx.options.retrieval ? ['本案检索'] : []),
           ].includes(direct)
         ? direct
         : param('item')
@@ -467,7 +469,7 @@ export function Library({ ctx, item }: IntakeProps) {
             </Button>
           )}
         </div>
-        {ctx.options.document_parsing && !ledger && view !== parsing && (
+        {ctx.options.document_parsing && !ledger && view !== parsing && view !== '本案检索' && (
           <details className="mt-2">
             <summary className={link}>办理指引与进度</summary>
             <p className="text-sm text-muted my-2">原件只读，人工整理不代表事实成立。</p>
@@ -526,6 +528,33 @@ export function Library({ ctx, item }: IntakeProps) {
           <Notice tone={message.startsWith('已保存') ? 'green' : 'amber'}>{message}</Notice>
         </div>
       )}
+      {ctx.options.retrieval &&
+        (page === '本案检索' ||
+          (page === parsing &&
+            data.items.some((d) =>
+              d.actions.some((a) =>
+                [
+                  'edit_split',
+                  'verify_material',
+                  'verify_fact',
+                  'confirm_split',
+                  'confirm_origin',
+                  'resolve_conflict',
+                ].includes(a),
+              ),
+            ))) && (
+          <div hidden={!!back}>
+            <Retrieval
+              key={page}
+              ctx={ctx}
+              root={root}
+              review={page === parsing}
+              go={go}
+              verify={(id, unit) => navigate(parsing, id, false, unit)}
+              lost={() => clear('材料或权限已更新，请重新载入。')}
+            />
+          </div>
+        )}
       {ledger && (
         <div hidden={!!back}>
           <Ledger {...props} section={page} basis={basis} openFacts={() => switchTo('事实账本')} />

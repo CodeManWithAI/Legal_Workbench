@@ -76,13 +76,15 @@ export async function api<T>(
       signal: AbortSignal.any([
         opts.signal,
         AbortSignal.timeout(
-          path.endsWith('/check-conflicts') ||
-            path.endsWith('/parsing/plan') ||
-            path.endsWith('/facts/generate')
-            ? 240000
-            : opts.part || opts.binary
-              ? 60000
-              : 15000,
+          path.includes('/organization/retrieval/')
+            ? 320000
+            : path.endsWith('/check-conflicts') ||
+                path.endsWith('/parsing/plan') ||
+                path.endsWith('/facts/generate')
+              ? 240000
+              : opts.part || opts.binary
+                ? 60000
+                : 15000,
         ),
       ]),
     })
