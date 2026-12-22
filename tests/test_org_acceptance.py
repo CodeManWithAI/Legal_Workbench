@@ -145,6 +145,7 @@ def test_reopen_and_replay(kit, space, accounts):
         users = {k: x.password for k, x in accounts.items()}
         page = account(stack, browser, url, users, "lead")
         page.goto(url + c.removeprefix("/api/v1") + "?tab=证据材料库")
+        click(page, "展开全部原文")
 
         def open_entry():
             page.get_by_role("button").filter(
@@ -173,7 +174,7 @@ def test_reopen_and_replay(kit, space, accounts):
         check_audits([0, 0])
         click(page, "返回来源分组")
         click(page, "事实账本")
-        click(page, "借条金额是否均已交付")
+        page.get_by_role("button").filter(has_text="借条金额是否均已交付").click()
         expect(page.get_by_text("需复核", exact=True).first).to_be_visible()
         entry = page.get_by_role("article").filter(has_text="回单记载转账金额").first
         entry.get_by_role("button").filter(has_text="450,000").first.click()

@@ -8,6 +8,7 @@ type Props = {
   doc: Doc
   base: string
   signal: AbortSignal
+  locate?: (x: number, y: number) => void
   related?: Area[]
   area: Area
   change: (r: Area) => void
@@ -15,7 +16,17 @@ type Props = {
   lost: () => void
 }
 
-export function Preview({ doc, base, signal, area, related, change, editable, lost }: Props) {
+export function Preview({
+  doc,
+  base,
+  signal,
+  area,
+  related,
+  locate,
+  change,
+  editable,
+  lost,
+}: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [blob, setBlob] = useState<Blob>()
   const [error, setError] = useState('')
@@ -117,6 +128,16 @@ export function Preview({ doc, base, signal, area, related, change, editable, lo
       target.height = 0
     }
   }, [blob, area.page])
+  const region = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!ready || editable || w * h >= 1) return
+    const el = region.current
+    const scroller = el?.parentElement?.parentElement
+    if (el && scroller) {
+      scroller.scrollTop = el.offsetTop - (scroller.clientHeight - el.offsetHeight) / 2
+      scroller.scrollLeft = el.offsetLeft - (scroller.clientWidth - el.offsetWidth) / 2
+    }
+  }, [ready, x, y, w, h, editable, zoom])
   const point = (e: React.PointerEvent) => {
     const r = e.currentTarget.getBoundingClientRect()
     return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height].map((v) =>
@@ -173,7 +194,7 @@ export function Preview({ doc, base, signal, area, related, change, editable, lo
       ) : (
         !ready && <div role="status">正在核对原件…</div>
       )}
-      <div className="max-h-[67vh] overflow-auto rounded-lg border border-line bg-canvas p-3">
+      <div className="review-canvas max-h-[67vh] overflow-auto rounded-lg border border-line bg-canvas p-3">
         <div
           className="relative mx-auto bg-white shadow-sm"
           style={{ width: zoom + '%', visibility: ready ? 'visible' : 'hidden' }}
@@ -183,6 +204,10 @@ export function Preview({ doc, base, signal, area, related, change, editable, lo
             aria-label="原件预览"
             className={'block w-full ' + (editable ? 'cursor-crosshair touch-none' : '')}
             onPointerDown={(e) => {
+              if (locate) {
+                const [x, y] = point(e)
+                locate(x, y)
+              }
               if (editable) {
                 e.currentTarget.setPointerCapture(e.pointerId)
                 start.current = point(e)
@@ -213,6 +238,7 @@ export function Preview({ doc, base, signal, area, related, change, editable, lo
               />
             ))}
           <div
+            ref={region}
             data-testid="region"
             className="pointer-events-none absolute border-2 border-amber-600 bg-amber-300/25"
             style={{

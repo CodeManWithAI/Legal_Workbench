@@ -5,6 +5,7 @@ import { api, Failure, initial, type Filters, type Listing, type Session } from 
 import { Login } from './Login'
 import { loadDetails, type Options } from './case-api'
 import { Workbench } from './Workbench'
+import { forgetList, lastList } from './list-memory'
 import { Button } from './ui'
 import './index.css'
 
@@ -54,6 +55,7 @@ function errorPage(error: Failure) {
 }
 
 async function login(message = '') {
+  forgetList()
   const signal = clear()
   history.replaceState(null, '', '/login')
   try {
@@ -95,6 +97,7 @@ async function login(message = '') {
 }
 
 async function logout(user: Session) {
+  forgetList()
   const signal = clear()
   channel.postMessage('clear')
   try {
@@ -140,6 +143,12 @@ async function load(
     let content: ReactNode
     try {
       if (path === '/cases') {
+        const memory = lastList(user)
+        if (!active && memory?.path === path + location.search) {
+          filters = memory.filters
+          props.filters = filters
+          memory.restore = true
+        }
         const params = new URLSearchParams()
         if (new URLSearchParams(location.search).get('view') === 'trash') params.set('trash', 'true')
         for (const [key, val] of Object.entries(filters)) if (val) params.set(key, val)
@@ -167,6 +176,7 @@ async function load(
 }
 
 channel.onmessage = (e) => {
+  forgetList()
   clear()
   if (e.data !== 'clear') void load()
 }

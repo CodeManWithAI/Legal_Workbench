@@ -42,11 +42,11 @@ def test_login(web):
         assert cookie["httpOnly"] and cookie["secure"] and cookie["sameSite"] == "Lax"
         shot(p, "list")
         p.get_by_role("button", name="青禾", exact=False).click()
-        expect(p.get_by_text("案件概览")).to_be_visible()
+        expect(p.get_by_role("button", name="案件概览", exact=True)).to_be_visible()
         expect(p.get_by_text("待确认")).to_have_count(3)
         link = p.url
         p.reload()
-        expect(p.get_by_text("案件概览")).to_be_visible()
+        expect(p.get_by_role("button", name="案件概览", exact=True)).to_be_visible()
         shot(p, "detail")
         with p.expect_response("**/auth/logout") as response:
             p.get_by_role("button", name="退出登录").click()
@@ -154,7 +154,7 @@ def test_expired_case(web):
         page.goto(url)
         sign_in(page, users)
         page.get_by_role("button", name="青禾", exact=False).click()
-        expect(page.get_by_text("案件概览")).to_be_visible()
+        expect(page.get_by_role("button", name="案件概览", exact=True)).to_be_visible()
         with admin.begin() as db:
             db.execute(
                 text("UPDATE case_member SET active=false WHERE case_id<>:id"), {"id": other}
@@ -163,5 +163,5 @@ def test_expired_case(web):
         expect(page.get_by_text("案件不存在或不可见")).to_be_visible()
         page.get_by_text("← 返回我的案件").click()
         page.get_by_role("button", name="第二宗模拟案件").click()
-        expect(page.get_by_text("案件概览")).to_be_visible()
+        expect(page.get_by_role("button", name="案件概览", exact=True)).to_be_visible()
         assert "青禾" not in page.locator("body").inner_text()

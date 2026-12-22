@@ -190,7 +190,7 @@ function Media({ doc, base, ctx, location: p, passage }: Props) {
         <Button
           onClick={() => {
             if (ref.current) {
-              until.current = undefined
+              until.current = Number.isFinite(end) ? end : undefined
               ref.current.currentTime = start
               void ref.current.play().catch(() => setError(true))
             }

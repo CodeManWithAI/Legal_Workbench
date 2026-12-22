@@ -20,7 +20,7 @@ def test_library(web, runtime):
         new_case(p, "V04 模拟原件整理")
         link = p.url.split("?")[0]
         c = "/api/v1" + link[len(url) :]
-        click(p, "证据材料库")
+        click(p, "证据目录")
         expect(p.get_by_text("正式条目 · 0")).to_be_visible()
         click(p, "返回收件")
         files = [
@@ -66,6 +66,7 @@ def test_library(web, runtime):
         click(p, "原始文件")
         p.reload()
         expect(p.get_by_text("原始文件 · 3")).to_be_visible()
+        p.screenshot(path=str(ROOT / ".local/desk-originals.png"))
         p.get_by_role("button").filter(has_text="聊天上.png").first.click()
         expect(p.locator("canvas")).to_be_visible()
         p.set_viewport_size({"width": 390, "height": 844})
@@ -76,11 +77,12 @@ def test_library(web, runtime):
         grant(b, c, member, "upload")
         a = account(stack, browser, url, users, "assistant")
         a.goto(link)
+        click(a, "证据管理")
         expect(button(a, "证据收件")).to_be_visible()
-        expect(button(a, "证据材料库")).to_have_count(0)
+        expect(button(a, "原始材料")).to_have_count(0)
         g = grant(b, c, member, "read_original")
         a.reload()
-        click(a, "证据材料库")
+        click(a, "原始材料")
         expect(a.get_by_text("原始文件 · 3")).to_be_visible()
         a.get_by_role("button").filter(has_text="合卷.pdf").click()
         expect(a.locator("canvas")).to_be_visible(timeout=30000)
@@ -94,7 +96,7 @@ def test_library(web, runtime):
         )
         a.reload()
         expect(a.locator("canvas")).to_have_count(0)
-        expect(button(a, "证据材料库")).to_have_count(0)
+        expect(button(a, "原始材料")).to_have_count(0)
         p.set_viewport_size({"width": 1400, "height": 910})
         p.goto(link + "?tab=证据材料库")
         click(p, "原始文件")
@@ -110,6 +112,7 @@ def test_library(web, runtime):
             p.get_by_label("核验依据").first.fill("演示材料")
             click(p, "记录决定")
             expect(p.get_by_text("已纳入", exact=True)).to_be_visible()
+            click(p, "关闭详情")
         click(p, "拆分与归并")
         p.get_by_label("证据名称 1").fill("聊天记录")
         p.get_by_placeholder("证据分类").fill("聊天")
@@ -135,6 +138,7 @@ def test_library(web, runtime):
         expect(p.get_by_text("正式条目 · 1", exact=True)).to_be_visible()
         p.reload()
         expect(p.get_by_text("正式条目 · 1")).to_be_visible()
+        click(p, "展开全部原文")
         p.get_by_role("button").filter(has_text="1 · 聊天上.png").click()
         expect(p.locator("canvas")).to_be_visible()
         click(p, "返回证据条目")
@@ -181,6 +185,7 @@ def test_orientation_and_retry(web):
         cv = p.locator("canvas")
         expect(cv).to_be_visible(timeout=30000)
         for name in ["rotate.pdf", "direction.jpg"]:
+            click(p, "关闭详情")
             p.get_by_role("button").filter(has_text=name).click()
             expect(cv).to_be_visible(timeout=15000)
             if name.endswith("jpg"):
@@ -213,6 +218,7 @@ def test_orientation_and_retry(web):
             lambda route: route.fulfill(status=200, body=b"wrong"),
             times=1,
         )
+        click(p, "关闭详情")
         p.get_by_role("button").filter(has_text="plain.png").click()
         expect(p.get_by_text("原件读取或摘要核验失败", exact=False)).to_be_visible()
         expect(cv).not_to_be_visible()
@@ -223,6 +229,7 @@ def test_orientation_and_retry(web):
             ),
             times=1,
         )
+        click(p, "关闭详情")
         click(p, "刷新")
         expect(p.get_by_text("模拟中断", exact=False)).to_be_visible()
         click(p, "重新载入")

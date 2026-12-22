@@ -415,7 +415,9 @@ def test_assistant_draft_lawyer_split_and_withdraw(web, runtime):
         expect(p.get_by_text("已确认", exact=True).first).to_be_visible()
         click(p, "证据条目")
         expect(p.get_by_text("正式条目 · 3")).to_be_visible()
-        revoke = p.get_by_text("撤销逻辑拆分", exact=True).first
+        expect(p.get_by_role("button", name="展开全部原文")).to_be_visible()
+        p.locator("summary").filter(has_text="登记条目").first.click()
+        revoke = p.locator("summary:visible").filter(has_text="撤销逻辑拆分").first
         revoke.click()
         form = revoke.locator("..")
         form.get_by_placeholder("撤销原因").fill("模拟撤销核对")

@@ -161,10 +161,13 @@ def test_grant_cycle(accounts, monkeypatch, runtime):
     assert info(a, c + "/grants")["items"][0]["state"] == "revoked"
     assert info(d, c + "/grants")["items"][0]["state"] == "active"
     assert info(a, c)["case_role"] == "assistant"
-    assert allow(b, c, who)["id"] != grant["id"]
+    renewed = allow(b, c, who)
+    assert renewed["id"] != grant["id"]
     with monkeypatch.context() as patch:
         patch.setattr("caseaxis.team.instant", lambda ctx: datetime.now(UTC) + timedelta(days=32))
-        assert info(a, c + "/grants")["items"][0]["state"] == "expired"
+        # 同秒授予的两条记录按 UUID 排序，首条不一定是重新授予的那一条。
+        states = {row["id"]: row["state"] for row in info(a, c + "/grants")["items"]}
+        assert states == {grant["id"]: "revoked", renewed["id"]: "expired"}
 
 
 def test_removal(accounts):

@@ -97,6 +97,7 @@ def test_generate_review_reject_and_add(kit, accounts, space):
             page.get_by_role("button", name="是否已结清", exact=False)
         ).to_contain_text("已驳回")
         status.select_option(label="律师确认")
+        page.get_by_role("button", name="条目1 · 约定或承诺", exact=False).click()
         expect(page.get_by_text("工作前提", exact=True)).to_be_visible()
         page.get_by_text("事实修订历史", exact=True).click()
         expect(page.get_by_text("保留原话中的相对时间", exact=False)).to_be_visible()

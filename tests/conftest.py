@@ -94,9 +94,14 @@ def accounts(space, runtime):
 
 
 def free_port():
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return sock.getsockname()[1]
+    # 本机动态端口可能落在 Chrome 禁止访问的 IRC 端口段。
+    for _ in range(16):
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+            if port not in range(6665, 6670):
+                return port
+    raise RuntimeError("未能分配浏览器可用的测试端口")
 
 
 @pytest.fixture(scope="module")

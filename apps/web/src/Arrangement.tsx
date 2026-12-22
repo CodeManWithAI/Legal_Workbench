@@ -474,7 +474,8 @@ export function Entries({
   send,
   busy,
   propose,
-}: Props & { list: Row[]; propose: (id: string) => void }) {
+  detailed,
+}: Props & { detailed: boolean; list: Row[]; propose: (id: string) => void }) {
   const old = data.records.filter((r) => r.kind === 'entry' && !r.current)
   function content(e: Row) {
     return (
@@ -547,7 +548,29 @@ export function Entries({
   }
   return (
     <div className="grid gap-4">
-      {list.map(content)}
+      {detailed
+        ? list.map(content)
+        : list.map((e, i) => (
+            <details key={e.id} className="border-b border-line pb-3">
+              <summary className="cursor-pointer text-teal">
+                <span className="inline-grid w-[93%] gap-2 align-middle items-center md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem_5rem]">
+                  <strong className="break-words">
+                    {i + 1}　{e.title}
+                  </strong>
+                  <span className="text-sm text-muted break-words">
+                    {e.purpose || e.category || '暂未填写证明目的'}
+                  </span>
+                  <span className="text-sm text-muted">{e.parts.length} 处原文</span>
+                  <span>
+                    <Badge tone={e.impact ? 'amber' : 'green'}>
+                      {e.impact ? '需复核' : '已确认'}
+                    </Badge>
+                  </span>
+                </span>
+              </summary>
+              <div className="mt-3">{content(e)}</div>
+            </details>
+          ))}
       {!!old.length && (
         <details>
           <summary className={link}>已撤销的历史版本 · {old.length}</summary>

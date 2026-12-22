@@ -189,15 +189,20 @@ export function Intake({ ctx, item }: Props) {
     await refresh('', b.id)
   }
   const upload = opts?.actions.includes('upload')
+  const tasksOnly =
+    !draft && !current && new URLSearchParams(location.search).get('tasks') === 'open'
   return (
     <>
-      <div className="rounded-xl border border-line bg-white p-4 break-words">
-        <strong>
-          {item.case_no} · {item.title}
-        </strong>
-        　代理方 {item.represented_party || '待确认'}　当前身份 {ctx.user.display_name} ·{' '}
-        {ctx.user.role}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-baseline gap-3 min-w-0">
+          <h1 className="font-bold">{tasksOnly ? '补证与核查任务' : '证据收件'}</h1>
+          <span className="text-sm text-muted break-all">
+            代理方 {item.represented_party || '待确认'}
+          </span>
+        </div>
+        {tasksOnly && <Button onClick={() => ctx.open(base + '?tab=证据收件')}>前往收件</Button>}
       </div>
+      {tasksOnly && opts && !opts.manager && !opts.tasks.length && <Notice>暂无可见任务。</Notice>}
       {error && (
         <div role="alert" className="grid gap-2">
           <Notice tone="red">{error}</Notice>
@@ -218,7 +223,7 @@ export function Intake({ ctx, item }: Props) {
       {opts && page && (
         <>
           {!draft && !current && (opts.manager || opts.tasks.length > 0) && (
-            <details className="rounded-xl bg-white border border-line p-4">
+            <details open={tasksOnly} className="rounded-xl bg-white border border-line p-4">
               <summary className="font-bold">补证与核查任务 · {opts.tasks.length}</summary>
               {opts.manager && (
                 <form
@@ -293,7 +298,7 @@ export function Intake({ ctx, item }: Props) {
               }
             />
           )}
-          {!draft && !current && opts.grants.upload?.kind === 'item' && (
+          {!tasksOnly && !draft && !current && opts.grants.upload?.kind === 'item' && (
             <Section title="指定条目补正">
               {opts.grants.upload.ids.map((id) => (
                 <div className="flex flex-wrap gap-2 items-center break-all mb-2" key={id}>
@@ -310,7 +315,7 @@ export function Intake({ ctx, item }: Props) {
               ))}
             </Section>
           )}
-          {!draft && !current && (
+          {!tasksOnly && !draft && !current && (
             <Section
               title={opts.manager ? '本案收件' : '可见收件'}
               action={

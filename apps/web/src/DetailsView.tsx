@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Badge, Button, Empty, Heading, Section } from './ui'
-import { Tabs, tabs } from './Controls'
+import { Badge, Button, Empty, Section } from './ui'
+import { tabs } from './Controls'
+import { CaseOverview } from './CaseOverview'
 import { type Context, type Details, type Entry, roleNames, showDate } from './case-api'
 import { CaseEditor, RecycleCase } from './CaseForm'
 import { Library } from './Library'
@@ -101,7 +102,9 @@ function Event({ event: e }: { event: Entry }) {
     <li className="flex flex-wrap items-start justify-between gap-2 py-3.5">
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-2">
-          <strong>{e.actor_role === 'system' ? (task ? '系统' : '本机检查服务') : e.actor_name}</strong>
+          <strong>
+            {e.actor_role === 'system' ? (task ? '系统' : '本机检查服务') : e.actor_name}
+          </strong>
           {e.action.startsWith('review-')
             ? '密码复核'
             : info.permission &&
@@ -117,7 +120,8 @@ function Event({ event: e }: { event: Entry }) {
         <details className="mt-1 text-xs text-muted">
           <summary>查看明细</summary>
           <p className="mt-2 break-all">
-            操作身份 {e.actor_role === 'system' ? '系统' : (roleNames[e.actor_role] ?? e.actor_role)} ·{' '}
+            操作身份{' '}
+            {e.actor_role === 'system' ? '系统' : (roleNames[e.actor_role] ?? e.actor_role)} ·{' '}
             {e.outcome === 'ok' ? '成功' : task ? '未通过' : '未通过 ' + e.reason_code}
             {info.before ? ' · 版本 ' + info.before + ' → ' + info.after : ''}
           </p>
@@ -161,30 +165,40 @@ export function DetailsView({ ctx, detail }: { ctx: Context; detail: Details }) 
   ]
   return (
     <>
-      <Heading
-        title={m.title}
-        sub={m.case_no + ' · ' + m.case_type + ' · ' + m.stage}
-        action={
-            <div className="flex flex-wrap items-center gap-3">
+      {overview || tab === tabs[1] ? (
+        <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="min-w-0 font-editorial text-2xl font-extrabold break-words">
+              {m.title}
+            </h1>
             <Badge tone="green">{m.status}</Badge>
-              {m.actions.includes('manage') && (
-                <button className="min-h-11 px-2 text-rust hover:underline" onClick={() => setDeleting(true)}>
+            <span className="text-muted">
+              {m.case_type} · {m.stage} · 主办 {m.lead_name}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            {overview && (
+              <button className="text-teal" onClick={() => go(tabs[1])}>
+                查看案件资料 ›
+              </button>
+            )}
+            {m.actions.includes('manage') && (
+              <details className="relative">
+                <summary className="text-muted cursor-pointer p-2">更多</summary>
+                <button
+                  className="absolute right-0 z-10 w-32 rounded-lg bg-white border border-line shadow-sm min-h-11 text-rust hover:underline"
+                  onClick={() => setDeleting(true)}
+                >
                   删除案件
                 </button>
-              )}
-            {edit && (
-              <Button tone="primary" onClick={() => setEditing(true)}>
-                编辑案件信息
-              </Button>
+              </details>
             )}
+            {edit && <Button onClick={() => setEditing(true)}>编辑案件信息</Button>}
           </div>
-        }
-      />
-      <Tabs
-        tab={tab}
-        change={go}
-        library={ctx.options.evidence_intake && ctx.options.evidence_organization && detail.library}
-      />
+        </header>
+      ) : (
+        <h1 className="sr-only">{m.title}</h1>
+      )}
       {tab === tabs[5] &&
         (ctx.options.evidence_intake && ctx.options.evidence_organization && detail.library ? (
           <Library ctx={ctx} item={m} />
@@ -192,42 +206,53 @@ export function DetailsView({ ctx, detail }: { ctx: Context; detail: Details }) 
           <Section title="暂无材料库权限">请由主办授权查看原件。</Section>
         ))}
       <div className="grid min-w-0 gap-4">
+        {overview && <CaseOverview key={path} ctx={ctx} detail={detail} />}
         {(overview || tab === tabs[1]) && (
-          <div className={'grid min-w-0 gap-4 ' + (overview ? 'xl:grid-cols-[2fr_1fr]' : '')}>
-            <Section title="案件基本信息" action={<Badge>{m.permission}</Badge>}>
-              <dl className="grid gap-6 border-t border-line pt-5 sm:grid-cols-2 lg:grid-cols-3">
-                {info.map(([key, value]) => (
-                  <div key={key} className={key === '客户目标' ? 'col-span-full' : ''}>
-                    <dt className="mb-2 text-xs text-muted">{key}</dt>
-                    <dd className="font-medium whitespace-pre-wrap break-words">
-                      {value || <Badge tone="amber">待确认</Badge>}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </Section>
-            {overview && (
-              <Section
-                title="办案团队"
-                action={
-                  <button className="text-teal" onClick={() => go(tabs[2])}>
-                    {members.length} 人 ›
-                  </button>
-                }
-              >
-                <ul className="grid gap-3 border-t border-line pt-4">
-                  {members.map((p) => (
-                    <li key={p.id} className="flex items-center justify-between gap-2">
-                      <span>{p.display_name}</span>
-                      <Badge tone={p.role === 'lead' ? 'green' : 'neutral'}>
-                        {roleNames[p.role]}
-                      </Badge>
-                    </li>
+          <CaseData overview={overview} count={members.length}>
+            <div className={'grid min-w-0 gap-4 ' + (overview ? 'xl:grid-cols-[2fr_1fr]' : '')}>
+              <Section title="案件基本信息" action={<Badge>{m.permission}</Badge>}>
+                <dl className="grid min-w-0 gap-4 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {info.map(([key, value]) => (
+                    <div key={key} className={key === '客户目标' ? 'col-span-full' : ''}>
+                      <dt className="mb-2 text-xs text-muted">{key}</dt>
+                      <dd className="font-medium whitespace-pre-wrap break-words">
+                        {value || <Badge tone="amber">待确认</Badge>}
+                      </dd>
+                    </div>
                   ))}
-                </ul>
+                </dl>
               </Section>
-            )}
-          </div>
+              {overview && (
+                <Section
+                  title="办案团队"
+                  action={
+                    <button className="text-teal" onClick={() => go(tabs[2])}>
+                      {members.length} 人 ›
+                    </button>
+                  }
+                >
+                  <ul className="grid gap-3 border-t border-line pt-4">
+                    {members.map((p) => (
+                      <li key={p.id} className="flex items-center justify-between gap-2">
+                        <span className="flex min-w-0 items-center gap-3 break-words">
+                          <span
+                            aria-hidden="true"
+                            className="grid size-8 shrink-0 place-items-center rounded-full bg-[#e3efea] font-semibold text-teal"
+                          >
+                            {Array.from(p.display_name)[0]}
+                          </span>
+                          <span className="min-w-0">{p.display_name}</span>
+                        </span>
+                        <Badge tone={p.role === 'lead' ? 'green' : 'neutral'}>
+                          {roleNames[p.role]}
+                        </Badge>
+                      </li>
+                    ))}
+                  </ul>
+                </Section>
+              )}
+            </div>
+          </CaseData>
         )}
         {overview && m.actions.includes('manage') && <CaseTasks ctx={ctx} path={path} />}
         {tab === tabs[1] && m.actions.includes('manage') && (
@@ -260,7 +285,7 @@ export function DetailsView({ ctx, detail }: { ctx: Context; detail: Details }) 
           >
             {history.items.length ? (
               <ol className="divide-y divide-line border-t border-line">
-                {history.items.map((event) => (
+                {history.items.slice(0, overview ? 2 : undefined).map((event) => (
                   <Event key={event.id} event={event} />
                 ))}
               </ol>
@@ -281,5 +306,24 @@ export function DetailsView({ ctx, detail }: { ctx: Context; detail: Details }) 
       {editing && <CaseEditor ctx={ctx} item={m} close={() => setEditing(false)} />}
       {deleting && <RecycleCase ctx={ctx} item={m} close={() => setDeleting(false)} />}
     </>
+  )
+}
+
+function CaseData({
+  overview,
+  count,
+  children,
+}: {
+  overview: boolean
+  count: number
+  children: React.ReactNode
+}) {
+  return overview ? (
+    <details>
+      <summary className="text-teal py-2 cursor-pointer">案件基本信息与团队 · {count} 人</summary>
+      {children}
+    </details>
+  ) : (
+    <>{children}</>
   )
 }

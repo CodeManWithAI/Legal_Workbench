@@ -55,14 +55,17 @@ def test_lost_response_and_switch(kit, accounts, space):
         expect(p.get_by_text("原始文件 · 1", exact=True)).to_be_visible()
         p.get_by_role("button").filter(has_text="聊天上.png").click()
         expect(p.get_by_text(quote, exact=True)).to_be_visible()
+        expect(p.get_by_role("region", name="原件详情")).to_be_visible()
         with admin.connect() as conn:
             assert conn.scalar(text("SELECT count(*) FROM content_unit_version")) == 1
         second = p.context.new_page()
         second.goto(url + "/cases")
         expect(second.get_by_role("heading", name="我的案件")).to_be_visible()
         p.evaluate("window.delaySearch=true")
-        click(p, "刷新")
+        # 保持详情打开，使用键盘触发列表刷新，验证切换身份会清除旧预览。
+        p.get_by_role("button", name="刷新", exact=True).press("Enter")
         p.wait_for_function("typeof window.resumeSearch==='function'")
+        expect(p.locator("canvas")).to_be_visible()
         click(second, "退出登录")
         expect(p.get_by_role("heading", name="登录案轴")).to_be_visible()
         sign_in(second, users, "observer")

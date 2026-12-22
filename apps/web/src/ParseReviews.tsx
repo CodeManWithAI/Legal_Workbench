@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { createPortal } from 'react-dom'
+import type { ReviewControls } from './ReviewDesk'
+import { useState, useEffect } from 'react'
 import { showDate, type Context } from './case-api'
 import { type Doc, link } from './organize'
 import {
@@ -19,6 +21,7 @@ import { Preview } from './Preview'
 import { Reading, type Organize, readingGroups, needsReview, openIssue } from './Workflow'
 
 type Props = {
+  controls: ReviewControls
   arrange: Organize
   enabled: boolean
   ctx: Context
@@ -104,6 +107,7 @@ function samePosition(a: Position, b: Position) {
 }
 
 export function ParseReviews({
+  controls,
   arrange,
   enabled,
   ctx,
@@ -118,6 +122,9 @@ export function ParseReviews({
   target,
 }: Props) {
   const [selected, select] = useState(target)
+  useEffect(() => {
+    select(target)
+  }, [target])
   const [filter, setFilter] = useState('')
   const [onlyIssues, setOnlyIssues] = useState(false)
   const [limit, setLimit] = useState(100)
@@ -165,6 +172,14 @@ export function ParseReviews({
   const quote = current?.text
   const r = current?.review
   const historical = file.runs[0]?.id !== run.id
+  useEffect(() => {
+    if (!current || ctx.signal.aborted) return
+    const url = new URL(location.href)
+    if (url.searchParams.get('item') !== run.item_id) return
+    url.searchParams.set('unit', current.id)
+    url.searchParams.set('run', run.id)
+    history.replaceState(null, '', url)
+  }, [current?.id, run.id, ctx.signal])
   const gotoUnit = (u: Segment) => {
     if (!rows.includes(u)) {
       setOnlyIssues(false)
@@ -179,6 +194,7 @@ export function ParseReviews({
       {!historical && (
         <Reading
           key={[run.id, run.item_revision, filter, onlyIssues].join(':')}
+          controls={controls}
           changes={changes}
           adjust={adjust}
           groups={groups}
@@ -235,7 +251,7 @@ export function ParseReviews({
               'flex w-full gap-2 flex-wrap items-center text-left px-3 py-2 ' +
               (s.id === current?.id ? 'bg-canvas' : 'hover:bg-paper')
             }
-            onClick={() => select(s.id)}
+            onClick={() => gotoUnit(s)}
           >
             <Badge tone={s.severity ? 'amber' : 'neutral'}>{issue(s)}</Badge>
             <span className="text-teal break-all">{positionLabel(s.location)}</span>
@@ -247,33 +263,78 @@ export function ParseReviews({
         {rows.length > limit && <Button onClick={() => setLimit(limit + 100)}>查看更多片段</Button>}
       </div>
       {current && (
-        <div className="grid min-w-0 gap-4 items-start lg:grid-cols-[1.1fr_1fr]">
-          <div className="min-w-0">
-            {inPage(doc.original_name) ? (
-              <PageSource
-                key={current.id}
-                doc={doc}
-                base={base}
-                ctx={ctx}
-                current={current}
-                related={groupSegments
-                  .filter((u) => u.id !== current.id)
-                  .map((u) => pageArea(u.location))}
-                lost={lost}
-              />
-            ) : (
-              <ParsedSource
-                doc={doc}
-                base={base}
-                ctx={ctx}
-                location={current.location}
-                passage={groupSegments.map((u) => u.location)}
-                quote={quote}
-                lost={lost}
-              />
+        <div className="grid min-w-0 gap-4 items-start">
+          {controls.source &&
+            createPortal(
+              <div className="min-w-0">
+                <div className="flex flex-wrap gap-2 mb-2 text-xs items-center">
+                  <Badge tone="amber">{positionLabel(current.location)}</Badge>
+                  {inPage(doc.original_name) && (!current.location?.w || !current.location.h) && (
+                    <span>仅定位到整页，请人工核对</span>
+                  )}
+                  {groupSegments.length > 1 &&
+                    groupSegments.map((u, n) => (
+                      <button key={u.id} className={link} onClick={() => gotoUnit(u)}>
+                        引文 {n + 1} · {positionLabel(u.location)}
+                      </button>
+                    ))}
+                </div>
+                {inPage(doc.original_name) ? (
+                  <PageSource
+                    key={current.id}
+                    doc={doc}
+                    base={base}
+                    ctx={ctx}
+                    current={current}
+                    units={run.units}
+                    go={gotoUnit}
+                    related={groupSegments
+                      .filter((u) => u.id !== current.id)
+                      .map((u) => pageArea(u.location))}
+                    lost={lost}
+                  />
+                ) : (
+                  <ParsedSource
+                    doc={doc}
+                    base={base}
+                    ctx={ctx}
+                    location={current.location}
+                    passage={groupSegments.map((u) => u.location)}
+                    quote={quote}
+                    lost={lost}
+                  />
+                )}
+                <div className="mt-4 border-t border-line pt-3">
+                  <p className="text-xs text-muted mb-2">选择原文，查看对应候选与核验记录</p>
+                  <div className="grid gap-2 max-h-52 overflow-auto">
+                    {rows.slice(0, limit).map((u) => (
+                      <button
+                        key={u.id}
+                        className={
+                          'text-left rounded-lg p-2 ' +
+                          (current.id === u.id ? 'bg-teal/10 text-teal' : 'hover:bg-paper')
+                        }
+                        onClick={() => {
+                          gotoUnit(u)
+                          requestAnimationFrame(() =>
+                            document
+                              .getElementById('review-detail')
+                              ?.focus({ preventScroll: false }),
+                          )
+                        }}
+                      >
+                        <span className="block text-xs text-muted">
+                          {positionLabel(u.location)}
+                        </span>
+                        {words(u)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>,
+              controls.source,
             )}
-          </div>
-          <div className="grid gap-3 min-w-0 break-words">
+          <div id="review-detail" tabIndex={-1} className="grid gap-3 min-w-0 break-words">
             <div className="flex gap-2 items-center flex-wrap">
               <strong>
                 {issue(current)} · {positionLabel(current.location)}
@@ -417,6 +478,8 @@ export function ParseReviews({
   )
 }
 function PageSource({
+  units,
+  go,
   related,
   doc,
   current,
@@ -424,6 +487,8 @@ function PageSource({
   ctx,
   lost,
 }: Pick<Props, 'doc' | 'base' | 'ctx' | 'lost'> & {
+  units: Segment[]
+  go: (u: Segment) => void
   current: Segment
   related?: import('./organize').Area[]
 }) {
@@ -435,6 +500,14 @@ function PageSource({
     <Preview
       doc={doc}
       area={area}
+      locate={(x, y) => {
+        const hit = units.find((u) => {
+          const a = pageArea(u.location)
+          const [l, t, w, h] = a.box
+          return a.page === area.page && w * h < 1 && x >= l && x <= l + w && y >= t && y <= t + h
+        })
+        if (hit) go(hit)
+      }}
       related={related}
       change={change}
       base={base}

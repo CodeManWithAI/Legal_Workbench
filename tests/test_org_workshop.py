@@ -48,8 +48,9 @@ def seed_workshop(kit):
 
 def lawyer(p):
     click(p, "事实账本")
+    p.get_by_role("button").filter(has_text="甲是否曾作出还款陈述").click()
     expand(p, "录入事实候选")
-    p.get_by_placeholder("事实表述").fill("甲说已经还款")
+    p.get_by_placeholder("事实表述", exact=True).fill("甲说已经还款")
     click(p, "保存候选")
     for i in range(2):
         expand(p, "律师核验与修订")
@@ -171,6 +172,7 @@ def test_workshop(kit, accounts, space, runtime):
                     click(p, "来源分组")
                     expect(p.get_by_text("信息来源 · 1", exact=True)).to_be_visible()
                     click(p, "事实账本")
+                    p.get_by_role("button").filter(has_text="甲是否曾作出还款陈述").click()
                     expect(p.get_by_text("工作前提", exact=True)).to_be_visible()
                     assert before == snapshot()
                     assert info(b, root + "/refs/" + refs[0])["part"]["page"] == 3

@@ -82,6 +82,7 @@ def test_bundle_keeps_manual_draft(web):
 
         check_draft()
         page.reload()
+        page.get_by_text("办理指引与进度").click()
         click(page, "继续在办草稿")
         check_draft()
 
@@ -130,6 +131,7 @@ def test_guide_handles_late_partial_and_denied_reads(web):
         detail = "**/parsing/runs/*"
         with page.expect_response(detail) as observed:
             click(page, "证据条目")
+        page.get_by_text("办理指引与进度").click()
         status = page.get_by_test_id("workflow-progress")
         select = page.get_by_label("办理材料")
         expect(status).to_contain_text("解析完成", timeout=20000)

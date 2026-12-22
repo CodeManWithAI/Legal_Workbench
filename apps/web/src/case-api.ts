@@ -166,3 +166,29 @@ export const showDate = (s: string) => new Date(s).toLocaleString('zh-CN', { hou
 export function localDate(time: number) {
   return new Date(time - new Date(time).getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 }
+
+// 非主办的授权清单由服务端按本人裁剪，避免后台轮询产生额外的拒绝记录。
+export async function hasIntakeGrant(
+  base: string,
+  signal: AbortSignal,
+  action?: string | string[],
+) {
+  let cursor = ''
+  do {
+    const page: { items: Grant[]; next_cursor: string | null } = await api(
+      base + '/grants?limit=100&cursor=' + encodeURIComponent(cursor),
+      { signal },
+    )
+    if (
+      page.items.some(
+        (g) =>
+          g.state === 'active' &&
+          (!action || (Array.isArray(action) ? action.includes(g.action) : g.action === action)),
+      )
+    )
+      return true
+    if (!page.next_cursor) return false
+    cursor = page.next_cursor
+  } while (cursor)
+  return false
+}

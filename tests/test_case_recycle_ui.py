@@ -14,6 +14,7 @@ def test_recycle_ui(web):
         title = "回收站合成合同纠纷"
         new_case(page, title)
         link = page.url
+        page.get_by_text("更多", exact=True).click()
         click(page, "删除案件")
         expect(dialog(page)).to_contain_text(title)
         expect(dialog(page)).to_contain_text("CA-")

@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom'
+import type { ReviewControls } from './ReviewDesk'
 import { useEffect, useRef, useState } from 'react'
 import { type Data, type Doc, type Group, link } from './organize'
 import { type Result, type Segment, positionLabel } from './parsing'
@@ -10,14 +12,6 @@ import { Button, Notice } from './ui'
 
 export type ArrangementSeed = { item: string; groups: Group[]; draft?: string }
 export type Organize = (seed: ArrangementSeed) => void
-const steps = [
-  ['原始文件', '原件'],
-  ['解析与复核', '解析与核验'],
-  ['拆分与归并', '整理草稿'],
-  ['证据条目', '正式条目'],
-  ['事实账本', '事实与核查'],
-]
-
 type GuideProps = {
   ctx: Context
   base: string
@@ -84,9 +78,6 @@ export function Guide({
     ].includes(a),
   )
   const inReview = view === '解析与复核'
-  const index = ['来源分组', '冲突核查'].includes(view)
-    ? 4
-    : steps.findIndex(([page]) => view === page)
   const records = data.records.filter((x) => x.items.includes(target) && x.current && !x.impact)
   const draft = records.find((x) => x.topic === '拆分' && x.state !== '已确认')
   const approved = records.find((x) => x.kind === 'material')?.units || []
@@ -216,35 +207,8 @@ export function Guide({
       now?.firstAccepted,
     )
   }
-  const available = steps.filter(
-    ([name]) =>
-      name !== '拆分与归并' ||
-      data.actions.some((a) => ['edit_split', 'confirm_split'].includes(a)),
-  )
   return (
     <div className="mb-4 rounded-lg border border-line bg-paper px-4 py-3">
-      <nav aria-label="证据办理流程" className="flex gap-2 items-center flex-wrap text-sm">
-        {available.map(([page, label], i) => (
-          <div key={page} className="flex items-center gap-2">
-            {i > 0 && (
-              <span className="text-muted" aria-hidden>
-                →
-              </span>
-            )}
-            <button
-              aria-current={steps[index]?.[0] === page ? 'step' : undefined}
-              onClick={() => (page === '拆分与归并' && canDraft ? start() : open(page, target))}
-              className={
-                'rounded-md py-1 px-2 font-semibold ' +
-                (steps[index]?.[0] === page ? 'bg-teal text-white' : 'text-teal hover:underline')
-              }
-            >
-              {i + 1}　{label}
-            </button>
-          </div>
-        ))}
-        <small className="text-muted">事实、来源和冲突按需核查</small>
-      </nav>
       {!inReview && (
         <div className="flex items-center gap-3 flex-wrap mt-3">
           {doc && (
@@ -300,6 +264,7 @@ export type Passage = {
   boundary: 'hard' | 'soft' | 'join'
 }
 type ReadProps = {
+  controls: ReviewControls
   groups: Passage[]
   changes: Boundaries
   adjust: (changes: Boundaries) => void
@@ -397,6 +362,7 @@ export function readingGroups(run: Result, changes: Boundaries) {
 }
 
 export function Reading({
+  controls,
   ctx,
   base,
   doc,
@@ -417,6 +383,9 @@ export function Reading({
   const [reason, why] = useState('')
   const [busy, wait] = useState(false)
   const [msg, tell] = useState('')
+  const modal = useRef<HTMLDialogElement>(null)
+  const [unknown, setUnknown] = useState(false)
+  const writing = useRef(false)
   const intent = useRef({ signature: '', key: '' })
   const live = useRef(true)
   useEffect(() => {
@@ -445,8 +414,17 @@ export function Reading({
         : [...new Set([...chosen, ...ids])],
     )
   }
-  async function include() {
-    if (busy || !reason.trim() || !chosen.length) return
+  function close() {
+    if (writing.current) return
+    controls.freeze(false)
+    modal.current?.close()
+    setUnknown(false)
+    tell('')
+  }
+  async function include(advance = false) {
+    if (writing.current || !reason.trim() || !chosen.length) return
+    writing.current = true
+    controls.freeze(true)
     const body = {
       file_version_id: run.file_version_id,
       run_id: run.id,
@@ -460,7 +438,22 @@ export function Reading({
     wait(true)
     tell('')
     try {
-      const res = await write<{ versions: Record<string, string> }>(
+      if (unknown) {
+        // 先检查当前版本，已生效时用原幂等键取回同一次决定的完整回执。
+        const latest = await api<Result>(base + '/parsing/runs/' + run.id, { signal: ctx.signal })
+        if (ctx.signal.aborted || !live.current) return
+        if (latest.file_version_id !== run.file_version_id || latest.item_id !== doc.id)
+          return lost()
+        const included = new Set(
+          latest.passages.flatMap((g) => g.parts.filter((p) => p.included).map((p) => p.id)),
+        )
+        if (!chosen.every((id) => included.has(id))) {
+          setUnknown(false)
+          tell('尚未查到全部所选内容的纳入记录。可沿用本次请求重试，或取消后刷新状态。')
+          return
+        }
+      }
+      const res = await write<{ id: string; versions: Record<string, string> }>(
         ctx,
         base + '/organization/items/' + doc.id + '/batch-reviews',
         body,
@@ -468,13 +461,31 @@ export function Reading({
         intent.current.key,
       )
       if (ctx.signal.aborted || !live.current) return
-      arrange({ item: doc.id, groups: seeds(doc, run.units, res.versions) })
+      if (!res.id || !chosen.every((id) => res.versions?.[id]))
+        throw new Failure(503, '回执不完整。')
+      setUnknown(false)
+      if (advance) {
+        modal.current?.close()
+        select([])
+        why('')
+        controls.after(
+          res.id,
+          !!(count || issues.length || missing(run) || available.length > chosen.length),
+        )
+      } else arrange({ item: doc.id, groups: seeds(doc, run.units, res.versions) })
     } catch (e) {
       if (ctx.signal.aborted || !live.current) return
-      if (e instanceof Failure && [403, 404, 412].includes(e.status)) lost()
-      else tell(e instanceof Error ? e.message : '请先刷新确认处理结果。')
+      if (e instanceof Failure && [401, 403, 404, 412].includes(e.status)) lost()
+      else if (!(e instanceof Failure) || e.status >= 500) {
+        setUnknown(true)
+        tell('结果尚不明确，请先查询回执。')
+      } else tell(e.message)
     } finally {
-      if (live.current) wait(false)
+      writing.current = false
+      if (live.current) {
+        wait(false)
+        if (!modal.current?.open) controls.freeze(false)
+      }
     }
   }
   if (!groups.length) return null
@@ -494,6 +505,82 @@ export function Reading({
   )
   return (
     <section aria-label="整理结果" className="rounded-lg border border-line overflow-hidden">
+      {controls.actions &&
+        canDecide &&
+        createPortal(
+          <>
+            <Button
+              tone="primary"
+              disabled={!chosen.length || busy}
+              onClick={() => {
+                controls.freeze(true)
+                modal.current?.showModal()
+              }}
+            >
+              核验并下一件
+            </Button>
+            <dialog
+              ref={modal}
+              aria-label="核对本件范围"
+              onCancel={(e) => {
+                e.preventDefault()
+                if (!unknown) close()
+              }}
+              className="m-auto w-[min(32rem,94vw)] max-h-[88dvh] overflow-auto rounded-xl p-5 text-ink shadow-lg backdrop:bg-pine/45"
+            >
+              <div className="grid gap-3">
+                <h3 className="font-bold text-lg break-all">核对本件范围 · {doc.original_name}</h3>
+                <p>
+                  本次仅纳入所选 {chosen.length} 处，保留待核 {count} 段、疑点 {issues.length}{' '}
+                  项，未覆盖或暂停使用 {missing(run)} 处。
+                </p>
+                <ol className="max-h-48 overflow-auto divide-y divide-line rounded-lg bg-paper p-3">
+                  {chosen.map((id) => (
+                    <li key={id} className="py-2 break-words">
+                      <strong>{positionLabel(index.get(id)?.location)}</strong>　
+                      {approved(index.get(id))}
+                    </li>
+                  ))}
+                </ol>
+                {issues.length > 0 && (
+                  <details>
+                    <summary className={link}>留待核实的疑点</summary>
+                    {issues.map((s) => (
+                      <p key={s.id}>
+                        {positionLabel(s.location)} · {s.detail || s.text || '待核'}
+                      </p>
+                    ))}
+                  </details>
+                )}
+                <label>
+                  共同核验依据
+                  <input
+                    className="field"
+                    value={reason}
+                    disabled={busy || unknown}
+                    maxLength={500}
+                    onChange={(e) => why(e.target.value)}
+                  />
+                </label>
+                <small className="text-muted">收到回执后继续阅读。证据条目和事实需单独确认。</small>
+                {msg && <Notice>{msg}</Notice>}
+                <div className="flex gap-2 justify-end">
+                  <Button disabled={busy || unknown} onClick={close}>
+                    取消
+                  </Button>
+                  <Button
+                    disabled={busy || !reason.trim()}
+                    tone="primary"
+                    onClick={() => void include(true)}
+                  >
+                    {busy ? '处理中…' : unknown ? '查询回执' : '确认核验并继续'}
+                  </Button>
+                </div>
+              </div>
+            </dialog>
+          </>,
+          controls.actions,
+        )}
       <div className="bg-paper p-4 grid gap-2">
         <div className="flex gap-4 items-baseline flex-wrap">
           <h3 className="font-bold">整理结果</h3>
@@ -503,6 +590,23 @@ export function Reading({
           <button className={link + ' ml-auto'} onClick={showIssues}>
             查看疑点（{count} 段 · {issues.length} 项）
           </button>
+        </div>
+        <p className="text-xs text-muted">
+          本地规则建议 · {proposed[0]?.category || doc.category || '类型待核'}
+        </p>
+        <div className="flex flex-wrap gap-1">
+          {fields
+            .filter((f) => ['主体', '机构', '日期', '相对时间', '金额'].includes(f.label))
+            .slice(0, 6)
+            .map((f, i) => (
+              <button
+                key={i}
+                className="text-xs text-teal border border-line bg-white rounded-md px-2 py-1 text-left"
+                onClick={() => locate(f.unit)}
+              >
+                {f.label} · {f.value} ↗
+              </button>
+            ))}
         </div>
         <p className="text-sm break-words">
           <span className="font-semibold">原文摘录　</span>
@@ -517,8 +621,14 @@ export function Reading({
         </p>
         <SemanticCost usage={run.semantic_usage} />
         {run.semantic_notes?.length || (run.semantic_usage && run.semantic_usage.enabled) ? (
-          <ModelNotes key={run.id + ':' + run.revision} notes={run.semantic_notes ?? []} approved={approved}
-            groups={visible} index={index} go={locate} />
+          <ModelNotes
+            key={run.id + ':' + run.revision}
+            notes={run.semantic_notes ?? []}
+            approved={approved}
+            groups={visible}
+            index={index}
+            go={locate}
+          />
         ) : (
           <p className="text-sm text-muted">当前没有可核对的 Flash 建议，可继续本地复核。</p>
         )}
@@ -682,16 +792,20 @@ export function Reading({
                   </p>
                 )}
               </details>
-              <div className="flex gap-3">
+              <div className="flex gap-2 flex-wrap">
                 <input
-                  className="field flex-1"
+                  className="field basis-full"
                   aria-label="本次纳入依据"
                   value={reason}
                   onChange={(e) => why(e.target.value)}
                   placeholder="填写本次所选内容的共同核验依据"
                 />
-                <Button disabled={!reason.trim() || busy} tone="primary" onClick={include}>
-                  批量核验并纳入
+                <Button
+                  disabled={!reason.trim() || busy}
+                  tone="primary"
+                  onClick={() => void include()}
+                >
+                  {unknown ? '查询纳入回执' : '批量核验并纳入'}
                 </Button>
               </div>
               <small>仅处理以上所选原文。疑点可留后核实，下一步核对草稿再生成条目。</small>

@@ -44,16 +44,33 @@ export function Library({ ctx, item }: IntakeProps) {
     root = base + '/organization'
   const preference = ['caseaxis-library', ctx.user.membership_id, item.id].join('/')
   const initial = localStorage.getItem(preference)
+  const direct = param('view')
+  const [axis, setAxis] = useState(param('mode') === 'timeline')
+  useEffect(() => {
+    const sync = () => setAxis(param('mode') === 'timeline')
+    window.addEventListener('librarychange', sync)
+    return () => window.removeEventListener('librarychange', sync)
+  }, [])
   const [view, setView] = useState(
     ctx.options.document_parsing && param('parse')
       ? parsing
-      : param('item')
-        ? originals
-        : initial === entries || initial === originals
-          ? initial
-          : item.case_role === 'assistant'
-            ? originals
-            : entries,
+      : [
+            originals,
+            entries,
+            '拆分与归并',
+            '事实账本',
+            '来源分组',
+            '冲突核查',
+            ...(ctx.options.document_parsing ? [parsing] : []),
+          ].includes(direct)
+        ? direct
+        : param('item')
+          ? originals
+          : initial === entries || initial === originals
+            ? initial
+            : item.case_role === 'assistant'
+              ? originals
+              : entries,
   )
   const [data, setData] = useState<Data>()
   const [seed, setSeed] = useState<ArrangementSeed>()
@@ -61,6 +78,7 @@ export function Library({ ctx, item }: IntakeProps) {
   const [parseNav, advance] = useState(0)
   const [basis, setBasis] = useState('')
   const [filterItem, narrow] = useState('')
+  const [fullEntries, setFullEntries] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -228,12 +246,32 @@ export function Library({ ctx, item }: IntakeProps) {
       setPosition({})
     } else if (next === entries) narrow(id)
   }
-  function switchTo(next: string) {
+  // 同案内切换沿用已有状态，避免重建草稿或丢失账本筛选。
+  useEffect(() => {
+    function handle(event: Event) {
+      if (!data) return
+      event.preventDefault()
+      if (busy) return
+      const url = new URL((event as CustomEvent<string>).detail, location.href)
+      const next = url.searchParams.get('view')
+      if (!next) return
+      switchTo(next, url.searchParams.get('mode') === 'timeline')
+      window.scrollTo(0, 0)
+    }
+    window.addEventListener('librarynavigate', handle)
+    return () => window.removeEventListener('librarynavigate', handle)
+  })
+  function switchTo(next: string, timeline = false) {
     narrow('')
     seq.current++
+    if (next === entries) setFullEntries(false)
     if (next === originals || next === entries) localStorage.setItem(preference, next)
     setView(next)
     const url = new URL(location.href)
+    url.searchParams.set('view', next)
+    if (timeline) url.searchParams.set('mode', 'timeline')
+    else url.searchParams.delete('mode')
+    url.searchParams.delete('filter')
     url.searchParams.delete('unit')
     if (next === parsing) {
       url.searchParams.set('parse', 'open')
@@ -254,6 +292,7 @@ export function Library({ ctx, item }: IntakeProps) {
       url.searchParams.delete('item')
     }
     history.replaceState(null, '', url)
+    window.dispatchEvent(new Event('librarychange'))
     if (view === parsing && next !== parsing) {
       setData(undefined)
       void reload()
@@ -295,10 +334,10 @@ export function Library({ ctx, item }: IntakeProps) {
   }
   function go(id: string, pos: Area & { location?: Position; quote?: string } = full) {
     seq.current++
-    if (view !== originals) {
+    if (!back) {
       restoreFocus.current =
         document.activeElement instanceof HTMLElement ? document.activeElement : null
-      setBack(view)
+      if (view !== originals) setBack(view)
     }
     setView(originals)
     select(id)
@@ -355,7 +394,14 @@ export function Library({ ctx, item }: IntakeProps) {
   const can = (ids: string[], action: string) =>
     ids.every((id) => data.items.find((i) => i.id === id)?.actions.includes(action))
   const props: Props = { ctx, base, data, go, locate, can, send, busy }
-  const docs = data.items.filter((i) => !found || found.includes(i.id))
+  const status = param('filter')
+  const docs = data.items.filter(
+    (i) =>
+      (!found || found.includes(i.id)) &&
+      (back ||
+        !['checked', 'pending'].includes(status) ||
+        (i.source_check === 'CHECKED') === (status === 'checked')),
+  )
   const doc = data.items.find((i) => i.id === selected)
   const list = data.records.filter(
     (r) =>
@@ -366,39 +412,65 @@ export function Library({ ctx, item }: IntakeProps) {
       (!found || found.includes(r.id)),
   )
   const arrange = data.actions.some((x) => ['edit_split', 'confirm_split'].includes(x))
-  const tabs = [
-    originals,
-    ...(ctx.options.document_parsing ? [parsing] : []),
-    entries,
-    ...(arrange ? ['拆分与归并'] : []),
-    '事实账本',
-    '来源分组',
-    '冲突核查',
-  ]
+  const name =
+    view === originals
+      ? '原始材料'
+      : view === entries
+        ? '证据目录'
+        : view === '事实账本' && axis
+          ? '案件时间轴'
+          : view
+  function dismiss() {
+    if (back) setView(back)
+    setBack('')
+    select('')
+    if (!back && param('item')) {
+      const url = new URL(location.href)
+      url.searchParams.delete('item')
+      url.searchParams.set('view', originals)
+      history.replaceState(history.state, '', url)
+      window.dispatchEvent(new Event('librarychange'))
+    }
+    const previous = restoreFocus.current
+    requestAnimationFrame(() => {
+      if (previous?.isConnected) previous.focus()
+    })
+  }
   const page = back || view
+  const receipt = param('batch') || data.items.find((d) => d.id === focus)?.submission_id
   const ledger = ['事实账本', '来源分组', '冲突核查'].includes(page)
   return (
-    <div className="grid gap-4 min-w-0">
-      <Section
-        title="证据材料库"
-        sub={
-          item.case_no +
-          '　代理方 ' +
-          (item.represented_party || '待确认') +
-          '　·　原件只读，人工整理不代表事实成立。'
-        }
-        action={
-          <Button
-            onClick={() =>
-              ctx.open(base + '?tab=证据收件' + (param('batch') ? '&batch=' + param('batch') : ''))
-            }
-          >
-            返回收件
-          </Button>
-        }
-      >
-        {ctx.options.document_parsing && (
-          <>
+    <div className={view === parsing ? 'review-library grid gap-2 min-w-0' : 'grid gap-4 min-w-0'}>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="font-bold mr-auto">{name}</h1>
+          {view !== parsing && (
+            <button
+              className={link}
+              onClick={() => {
+                setMessage('')
+                void reload()
+              }}
+            >
+              刷新
+            </button>
+          )}
+          {!ledger && (
+            <Button
+              onClick={() =>
+                ctx.open(
+                  base + '?tab=证据收件' + (receipt ? '&batch=' + encodeURIComponent(receipt) : ''),
+                )
+              }
+            >
+              返回收件
+            </Button>
+          )}
+        </div>
+        {ctx.options.document_parsing && !ledger && view !== parsing && (
+          <details className="mt-2">
+            <summary className={link}>办理指引与进度</summary>
+            <p className="text-sm text-muted my-2">原件只读，人工整理不代表事实成立。</p>
             <Guide
               ctx={ctx}
               base={base}
@@ -407,11 +479,6 @@ export function Library({ ctx, item }: IntakeProps) {
               view={view}
               choose={(id) => {
                 setFocus(id)
-                if (view === originals) {
-                  select(id)
-                  setArea(full)
-                  setPosition({})
-                }
                 if (view === entries) narrow(id)
               }}
               open={navigate}
@@ -421,31 +488,9 @@ export function Library({ ctx, item }: IntakeProps) {
               }
               lost={() => clear('材料或权限已更新，请重新载入。')}
             />
-          </>
+          </details>
         )}
-        <div className="flex flex-wrap gap-2">
-          {tabs.map((k) => (
-            <Button
-              disabled={busy}
-              key={k}
-              tone={view === k ? 'primary' : 'plain'}
-              onClick={() => switchTo(k)}
-            >
-              {k}
-            </Button>
-          ))}
-          {view !== parsing && (
-            <button
-              className={link + ' ml-auto'}
-              onClick={() => {
-                setMessage('')
-                void reload()
-              }}
-            >
-              刷新
-            </button>
-          )}
-        </div>
+        {view === '拆分与归并' && !arrange && <Notice>暂无本案拆分与归并权限。</Notice>}
         {[originals, entries].includes(view) && (
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <input
@@ -475,7 +520,7 @@ export function Library({ ctx, item }: IntakeProps) {
             </details>
           </div>
         )}
-      </Section>
+      </div>
       {message && (
         <div role="status">
           <Notice tone={message.startsWith('已保存') ? 'green' : 'amber'}>{message}</Notice>
@@ -511,44 +556,69 @@ export function Library({ ctx, item }: IntakeProps) {
             done={(item) => {
               setSeed(undefined)
               navigate(entries, item)
+              setFullEntries(true)
             }}
           />
         </div>
       )}
-      {view === entries && (
-        <Section title={'正式条目 · ' + list.length} sub="仅显示获准范围内的证据。">
-          {filterItem && (
-            <button className={link} onClick={() => narrow('')}>
-              显示全部条目
-            </button>
-          )}
-          <Entries
-            {...props}
-            list={list}
-            propose={(ref) => {
-              setBasis(ref)
-              switchTo('事实账本')
-            }}
-          />
-          {!list.length && (
-            <div className="p-6 text-center text-muted">
-              暂无符合条件的证据条目。
-              <button className={link} onClick={() => switchTo(originals)}>
-                查看原始文件
+      {page === entries && (
+        <div hidden={!!back}>
+          <Section
+            title={'正式条目 · ' + list.length}
+            sub="仅显示获准范围内的证据。"
+            action={
+              list.length > 0 && (
+                <Button onClick={() => setFullEntries(!fullEntries)}>
+                  {fullEntries ? '返回目录表格' : '展开全部原文'}
+                </Button>
+              )
+            }
+          >
+            {filterItem && (
+              <button className={link} onClick={() => narrow('')}>
+                显示全部条目
               </button>
-            </div>
-          )}
-        </Section>
+            )}
+            <Entries
+              {...props}
+              list={list}
+              detailed={fullEntries}
+              propose={(ref) => {
+                setBasis(ref)
+                switchTo('事实账本')
+              }}
+            />
+            {!list.length && (
+              <div className="p-6 text-center text-muted">
+                暂无符合条件的证据条目。
+                <button className={link} onClick={() => switchTo(originals)}>
+                  查看原始文件
+                </button>
+              </div>
+            )}
+          </Section>
+        </div>
       )}
       {view === originals && (
         <>
           <Section title={'原始文件 · ' + docs.length} sub="未标注的文件只匹配已登记的信息。">
-            <div className="max-h-72 overflow-auto divide-y divide-line">
+            {!back && ['checked', 'pending'].includes(status) && (
+              <Button onClick={() => switchTo(originals)}>
+                {status === 'checked' ? '收件来源已核' : '收件来源待核'} · 清除筛选
+              </Button>
+            )}
+            <div className="original-columns hidden md:grid text-xs text-muted bg-paper px-3 py-2">
+              <span>文件名称</span>
+              <span>提供人</span>
+              <span>接收日期与密级</span>
+              <span>收件状态</span>
+            </div>
+            <div className="divide-y divide-line original-list">
               {docs.map((i) => (
                 <button
                   key={i.id}
                   className={
-                    'flex w-full items-center flex-wrap gap-3 p-3 text-left rounded-lg ' +
+                    'original-columns flex w-full items-center flex-wrap gap-3 p-3 text-left rounded-lg ' +
                     (i === doc ? 'bg-canvas' : 'hover:bg-paper')
                   }
                   onClick={() => go(i.id)}
@@ -577,51 +647,47 @@ export function Library({ ctx, item }: IntakeProps) {
             <div
               id="original"
               tabIndex={-1}
-              className="grid items-start min-w-0 gap-4 xl:grid-cols-[1.35fr_1fr]"
+              className="original-drawer"
+              role="region"
+              aria-label="原件详情"
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && !e.defaultPrevented) dismiss()
+              }}
             >
-              <Section
-                title={doc.original_name}
-                sub={doc.submission_no + ' · ' + doc.receipt_no}
-                action={
-                  back && (
-                    <Button
-                      onClick={() => {
-                        setView(back)
-                        setBack('')
-                        const previous = restoreFocus.current
-                        requestAnimationFrame(() => {
-                          if (previous?.isConnected) previous.focus()
-                        })
-                      }}
-                    >
-                      返回{back}
-                    </Button>
-                  )
-                }
-              >
-                {inPage(doc.original_name) ? (
-                  <Preview
-                    key={doc.id}
-                    doc={doc}
-                    base={base}
-                    signal={ctx.signal}
-                    area={area}
-                    change={setArea}
-                    editable={can([doc.id], 'edit_split') && doc.source_check === 'CHECKED'}
-                    lost={() => clear('原件访问已失效。')}
-                  />
-                ) : (
-                  <ParsedSource
-                    doc={doc}
-                    base={base}
-                    ctx={ctx}
-                    location={position.location}
-                    quote={position.quote}
-                    lost={() => clear('原件访问已失效。')}
-                  />
+              <div className="drawer-bar">
+                <b className="break-all">{doc.original_name}</b>
+                {ctx.options.document_parsing && (
+                  <Button onClick={() => navigate(parsing, doc.id)}>打开阅卷</Button>
                 )}
-              </Section>
-              <Annotations key={doc.id} {...props} doc={doc} area={area} />
+                <Button onClick={dismiss}>{back ? '返回' + back : '关闭详情'}</Button>
+              </div>
+              {message && <Notice>{message}</Notice>}
+              <div className="grid items-start min-w-0 gap-4 xl:grid-cols-[1.35fr_1fr]">
+                <Section title="原件预览" sub={doc.submission_no + ' · ' + doc.receipt_no}>
+                  {inPage(doc.original_name) ? (
+                    <Preview
+                      key={doc.id}
+                      doc={doc}
+                      base={base}
+                      signal={ctx.signal}
+                      area={area}
+                      change={setArea}
+                      editable={can([doc.id], 'edit_split') && doc.source_check === 'CHECKED'}
+                      lost={() => clear('原件访问已失效。')}
+                    />
+                  ) : (
+                    <ParsedSource
+                      doc={doc}
+                      base={base}
+                      ctx={ctx}
+                      location={position.location}
+                      quote={position.quote}
+                      lost={() => clear('原件访问已失效。')}
+                    />
+                  )}
+                </Section>
+                <Annotations key={doc.id} {...props} doc={doc} area={area} />
+              </div>
             </div>
           )}
         </>

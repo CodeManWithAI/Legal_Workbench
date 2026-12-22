@@ -15,6 +15,27 @@ def button(page, label):
 
 
 def click(page, label):
+    # 只通过用户可见的菜单切页。旧业务场景仍使用原有模块名。
+    names = {"案件信息": "案件基本信息", "原始文件": "原始材料", "证据条目": "证据目录"}
+    label = names.get(label, label)
+    groups = {
+        "案件资料": ("案件基本信息",),
+        "证据管理": ("证据收件", "原始材料", "解析与复核", "拆分与归并", "证据目录"),
+        "事实梳理": ("事实账本", "案件时间轴", "来源分组", "冲突核查"),
+        "协作与管理": ("团队与权限", "操作记录", "成本与用量", "补证与核查任务"),
+    }
+    for group, items in groups.items():
+        if label not in items:
+            continue
+        nav = page.get_by_role("navigation", name="主导航")
+        expect(nav).to_be_visible(timeout=15000)
+        dest = nav.get_by_title(label, exact=True)
+        if not dest.is_visible():
+            toggle = button(nav, group)
+            if toggle.is_visible() and toggle.get_attribute("aria-expanded") == "false":
+                toggle.click()
+        dest.click()
+        return
     button(page, label).click()
 
 
@@ -24,7 +45,7 @@ def dialog(page):
 
 def open_case(page, title):
     click(page, title)
-    expect(page.get_by_text("案件概览", exact=True)).to_be_visible()
+    expect(button(page, "案件概览")).to_be_visible()
 
 
 def account(stack, browser, url, users, key):
@@ -73,7 +94,7 @@ def test_create_and_edit(web):
         click(p, "保存修改")
         expect(p.get_by_text("待确认", exact=True)).to_have_count(3)
         p.set_viewport_size({"width": 390, "height": 844})
-        for name in ("团队与权限", "操作记录", "案件信息", "案件概览"):
+        for name in ("团队与权限", "操作记录", "案件基本信息", "案件概览"):
             click(p, name)
             expect(
                 p.locator('[aria-current="page"]').filter(has_text=name)
@@ -204,7 +225,8 @@ def test_seven_accounts(web):
         n.reload()
         expect(n.get_by_text("重新确认授权", exact=False)).to_be_visible()
         click(n, "案件概览")
-        expect(n.get_by_text("案件基本信息")).to_be_visible()
+        n.locator("summary").filter(has_text="案件基本信息与团队").click()
+        expect(n.get_by_role("heading", name="案件基本信息")).to_be_visible()
         n.screenshot(path=str(ROOT / ".local/case-v02-overview.png"), full_page=True)
         n.goto(url + "/cases/" + foreign)
         expect(n.get_by_text("案件不存在或不可见")).to_be_visible()

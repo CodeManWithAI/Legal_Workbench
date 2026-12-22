@@ -41,6 +41,7 @@ export function useParsing({ focusItem, ctx, base, docs, initialItem, preview, l
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [refresh, setRefresh] = useState(0)
+  const [frozen, freeze] = useState(false)
   const [busy, setBusy] = useState(false)
   const loading = useRef(false)
   const autoPreview = useRef(preview)
@@ -86,12 +87,31 @@ export function useParsing({ focusItem, ctx, base, docs, initialItem, preview, l
     async function read() {
       try {
         const opts = await api<Options>(root + '/options', { signal })
+        if (!selected && opts.items.length) {
+          if (!signal.aborted) choose(opts.items[0].item_id)
+          return
+        }
         const file = opts.items.find((i) => i.item_id === selected)
-        if (selected && !file) {
+        if (
+          selected &&
+          (!file ||
+            !docs.some((d) => d.id === selected && d.file_version_id === file.file_version_id))
+        ) {
           if (!signal.aborted) lost()
           return
         }
+        if (frozen) {
+          if (!signal.aborted) timer = window.setTimeout(read, 10000)
+          return
+        }
         const target = version ? file?.runs.find((r) => r.id === version) : file?.runs[0]
+        if (version && !target) {
+          if (!signal.aborted) {
+            choose(selected)
+            setMessage('原解析版本已变化，已清除旧定位。')
+          }
+          return
+        }
         const suffix =
           batch && target?.batch_id ? '?batch_id=' + encodeURIComponent(target.batch_id) : ''
         const result = (id?: string) =>
@@ -124,7 +144,13 @@ export function useParsing({ focusItem, ctx, base, docs, initialItem, preview, l
         const pending = opts.items.some((i) => i.runs.some(active))
         timer = window.setTimeout(read, pending ? 2500 : 10000)
       } catch (e) {
-        if (!signal.aborted && !loading.current) handle(e)
+        if (signal.aborted || loading.current) return
+        if (frozen && e instanceof Failure && e.status >= 500) {
+          // 等待回执期间保留原请求和输入，继续复查授权。
+          timer = window.setTimeout(read, 5000)
+          return
+        }
+        handle(e)
       }
     }
     void read()
@@ -132,7 +158,7 @@ export function useParsing({ focusItem, ctx, base, docs, initialItem, preview, l
       controller.abort()
       clearTimeout(timer)
     }
-  }, [ctx.signal, selected, version, compare, batch, refresh, busy])
+  }, [ctx.signal, selected, version, compare, batch, refresh, busy, frozen])
 
   const save: Save = async (path, body, revision) => {
     if (ctx.signal.aborted || loading.current) return
@@ -174,6 +200,7 @@ export function useParsing({ focusItem, ctx, base, docs, initialItem, preview, l
   }
   return {
     snapshot,
+    freeze,
     busy,
     error,
     message,

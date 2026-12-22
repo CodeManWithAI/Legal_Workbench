@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { allFacts, factIndex, filterEvents, localTime } from './factEvents'
+import { Comparisons, FactMode, FactTimeline, timelineMode } from './FactTimeline'
 import { Badge, Button, Notice, Section } from './ui'
 import { type Props, type Row, type Part, link, stamp, card } from './organize'
 import { Origins, Issues } from './Origins'
@@ -251,10 +253,25 @@ function BasisForm({ refs, data, locate, basis = '', propositions, busy, save }:
 
 export function Ledger(props: Props & { section: string; basis: string; openFacts: () => void }) {
   const { data, can, locate, send, busy, section } = props
-  const [id, choose] = useState('')
+  const [id, setId] = useState('')
+  const [drawer, setDrawer] = useState(false)
+  function choose(value: string) {
+    setId(value)
+    setDrawer(true)
+  }
   const [generating, setGenerating] = useState(false)
-  const [timeline, setTimeline] = useState(false)
-  const [filter, setFilter] = useState('')
+  const [timeline, setTimeline] = useState(timelineMode)
+  const [filters, update] = useState(allFacts)
+  const [recorded, clock] = useState(false)
+  useEffect(() => {
+    const sync = () => setTimeline(timelineMode())
+    window.addEventListener('librarychange', sync)
+    window.addEventListener('popstate', sync)
+    return () => {
+      window.removeEventListener('librarychange', sync)
+      window.removeEventListener('popstate', sync)
+    }
+  }, [])
   const ps = data.records.filter((r) => r.kind === 'proposition')
   const entries = data.records.filter((r) => r.kind === 'entry')
   const refs = entries
@@ -267,33 +284,28 @@ export function Ledger(props: Props & { section: string; basis: string; openFact
   const selectedRef = refs.find((r) => r.id === manualRef)
   const writer = data.actions.includes('edit_split') || data.actions.includes('verify_fact')
   const form = { refs, data, locate, busy, save }
-  const latest = new Map<string, Row>()
-  for (const r of data.records) {
-    if (r.kind === 'fact' && r.current && (!latest.has(r.prop) || r.active)) latest.set(r.prop, r)
-  }
+  const { events, citation } = useMemo(() => factIndex(data, recorded), [data, recorded])
   const linked = new Set(data.records.filter((r) => r.kind === 'use').map((r) => r.ref))
   const uncovered = refs.filter((r) => !linked.has(r.id)).length
-  const dateKey = (r: Row) => {
-    const m = (r.from_at || r.event || '').match(/^(\d{4})[年/-](\d{1,2})[月/-](\d{1,2})/)
-    return m ? Number(m[1]) * 10000 + Number(m[2]) * 100 + Number(m[3]) : 99999999
-  }
-  const visible = ps.filter(
-    (q) => !facts || !filter || (latest.get(q.id)?.state || '无候选') === filter,
-  )
-  if (facts && timeline) visible.sort((a, b) => dateKey(a) - dateKey(b))
+  const filtered = useMemo(() => filterEvents(events, filters), [events, filters])
+  const visible = facts ? filtered.map((e) => e.p) : ps
   const p = visible.find((r) => r.id === id) || visible[0]
+  useEffect(() => {
+    if (p) setId(p.id)
+    else setDrawer(false)
+  }, [p?.id])
   const rows = data.records.filter((r) => p && r.prop === p.id)
   const valid = new Set(refs.map((ref) => ref.id))
   const uses = rows.filter((r) => r.kind === 'use' && r.current && !r.impact && valid.has(r.ref))
   const url = p ? 'propositions/' + p.id : ''
   const sheet: Sheet = { ...props, p, rows, uses, refs, url, ignored, setIgnored }
   async function generate() {
+    update(allFacts)
     setGenerating(true)
     try {
       const created = await send('facts/generate', {})
       if (created) {
         choose(created)
-        setFilter('')
         setInitial('')
       }
     } finally {
@@ -306,7 +318,7 @@ export function Ledger(props: Props & { section: string; basis: string; openFact
     const saved = await send('facts/manual', values(f))
     if (saved) {
       choose(saved)
-      setFilter('')
+      update(allFacts)
       setManualRef('')
       f.reset()
       f.closest('details')?.removeAttribute('open')
@@ -327,7 +339,7 @@ export function Ledger(props: Props & { section: string; basis: string; openFact
     if (saved) {
       if (create) {
         choose(saved)
-        setFilter('')
+        update(allFacts)
         setInitial('')
       }
       f.reset()
@@ -336,9 +348,18 @@ export function Ledger(props: Props & { section: string; basis: string; openFact
     return !!saved
   }
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(16rem,1fr)_2fr]">
-      {facts && data.manager && (
-        <div className="lg:col-span-2">
+    <div
+      className={
+        'grid grid-cols-1 items-start gap-4 [overflow-wrap:anywhere] ' +
+        (facts
+          ? drawer && p
+            ? 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]'
+            : ''
+          : 'lg:grid-cols-[minmax(16rem,1fr)_2fr]')
+      }
+    >
+      {facts && data.manager && !timeline && (
+        <div className="col-span-full">
           <Section
             title="全案事实整理"
             sub="从已确认的证据条目生成待核候选。不会自动确认事实，也不会改写已有记录。"
@@ -438,58 +459,38 @@ export function Ledger(props: Props & { section: string; basis: string; openFact
           </Section>
         </div>
       )}
-      <Section title="待证命题" sub="每个问题分别核对，陈述与发生经过分开记录。">
-        {writer && facts && (
+      <Section title="待证命题" action={facts && <FactMode timeline={timeline} />}>
+        {writer && facts && !timeline && (
           <details className="mb-4" open={!!initial || undefined}>
             <summary className={link}>＋ 新建命题</summary>
             <BasisForm {...form} basis={initial} propositions={ps} />
           </details>
         )}
-        <div className="grid gap-2">
-          {facts && ps.length > 0 && (
-            <>
-              <select
-                className="field"
-                aria-label="筛选事实状态"
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
+        {facts ? (
+          <FactTimeline
+            {...{ events, filters, update, recorded, clock, timeline, choose, locate }}
+            visible={filtered}
+            selected={drawer ? p : undefined}
+          />
+        ) : (
+          <div className="grid gap-2">
+            {ps.map((q) => (
+              <button
+                key={q.id}
+                className={
+                  'rounded-lg border border-line px-3 py-3 text-left break-words ' +
+                  (q === p ? 'bg-pine text-white' : 'hover:bg-paper')
+                }
+                onClick={() => choose(q.id)}
               >
-                <option value="">全部状态</option>
-                {options(['候选', '待核实', '律师确认', '存在争议', '已驳回', '无候选'])}
-              </select>
-              <label className="text-sm">
-                <input
-                  type="checkbox"
-                  checked={timeline}
-                  onChange={(e) => setTimeline(e.target.checked)}
-                />{' '}
-                按事件日期排列（相对时间及未知在后）
-              </label>
-            </>
-          )}
-          {visible.map((q) => (
-            <button
-              key={q.id}
-              className={
-                'rounded-lg border border-line px-3 py-3 text-left break-words ' +
-                (q === p ? 'bg-pine text-white' : 'hover:bg-paper')
-              }
-              onClick={() => choose(q.id)}
-            >
-              {q.question}
-              {facts && (
-                <small className="block mt-1">
-                  {[q.event, q.subject, latest.get(q.id)?.state || '无候选']
-                    .filter(Boolean)
-                    .join(' · ')}
-                </small>
-              )}
-            </button>
-          ))}
-        </div>
+                {q.question}
+              </button>
+            ))}
+          </div>
+        )}
       </Section>
       {!p && ps.length ? (
-        <Notice>没有匹配的命题。请选择其他状态或切换到「全部状态」。</Notice>
+        <Notice>没有匹配的命题。请调整条件或重置筛选。</Notice>
       ) : !p ? (
         <Notice>
           请先从正式证据条目中选择原文，在事实账本建立命题。
@@ -500,7 +501,17 @@ export function Ledger(props: Props & { section: string; basis: string; openFact
           )}
         </Notice>
       ) : (
-        <div className="grid gap-4 min-w-0" key={p.id}>
+        <div
+          hidden={facts && !drawer}
+          className={facts ? 'fact-drawer' : 'grid gap-4 min-w-0'}
+          key={p.id}
+        >
+          {facts && (
+            <div className="drawer-bar">
+              <b>事实详情</b>
+              <Button onClick={() => setDrawer(false)}>关闭详情</Button>
+            </div>
+          )}
           {p.impact && <Notice>{p.impact}，请先复核原条目。现有命题和历史决定保留。</Notice>}
           <Section
             title={p.question}
@@ -510,14 +521,16 @@ export function Ledger(props: Props & { section: string; basis: string; openFact
               ' · 事件 ' +
               (p.event || '未知') +
               ' · 记录 ' +
-              (p.recorded || '未知')
+              (localTime(p.recorded) || '未知')
             }
           >
             {(p.from_at || p.to_at) && (
               <p>
-                发生范围　{p.from_at || '未知'} 至 {p.to_at || '未知'} · {p.precision}
+                发生范围　{localTime(p.from_at) || '未知'} 至 {localTime(p.to_at) || '未知'} ·{' '}
+                {p.precision}
               </p>
             )}
+            {facts && <Comparisons rows={rows} citation={citation} locate={locate} />}
             {p.origin?.method && p.origin.method !== 'MANUAL' && (
               <div className="mb-3">
                 <Notice>

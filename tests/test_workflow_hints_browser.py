@@ -61,6 +61,7 @@ def test_from_entry_to_independent_checks(kit, accounts, space):
         p.on("pageerror", lambda error: errors.append(error.name))
         p.goto(link)
         expect(p.get_by_text("正式条目 · 6")).to_be_visible(timeout=30000)
+        click(p, "展开全部原文")
         first = p.get_by_text("借款人张某，我下周还款。", exact=True).locator("..")
         click(first, "用本段建立命题")
         form = p.locator("form").filter(has=button(p, "保存命题"))
@@ -188,7 +189,8 @@ def test_from_entry_to_independent_checks(kit, accounts, space):
         )
         a.reload()
         expect(a.get_by_text("金额相差", exact=False)).to_have_count(0)
-        expect(button(a, "证据材料库")).to_have_count(0)
+        click(a, "证据管理")
+        expect(button(a, "原始材料")).to_have_count(0)
         old = info(lead, root + "/entries/" + entries[2])["record"]
         post(
             lead,
