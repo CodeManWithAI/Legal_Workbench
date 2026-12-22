@@ -38,6 +38,7 @@ def options(ctx):
         "can_create": can,
         "evidence_intake": True,
         "evidence_organization": True,
+        "retrieval": bool(ctx.db.scalar(text("SELECT to_regclass('public.retrieval_window') IS NOT NULL"))),
         "document_parsing": bool(
             ctx.db.scalar(text("SELECT to_regclass(\x27public.parse_input\x27) IS NOT NULL"))
         ),

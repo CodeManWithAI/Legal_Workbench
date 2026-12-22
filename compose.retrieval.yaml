@@ -1,0 +1,24 @@
+name: caseaxis-retrieval
+services:
+  milvus:
+    image: milvusdb/milvus:v2.5.14@sha256:c469d101d851b28ca3b3c41e617c7ab2a5cd26b1c2e4d1c6a1460b646ee39e4c
+    command: ["milvus", "run", "standalone"]
+    environment:
+      ETCD_USE_EMBED: "true"
+      ETCD_DATA_DIR: /var/lib/milvus/etcd
+      ETCD_CONFIG_PATH: /milvus/configs/embedEtcd.yaml
+      COMMON_STORAGETYPE: local
+      COMMON_SECURITY_AUTHORIZATIONENABLED: "true"
+      COMMON_SECURITY_DEFAULTROOTPASSWORD: ${AXIS_VECTOR_PASSWORD:?use scripts/retrieval.ps1}
+    ports:
+      - "127.0.0.1:19539:19530"
+    volumes:
+      - vectors:/var/lib/milvus
+      - ./scripts/retrieval-etcd.yaml:/milvus/configs/embedEtcd.yaml:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9091/healthz"]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+volumes:
+  vectors:

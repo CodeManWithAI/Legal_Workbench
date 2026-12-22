@@ -36,6 +36,23 @@ v8_facts 新增主体、双时间、命题、断言、用途、事实和评估�
 回退优先停止新调度并冻结在途状态，核对已发送调用和待核费用，保留新表与流水，恢复兼容业务版本。不得清空 RabbitMQ 卷重置额度。降级只在一次性隔离库演练，使用 `tests/test_schema.py` 与 `tests/test_org_upgrade.py` 验证回退与再升级。旧数据存在时禁止将生产库回退到 base。
 
 
+## v13_retrieval
+
+依赖 v12_semantic。先按原流程准备应用、隔离数据库、解析环境和本地 BGE-M3。默认迁移目标保持 v11_parsing。下列命令只在随机测试库演练，不能替换为日常数据库。v13 新增 retrieval_job、retrieval_window、retrieval_pack 及来源、解析、版本和决定触发器，不回扫旧案。
+
+```powershell
+.\scripts\retrieval.ps1 up
+.\scripts\retrieval.ps1 status
+$env:PYTHONPATH="$PWD\apps\business-api;$PWD"
+$env:PYTHONUTF8="1"
+$env:CASEAXIS_TEST_RETRIEVAL="1"
+& .\apps\business-api\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --live tests/test_retrieval.py tests/test_retrieval_scope.py tests/test_retrieval_lifecycle.py tests/test_retrieval_upgrade.py tests/test_retrieval_formats.py tests/test_retrieval_browser.py tests/test_retrieval_vector.py
+Remove-Item Env:CASEAXIS_TEST_RETRIEVAL
+.\scripts\retrieval.ps1 stop
+```
+
+独立 Compose 卷和本地凭据 .local/retrieval.key 需一起保留，禁止提交。Milvus 只绑定 127.0.0.1 的 19539 端口。停 Milvus 保留卷，语义路降级。要完全停用，停止隔离应用进程，切回原 v11/v12 应用与原库。保留 v13 库供历史回查，禁止对日常库降级、删卷或回滚数据。空库回退仅允许 caseaxis_test_ 前缀的临时库。
+
 ## V0.5 语义授权 v12_semantic（仅隔离演练）
 
 旧库的语义设置接口在主办核权后返回 503，本地解析不依赖该接口。请仅在隔离环境演练。

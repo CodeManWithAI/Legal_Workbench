@@ -1,4 +1,32 @@
 {
+  "GET /cases/{case_id}/organization/retrieval/status": {
+    "action": "retrieval_status",
+    "status": 200
+  },
+  "POST /cases/{case_id}/organization/retrieval/build": {
+    "action": "build_index",
+    "status": 200
+  },
+  "POST /cases/{case_id}/organization/retrieval/review": {
+    "action": "review_leads",
+    "status": 200
+  },
+  "POST /cases/{case_id}/organization/retrieval/search": {
+    "action": "retrieve",
+    "status": 200
+  },
+  "GET /cases/{case_id}/organization/retrieval/source/{id}": {
+    "action": "retrieval_source",
+    "status": 200
+  },
+  "GET /cases/{case_id}/organization/retrieval/review-source/{id}": {
+    "action": "review_source",
+    "status": 200
+  },
+  "GET /cases/{case_id}/organization/retrieval/packs/{id}": {
+    "action": "retrieval_pack",
+    "status": 200
+  },
   "POST /cases/{case_id}/organization/propositions/{id}/check-conflicts": {
     "action": "check_conflicts",
     "status": 200

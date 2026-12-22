@@ -134,16 +134,18 @@ async def loop(rt):
 
 @asynccontextmanager
 async def lifespan(app):
-    from . import parse_jobs
+    from . import parse_jobs, retrieval_index
 
     parsing = asyncio.create_task(parse_jobs.loop(app.state.runtime))
+    indexing = asyncio.create_task(retrieval_index.loop(app.state.runtime))
     job = asyncio.create_task(loop(app.state.runtime))
     try:
         yield
     finally:
         job.cancel()
         parsing.cancel()
-        await asyncio.gather(job, parsing, return_exceptions=True)
+        indexing.cancel()
+        await asyncio.gather(job, parsing, indexing, return_exceptions=True)
 
 
 def publish(db, item, stored):

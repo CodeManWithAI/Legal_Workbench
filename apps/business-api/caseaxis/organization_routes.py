@@ -4,7 +4,7 @@ from functools import wraps
 
 from fastapi import Request
 
-from . import fact_generation, ledger, library, origins
+from . import fact_generation, ledger, library, origins, retrieval
 from .batch_review import batch_review
 from .intake_access import Transfer
 from .organization import serve
@@ -12,6 +12,13 @@ from .protocol import PREFIX, Problem
 
 BASE = PREFIX + "/cases/{case_id}/organization/"
 ROUTES = [
+    ("GET", "retrieval/status", None, retrieval.retrieval_status, 200),
+    ("POST", "retrieval/build", None, retrieval.build_index, 200),
+    ("POST", "retrieval/search", None, retrieval.retrieve, 200),
+    ("POST", "retrieval/review", None, retrieval.review_leads, 200),
+    ("GET", "retrieval/packs/{id}", None, retrieval.retrieval_pack, 200),
+    ("GET", "retrieval/source/{id}", None, retrieval.retrieval_source, 200),
+    ("GET", "retrieval/review-source/{id}", None, retrieval.review_source, 200),
     ("POST", "search", None, library.browse, 200),
     ("GET", "items/{id}", None, library.item, 200),
     ("POST", "items/{id}/units", "edit_split", library.annotate, 201),

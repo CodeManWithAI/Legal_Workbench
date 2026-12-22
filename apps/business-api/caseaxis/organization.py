@@ -262,7 +262,7 @@ class Workspace(Intake):
         if action and action not in self.actions:
             denied()
         if (
-            self.action in ("org_confirm_draft", "org_generate_facts", "org_manual_fact")
+            self.action in ("org_confirm_draft", "org_generate_facts", "org_manual_fact", "org_build_index")
             and not self.manager
         ):
             denied()
