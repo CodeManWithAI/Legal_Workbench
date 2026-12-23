@@ -15,6 +15,8 @@ def _isolated():
 
 def upgrade():
     _isolated()
+    op.execute("""DO $$ BEGIN IF to_regclass('public.mining_run') IS NOT NULL
+       THEN RAISE EXCEPTION '挖掘库不能安装演练结构'; END IF; END $$""")
     op.execute(
         "CREATE SCHEMA IF NOT EXISTS agent_checkpoint AUTHORIZATION caseaxis_app"
     )

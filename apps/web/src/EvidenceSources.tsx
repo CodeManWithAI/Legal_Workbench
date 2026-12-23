@@ -12,6 +12,7 @@ export type Source = {
   revision: number
   entry: boolean
   quote: string
+  excerpt?: string
   page?: number
   box?: number[]
   location?: Position
@@ -71,7 +72,7 @@ export function EvidenceSources({
             <Badge tone="green">{ref.entry ? '已编目' : '已纳入 · 未编目'}</Badge>
           </div>
           <blockquote className="max-h-52 overflow-auto whitespace-pre-wrap border-l-2 border-teal pl-3 leading-6">
-            {ref.quote}
+            {ref.excerpt ?? ref.quote}
           </blockquote>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-muted">

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { api, Failure } from './api'
 import { Badge, Button, Notice, Section } from './ui'
 import { type Props as IntakeProps, write } from './intake-api'
@@ -25,6 +25,8 @@ import { Parsing } from './ParsingPane'
 import { Retrieval } from './Retrieval'
 import { EvidenceGraph } from './EvidenceGraph'
 
+const EvidenceMining = lazy(() => import('./EvidenceMining'))
+
 const originals = '原始文件',
   parsing = '解析与复核',
   entries = '证据条目'
@@ -47,6 +49,7 @@ export function Library({ ctx, item }: IntakeProps) {
   const preference = ['caseaxis-library', ctx.user.membership_id, item.id].join('/')
   const initial = localStorage.getItem(preference)
   const direct = param('view')
+  const canMine = ctx.options.evidence_mining && item.actions.includes('manage')
   const [axis, setAxis] = useState(param('mode') === 'timeline')
   useEffect(() => {
     const sync = () => setAxis(param('mode') === 'timeline')
@@ -65,6 +68,7 @@ export function Library({ ctx, item }: IntakeProps) {
             '冲突核查',
             ...(ctx.options.document_parsing ? [parsing] : []),
             ...(ctx.options.retrieval ? ['本案检索', '证据图谱'] : []),
+            ...(canMine ? ['证据挖掘'] : []),
           ].includes(direct)
         ? direct
         : param('item')
@@ -442,7 +446,7 @@ export function Library({ ctx, item }: IntakeProps) {
   const page = back || view
   const receipt = param('batch') || data.items.find((d) => d.id === focus)?.submission_id
   const ledger = ['事实账本', '来源分组', '冲突核查'].includes(page)
-  const analysis = page === '证据图谱'
+  const analysis = page === '证据图谱' || page === '证据挖掘'
   return (
     <div className={view === parsing ? 'review-library grid gap-2 min-w-0' : 'grid gap-4 min-w-0'}>
       <div className="min-w-0">
@@ -560,6 +564,13 @@ export function Library({ ctx, item }: IntakeProps) {
       {page === '证据图谱' && ctx.options.retrieval && (
         <div hidden={!!back}>
           <EvidenceGraph {...props} lost={() => clear('图谱依据或访问权限已变化，请重新载入。')} />
+        </div>
+      )}
+      {page === '证据挖掘' && canMine && data.manager && (
+        <div hidden={!!back}>
+          <Suspense fallback={<p role="status">正在加载证据挖掘…</p>}>
+            <EvidenceMining {...props} lost={() => clear('挖掘权限或依据已变化，请重新载入。')} />
+          </Suspense>
         </div>
       )}
       {ledger && (

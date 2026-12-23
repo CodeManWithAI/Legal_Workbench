@@ -1,4 +1,22 @@
 {
+  "GET /cases/{case_id}/organization/mining": {
+    "action": "mining_view", "status": 200
+  },
+  "GET /cases/{case_id}/organization/mining/{id}": {
+    "action": "mining_view", "status": 200
+  },
+  "POST /cases/{case_id}/organization/mining/start": {
+    "action": "mining_start", "status": 200
+  },
+  "POST /cases/{case_id}/organization/mining/{id}/decision": {
+    "action": "mining_decision", "status": 200
+  },
+  "POST /cases/{case_id}/organization/mining/{id}/cancel": {
+    "action": "mining_cancel", "status": 200
+  },
+  "POST /cases/{case_id}/organization/mining/{id}/review": {
+    "action": "mining_review", "status": 200
+  },
   "POST /cases/{case_id}/organization/evidence-graph": {
     "action": "evidence_graph",
     "status": 200

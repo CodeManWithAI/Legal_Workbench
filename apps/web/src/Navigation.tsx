@@ -82,6 +82,8 @@ export function Navigation({ ctx, detail, logout, back }: Props) {
       evidence.push(['library', '原始材料', library + '&view=原始文件'])
       if (options.retrieval) evidence.push(['library', '本案检索', library + '&view=本案检索'])
       if (options.retrieval) evidence.push(['graph', '证据图谱', library + '&view=证据图谱'])
+      if (manager && options.evidence_mining)
+        evidence.push(['search', '证据挖掘', library + '&view=证据挖掘'])
       if (options.document_parsing)
         evidence.push(['info', '解析与复核', library + '&view=解析与复核'])
       if (manager || canArrange)

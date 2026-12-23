@@ -22,7 +22,7 @@ def candidates(db, firm):
 
 
 def options(ctx):
-    from . import agent_routes
+    from . import agent_routes, mining
 
     params = actor(ctx)
     can = ctx.identity.can_lead
@@ -39,6 +39,7 @@ def options(ctx):
     return {
         "can_create": can,
         **({"agent_lab": True} if agent_routes.available(ctx) else {}),
+        **({"evidence_mining": True} if can and mining.enabled(ctx.db) else {}),
         "evidence_intake": True,
         "evidence_organization": True,
         "legal_research": bool(

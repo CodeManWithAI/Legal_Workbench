@@ -266,6 +266,10 @@ class Workspace(Intake):
             and not self.manager
         ):
             denied()
+        if self.action.startswith("org_mining_"):
+            from .mining import authorize
+
+            authorize(self)
         old = self.replay() if self.writing else None
         if old:
             self.allowed(old["items"], action)

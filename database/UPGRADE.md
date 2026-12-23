@@ -1,5 +1,21 @@
 # V0.2 数据升级与恢复
 
+## v16_mining
+
+日常挖掘与 v15_agents 独立演练均从 v14_legal 分出。禁止将两套结构装入同一库。请显式指定升级目标，避免使用 Alembic 的 `head` 或 `heads`。日常工作台继续支持未启用挖掘的 v14，默认启动不会代为升级。
+
+1. 核对当前版本为 v14_legal，没有在途工作，暂停写入。备份数据库、配置和原件，先在临时隔离库恢复并演练。升级前后比较业务表摘要与原件哈希、版本。此迁移只新增 mining_run、mining_branch、mining_review 和索引、权限，不更改原表，不发起分析。
+2. 确认需要启用后，在主工程根目录的 PowerShell 中执行下列命令。保持数据库服务可用。
+
+```powershell
+$env:PYTHONPATH="$PWD\apps\business-api;$PWD"
+.\apps\business-api\.venv\Scripts\python.exe -c "from database.migrate import migrate; migrate('caseaxis', 'v16_mining')"
+.\apps\business-api\.venv\Scripts\python.exe -m scripts.diagnose
+```
+
+3. 重启工作台，主办可见「证据管理 → 证据挖掘」。演练入口继续使用独立环境。未启用本机语义模型时可使用规则核对。没有已纳入片段时不允许启动。
+4. 迁移事务失败时核对仍为 v14 后再重试。回退应用前先停止新受理，核对在途任务、复核意见与审计并保留 v16 库。只允许在测试库执行降级，禁止用旧备份覆盖新增业务记录。
+
 ## V0.6-3 演练专用 v15_agents
 
 仅在独立 AxisLab 工作树、全新数据卷和 caseaxis_test_ 隔离库执行。日常库继续使用原版本，迁移会拒绝在日常库安装 v15。先按 [演练环境](../apps/ai-service/演练环境.md) 准备独立配置。使用 `python -m pytest -q tests/test_agent_flow.py`（工作树 API 虚拟环境）在随机库构造 v14 业务状态、对比全部原表摘要并验证跨案关联约束。

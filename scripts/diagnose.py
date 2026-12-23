@@ -77,14 +77,14 @@ def check_postgres(rt):
         conn.execute(text("INSERT INTO probe VALUES (:v)"), {"v": val})
         if conn.scalar(text("SELECT value FROM probe")) != val:
             raise ValueError
-        head = ScriptDirectory(str(ROOT / "database/migrations")).get_current_head()
+        # v15 演练与 v16 挖掘从 v14 分叉。日常工作台可保留未启用挖掘的 v14。
+        scripts = ScriptDirectory(str(ROOT / "database/migrations"))
         expected = (
-            head if rt.db.url.database == "caseaxis_test_agent_lab" else "v14_legal"
+            {"v15_agents"} if rt.db.url.database == "caseaxis_test_agent_lab"
+            else {"v14_legal", "v16_mining"}
         )
-        if (
-            not head
-            or conn.scalar(text("SELECT version_num FROM alembic_version")) != expected
-        ):
+        versions = conn.scalars(text("SELECT version_num FROM alembic_version")).all()
+        if len(versions) != 1 or versions[0] not in expected or not scripts.get_revision(versions[0]):
             raise ValueError
         conn.rollback()
 

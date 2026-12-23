@@ -4,7 +4,7 @@ from functools import wraps
 
 from fastapi import Request
 
-from . import evidence_graph, fact_generation, ledger, library, origins, retrieval
+from . import evidence_graph, fact_generation, ledger, library, mining, origins, retrieval
 from .batch_review import batch_review
 from .intake_access import Transfer
 from .organization import serve
@@ -12,6 +12,12 @@ from .protocol import PREFIX, Problem
 
 BASE = PREFIX + "/cases/{case_id}/organization/"
 ROUTES = [
+    ("GET", "mining", None, mining.mining_view, 200),
+    ("GET", "mining/{id}", None, mining.mining_view, 200),
+    ("POST", "mining/start", None, mining.mining_start, 200),
+    ("POST", "mining/{id}/decision", None, mining.mining_decision, 200),
+    ("POST", "mining/{id}/cancel", None, mining.mining_cancel, 200),
+    ("POST", "mining/{id}/review", None, mining.mining_review, 200),
     ("POST", "evidence-graph", None, evidence_graph.evidence_graph, 200),
     ("GET", "retrieval/status", None, retrieval.retrieval_status, 200),
     ("POST", "retrieval/build", None, retrieval.build_index, 200),
