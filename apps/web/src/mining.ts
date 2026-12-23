@@ -15,6 +15,7 @@ export type Citation = { id: string; quote: string }
 export type Finding = {
   text: string
   refs: Citation[]
+  proposition?: string | null
   review: { decision: string; reason: string; at: string } | null
 }
 export type Branch = {
@@ -25,6 +26,7 @@ export type Branch = {
 }
 export type Run = {
   id: string; revision: number; created_at: string
+  fact_link?: boolean
   state: 'RUNNING' | 'WAITING' | 'REVIEW' | 'CANCELLED' | 'STALE'
   question: string; mode: 'rules' | 'bge'
   batch_id: string | null; decision: 'approve' | 'skip' | null

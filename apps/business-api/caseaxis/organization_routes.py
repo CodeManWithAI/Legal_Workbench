@@ -18,6 +18,7 @@ ROUTES = [
     ("POST", "mining/{id}/decision", None, mining.mining_decision, 200),
     ("POST", "mining/{id}/cancel", None, mining.mining_cancel, 200),
     ("POST", "mining/{id}/review", None, mining.mining_review, 200),
+    ("POST", "mining/{id}/fact", "verify_fact", mining.mining_fact, 200),
     ("POST", "evidence-graph", None, evidence_graph.evidence_graph, 200),
     ("GET", "retrieval/status", None, retrieval.retrieval_status, 200),
     ("POST", "retrieval/build", None, retrieval.build_index, 200),

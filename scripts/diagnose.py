@@ -81,7 +81,7 @@ def check_postgres(rt):
         scripts = ScriptDirectory(str(ROOT / "database/migrations"))
         expected = (
             {"v15_agents"} if rt.db.url.database == "caseaxis_test_agent_lab"
-            else {"v14_legal", "v16_mining"}
+            else {"v14_legal", "v16_mining", "v17_fact_link"}
         )
         versions = conn.scalars(text("SELECT version_num FROM alembic_version")).all()
         if len(versions) != 1 or versions[0] not in expected or not scripts.get_revision(versions[0]):

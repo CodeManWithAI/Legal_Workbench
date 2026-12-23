@@ -18,6 +18,10 @@ def enabled(db):
     return bool(db.scalar(text("SELECT to_regclass('public.mining_run') IS NOT NULL")))
 
 
+def fact_link_enabled(db):
+    return bool(db.scalar(text("SELECT to_regclass('public.mining_fact_link') IS NOT NULL")))
+
+
 def snapshot(op):
     graph = evidence_graph.build(op)
     sources = graph["sources"][: engine.MAX_SOURCES]
@@ -93,6 +97,19 @@ def detail(op, row, version):
         batch_id=str(row.batch_id) if row.batch_id else None,
     )
     opinions = {}
+    links = {}
+    if fact_link_enabled(op.db):
+        result["fact_link"] = True
+        links = {
+            (r.branch_id, r.position): str(r.prop_id)
+            for r in op.query(
+                """SELECT l.branch_id,l.position,l.prop_id FROM mining_fact_link l
+                JOIN mining_branch b ON b.id=l.branch_id
+                WHERE b.run_id=:r AND l.firm_id=:firm AND l.case_id=:cid""",
+                r=row.id,
+            )
+            if str(r.prop_id) in op.rows
+        }
     for review in op.query(
         """SELECT DISTINCT ON (v.branch_id,v.position) v.*
         FROM mining_review v JOIN mining_branch b ON b.id=v.branch_id
@@ -128,7 +145,7 @@ def detail(op, row, version):
                 "finished_at": b.finished_at.isoformat() if b.finished_at else None,
                 "attempts": b.attempts,
                 "findings": [
-                    f | {"review": opinions.get((b.id, i))}
+                    f | {"review": opinions.get((b.id, i)), "proposition": links.get((b.id, i))}
                     for i, f in enumerate(item.get("findings", []))
                 ],
             }
@@ -249,24 +266,28 @@ def mining_decision(op, key, body):
     return receipt(row)
 
 
-def mining_review(op, key, body):
-    fields(body, ("branch_id", "index", "decision", "reason"))
+def review_target(op, key, body):
     row = current(op, key)
     if row.state != "REVIEW":
         conflict()
     branch = op.query(
-        """SELECT id,result FROM mining_branch WHERE id=:b AND run_id=:target
+        """SELECT id,result,skill,phase FROM mining_branch WHERE id=:b AND run_id=:target
         AND firm_id=:firm AND case_id=:cid AND status IN ('FOUND','PARTIAL')""",
         b=as_id(body["branch_id"]),
     ).one_or_none()
     if not branch:
         raise Problem(404)
-    pos, decision = body["index"], body["decision"]
-    if (
-        type(pos) is not int
-        or not 0 <= pos < len(branch.result["findings"])
-        or decision not in ("采纳", "驳回", "退回")
-    ):
+    pos = body["index"]
+    if type(pos) is not int or not 0 <= pos < len(branch.result["findings"]):
+        invalid()
+    return row, branch, pos
+
+
+def mining_review(op, key, body):
+    fields(body, ("branch_id", "index", "decision", "reason"))
+    row, branch, pos = review_target(op, key, body)
+    decision = body["decision"]
+    if decision not in ("采纳", "驳回", "退回"):
         invalid()
     op.query(
         """INSERT INTO mining_review(firm_id,case_id,owner_id,branch_id,position,
@@ -280,3 +301,82 @@ def mining_review(op, key, body):
     op.query("UPDATE mining_run SET revision=revision+1 WHERE id=:target")
     op.meta.update(position=pos, decision=decision, branch=str(branch.id))
     return receipt(row)
+
+
+def mining_fact(op, key, body):
+    """另行送核。引用位置与摘录取自已采纳发现，客户端只选条目和拟定用途。"""
+    from . import ledger, library
+    from .organization import check
+
+    if not fact_link_enabled(op.db):
+        raise Problem(404)
+    fields(body, ("branch_id", "index", "statement", "sources"), ("subject", "event"))
+    row, branch, pos = review_target(op, key, body)
+    review = op.query(
+        """SELECT id,decision FROM mining_review WHERE firm_id=:firm AND case_id=:cid
+        AND owner_id=:viewer AND branch_id=:b AND position=:p ORDER BY revision DESC LIMIT 1""",
+        b=branch.id,
+        p=pos,
+    ).one_or_none()
+    if not review or review.decision != "采纳":
+        conflict()
+    refs = branch.result["findings"][pos]["refs"]
+    choices = body["sources"]
+    check(refs and isinstance(choices, list) and len(choices) == len(refs))
+    prop = None
+    uses = []
+    for citation, choice in zip(refs, choices, strict=True):
+        check(isinstance(choice, dict))
+        fields(choice, ("ref", "direction"))
+        rec, part = library.reference(op, choice["ref"])
+        op.allowed(rec["items"], "verify_fact")
+        unit = op.find(citation["id"], "unit", fresh=True)
+        quote = citation["quote"]
+        check(
+            rec["state"] == "已确认"
+            and unit["id"] in row.source_ids
+            and part["unit_id"] == unit["id"]
+            and part["quote"] == unit["quote"]
+            and quote.strip()
+            and quote in part["quote"]
+        )
+        start = part["quote"].index(quote)
+        basis = {
+            **choice,
+            "start": start,
+            "end": start + len(quote),
+            "purpose": "核对本条原文与待证事项的关系",
+        }
+        if prop is None:
+            prop = ledger.propose(
+                op,
+                None,
+                {
+                    **basis,
+                    "question": row.question,
+                    "subject": body.get("subject"),
+                    "event": body.get("event"),
+                },
+                origin={
+                    "method": "MINING",
+                    "topic": "证据挖掘 · " + branch.skill,
+                    "gap": "仅为送核线索，请核对完整原文和逐条用途",
+                },
+            )
+            use_id = prop["use"]
+        else:
+            use_id = ledger.add_basis(op, prop["id"], prop["items"], basis, rec, part)["id"]
+        prop["items"] = prop.get("items", []) + rec["items"]
+        uses.append({"id": use_id, "items": rec["items"]})
+    candidate = ledger.store_fact(op, prop, body, "候选", uses, origin="MINING")
+    op.insert(
+        "mining_fact_link",
+        review_id=review.id,
+        branch_id=branch.id,
+        position=pos,
+        prop_id=prop["id"],
+        fact_id=candidate["id"],
+    )
+    op.query("UPDATE mining_run SET revision=revision+1 WHERE id=:target")
+    op.meta.update(position=pos, branch=str(branch.id), review=str(review.id), fact=candidate["id"])
+    return {"id": prop["id"], "revision": row.revision + 1}

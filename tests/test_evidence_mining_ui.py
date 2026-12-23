@@ -13,6 +13,7 @@ from tests.test_case_team import add
 from tests.test_case_ui import account, button, click, enroll_accounts, new_case
 from tests.test_intake_ui import article, decide
 from tests.test_org_access import grant
+from tests.test_org_drafts import approve, submit_draft
 from tests.test_org_library import make_unit, review, search
 from tests.test_parsing_ui import send
 
@@ -27,7 +28,7 @@ def paper(quote):
 
 
 def test_mine_review(request, space, runtime):
-    migrate(space[0], "v16_mining")
+    migrate(space[0], "v17_fact_link")
     browser, url, users, admin = request.getfixturevalue("web")
     enroll_accounts(users, admin)
     with ExitStack() as stack:
@@ -57,6 +58,7 @@ def test_mine_review(request, space, runtime):
         for name in files:
             decide(article(page, name), "CHECKED", "已核验合成材料")
         root = case + "/organization"
+        groups = []
         for row in search(leader, root, view="workspace")["items"]:
             if row["original_name"] not in files:
                 continue
@@ -68,6 +70,8 @@ def test_mine_review(request, space, runtime):
                 box=[0.05, 0.195, 0.9, 0.07],
             )
             review(leader, root, row["id"], unit)
+            groups.append([unit])
+        approve(leader, root, submit_draft(leader, root, groups))
         click(page, "证据挖掘")
         expect(page.get_by_text("查看输入原文", exact=False)).to_contain_text("2 / 2")
         expect(button(page, "确认并启动本案初查")).to_be_disabled()
@@ -109,7 +113,9 @@ def test_mine_review(request, space, runtime):
         with admin.connect() as db:
             assert db.scalar(text("SELECT count(*) FROM mining_run")) == 2
             assert db.scalar(text("SELECT count(*) FROM mining_review")) == 2
+            assert db.scalar(text("SELECT count(*) FROM fact_version")) == 0
         page.set_viewport_size({"width": 390, "height": 844})
+        page.get_by_text("转为事实候选", exact=True).click()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         other = account(stack, browser, url, users, "assistant")
         other.goto(page.url)
@@ -118,3 +124,35 @@ def test_mine_review(request, space, runtime):
         ).to_be_visible()
         expect(button(other, "证据挖掘")).to_have_count(0)
         expect(other.get_by_label("挖掘运行历史")).to_have_count(0)
+        page.set_viewport_size({"width": 1400, "height": 930})
+        statement = "借条与回单分别记载64万元和57万元"
+        page.get_by_label("候选事实表述").fill(statement)
+        page.get_by_label("原始时间表述（可选）").fill("2026年11月15日")
+        for i in (1, 2):
+            page.get_by_label(f"拟定用途 {i}").select_option("正向")
+        click(page, "送至事实账本核验")
+        expect(page.get_by_text("主办送核", exact=False)).to_be_visible()
+        expect(page.get_by_text("工作前提", exact=True)).to_have_count(0)
+        expect(button(page, "定位原文 ↗")).to_have_count(2)
+        form = page.locator("form").filter(has=button(page, "确认事实"))
+        expect(form.locator("textarea[name=statement]")).to_have_value(statement)
+        form.locator("input[name=verify_uses]").check()
+        form.locator("input[name=reason]").fill("已核对两份原文")
+        form.locator("input[name=scope]").fill("仅限原文记载，差额仍待核")
+        click(form, "确认事实")
+        expect(page.get_by_text("工作前提", exact=True)).to_be_visible()
+        click(page, "关闭详情")
+        click(page, "时间轴")
+        expect(page.locator("li").filter(has_text=statement).first).to_contain_text(
+            "2026年11月15日"
+        )
+        if not page.get_by_title("证据图谱", exact=True).is_visible():
+            click(page, "证据管理")
+        page.get_by_title("证据图谱", exact=True).click()
+        page.get_by_label("节点类型").select_option("fact")
+        expect(page.get_by_text("事实关联", exact=True).first).to_be_visible()
+        expect(
+            page.get_by_role("heading").filter(has_text=statement).first
+        ).to_be_visible()
+        button(page, "定位原件").first.click()
+        expect(page.get_by_role("region", name="原件详情")).to_be_visible()

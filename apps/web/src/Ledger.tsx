@@ -251,10 +251,14 @@ function BasisForm({ refs, data, locate, basis = '', propositions, busy, save }:
   )
 }
 
-export function Ledger(props: Props & { section: string; basis: string; openFacts: () => void }) {
+export function Ledger(props: Props & {
+  section: string; basis: string; targetFact?: string; openFacts: () => void
+}) {
   const { data, can, locate, send, busy, section } = props
-  const [id, setId] = useState('')
-  const [drawer, setDrawer] = useState(false)
+  const [id, setId] = useState(props.targetFact || '')
+  const [drawer, setDrawer] = useState(() =>
+    !!props.targetFact && data.records.some(r => r.kind === 'proposition' && r.id === props.targetFact),
+  )
   function choose(value: string) {
     setId(value)
     setDrawer(true)
@@ -534,7 +538,8 @@ export function Ledger(props: Props & { section: string; basis: string; openFact
             {p.origin?.method && p.origin.method !== 'MANUAL' && (
               <div className="mb-3">
                 <Notice>
-                  {p.origin.method === 'BGE_M3' ? '本地 BGE-M3 辅助' : '本地规则'}
+                  {p.origin.method === 'MINING' ? '主办送核' :
+                    p.origin.method === 'BGE_M3' ? '本地 BGE-M3 辅助' : '本地规则'}
                   {p.origin.topic ? ' · ' + p.origin.topic : ''}。{p.origin.gap}。
                 </Notice>
               </div>
@@ -626,7 +631,7 @@ function Facts(s: Sheet) {
           <Badge>{r.validity}</Badge>
           {r.premise && <strong className="text-teal">工作前提</strong>}
           <small>
-            {r.source === 'BGE_M3'
+            {r.source === 'MINING' ? '证据挖掘送核' : r.source === 'BGE_M3'
               ? '本地模型辅助候选'
               : r.source === 'RULE'
                 ? '规则候选'

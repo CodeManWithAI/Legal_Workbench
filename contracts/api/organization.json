@@ -17,6 +17,9 @@
   "POST /cases/{case_id}/organization/mining/{id}/review": {
     "action": "mining_review", "status": 200
   },
+  "POST /cases/{case_id}/organization/mining/{id}/fact": {
+    "action": "mining_fact", "status": 200
+  },
   "POST /cases/{case_id}/organization/evidence-graph": {
     "action": "evidence_graph",
     "status": 200

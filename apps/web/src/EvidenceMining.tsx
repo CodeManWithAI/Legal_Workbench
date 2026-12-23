@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Badge, Button, Empty, Notice, Section } from './ui'
 import { EvidenceSources, type EvidenceProps, type Source } from './EvidenceSources'
+import type { Props } from './organize'
 import {
   skills, useMining, type Branch, type Citation, type Finding, type Plan, type Run, type Send,
 } from './mining'
@@ -12,7 +13,11 @@ const outcomes = {
   QUEUED: '排队中', RUNNING: '核查中', FOUND: '有发现', NO_HIT: '已查无命中',
   UNCOVERED: '未覆盖', PARTIAL: '部分完成', CANCELLED: '已取消',
 }
-type Controls = { workspace: EvidenceProps; send: Send; busy: boolean }
+type MiningProps = EvidenceProps & Pick<Props, 'send' | 'busy'> & {
+  openFact: (id: string) => void
+  arrange: () => void
+}
+type Controls = { workspace: MiningProps; send: Send; busy: boolean }
 const stamp = (time: string) => new Date(time).toLocaleString('zh-CN')
 
 function MiningPlan({ plan, workspace, send, busy }: Controls & { plan: Plan }) {
@@ -82,10 +87,76 @@ function references(refs: Citation[], sources: Source[]) {
   })
 }
 
-function FindingCard({ finding, sources, reviewable, branch, index, workspace, busy, send }: Controls & {
-  finding: Finding; sources: Source[]; reviewable: boolean; branch: string; index: number
+function FactLink({ workspace, run, finding, branch, index, busy }: {
+  workspace: MiningProps; run: Run; finding: Finding; branch: string; index: number; busy: boolean
+}) {
+  if (finding.proposition) return (
+    <Button disabled={busy} onClick={() => workspace.openFact(finding.proposition!)}>
+      查看已送核命题
+    </Button>
+  )
+  const entries = workspace.data.records.filter(
+    r => r.kind === 'entry' && r.current && !r.impact && r.state === '已确认',
+  )
+  const choices = finding.refs.map(ref => entries.flatMap(entry =>
+    entry.parts.filter(p => p.unit_id === ref.id && p.quote.includes(ref.quote))
+      .map(p => ({ ref: p.id, title: entry.title })),
+  ))
+  if (choices.some(parts => !parts.length)) return (
+    <div className="grid justify-items-start gap-2">
+      <Notice>部分引用尚无有效证据条目。请先确认全部引用的条目，再回来送核。</Notice>
+      <Button disabled={busy} onClick={workspace.arrange}>前往拆分与归并</Button>
+    </div>
+  )
+  return (
+    <details className="border-t border-line pt-3">
+      <summary className="font-semibold text-teal">转为事实候选</summary>
+      <form className="mt-3 grid min-w-0 gap-3" onSubmit={async e => {
+        e.preventDefault()
+        const data = new FormData(e.currentTarget)
+        const id = await workspace.send('mining/' + run.id + '/fact', {
+          branch_id: branch, index, statement: data.get('statement'),
+          subject: data.get('subject'), event: data.get('event'),
+          sources: choices.map((_, i) => ({
+            ref: data.get('ref' + i), direction: data.get('direction' + i),
+          })),
+        }, run.revision)
+        if (id) workspace.openFact(id)
+      }}>
+        <p className="text-muted">送核会保留全部引文。请区分材料记载与实际经过，律师核验后才能确认事实。</p>
+        <label>候选事实表述
+          <textarea className="field" rows={3} required name="statement" maxLength={1000}
+            defaultValue={finding.text} />
+        </label>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <label>涉及主体（可选）<input name="subject" className="field" maxLength={100} /></label>
+          <label>原始时间表述（可选）<input name="event" className="field" maxLength={300} /></label>
+        </div>
+        {choices.map((parts, i) => (
+          <div key={i} className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_7rem]">
+            <label className="min-w-0">引用 {i + 1} · 证据条目
+              <select className="field" name={'ref' + i} required>
+                {parts.map(p => <option key={p.ref} value={p.ref}>{p.title}</option>)}
+              </select>
+            </label>
+            <label>拟定用途 {i + 1}
+              <select className="field" name={'direction' + i}>
+                <option>待核</option><option>正向</option><option>反向</option>
+              </select>
+            </label>
+          </div>
+        ))}
+        <Button type="submit" disabled={busy} tone="primary">送至事实账本核验</Button>
+      </form>
+    </details>
+  )
+}
+
+function FindingCard({ finding, sources, run, branch, index, workspace, busy, send }: Controls & {
+  finding: Finding; sources: Source[]; run: Run; branch: string; index: number
 }) {
   const [reason, setReason] = useState('')
+  const reviewable = run.state === 'REVIEW'
   const citations = references(finding.refs, sources)
   const valid = citations.length > 0 && citations.length === finding.refs.length
   return (
@@ -101,6 +172,9 @@ function FindingCard({ finding, sources, reviewable, branch, index, workspace, b
         : <Notice>当前引用不完整，暂不可复核。请刷新并核对材料版本。</Notice>}
       {finding.review && (
         <p className="break-words text-muted">{stamp(finding.review.at)} · 复核理由 · {finding.review.reason}</p>
+      )}
+      {reviewable && run.fact_link && valid && finding.review?.decision === '采纳' && (
+        <FactLink {...{ workspace, run, finding, branch, index, busy }} />
       )}
       {reviewable && valid && !finding.review && (
         <div className="grid min-w-0 gap-2 border-t border-line pt-3">
@@ -208,7 +282,7 @@ function Report({ run, plan, ...controls }: Controls & { run: Run; plan: Plan })
               {active.reason && <Notice>{active.reason}</Notice>}
               <Coverage sources={plan.sources} branch={active} />
               {active.findings.map((item, index) => <FindingCard key={index}
-                {...controls} finding={item} sources={plan.sources} reviewable={run.state === 'REVIEW'}
+                {...controls} finding={item} sources={plan.sources} run={run}
                 index={index} branch={active.id} />)}
             </div>
           )}
@@ -218,10 +292,10 @@ function Report({ run, plan, ...controls }: Controls & { run: Run; plan: Plan })
   )
 }
 
-export default function EvidenceMining(workspace: EvidenceProps) {
+export default function EvidenceMining(workspace: MiningProps) {
   const { view, busy, error, notice, retry, send, refresh, planning, setPlanning } = useMining(workspace)
   const run = view?.run
-  const controls = { busy, send, workspace }
+  const controls = { busy: busy || workspace.busy, send, workspace }
   return (
     <div className="grid min-w-0 gap-4 [overflow-wrap:anywhere]">
       <div className="flex flex-wrap items-center gap-2">

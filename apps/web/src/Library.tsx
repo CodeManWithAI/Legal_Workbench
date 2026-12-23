@@ -84,6 +84,7 @@ export function Library({ ctx, item }: IntakeProps) {
   const [focus, setFocus] = useState(param('item'))
   const [parseNav, advance] = useState(0)
   const [basis, setBasis] = useState('')
+  const [targetFact, setTargetFact] = useState('')
   const [filterItem, narrow] = useState('')
   const [fullEntries, setFullEntries] = useState(false)
   const [error, setError] = useState('')
@@ -269,6 +270,7 @@ export function Library({ ctx, item }: IntakeProps) {
     return () => window.removeEventListener('librarynavigate', handle)
   })
   function switchTo(next: string, timeline = false) {
+    setTargetFact('')
     narrow('')
     seq.current++
     if (next === entries) setFullEntries(false)
@@ -569,13 +571,19 @@ export function Library({ ctx, item }: IntakeProps) {
       {page === '证据挖掘' && canMine && data.manager && (
         <div hidden={!!back}>
           <Suspense fallback={<p role="status">正在加载证据挖掘…</p>}>
-            <EvidenceMining {...props} lost={() => clear('挖掘权限或依据已变化，请重新载入。')} />
+            <EvidenceMining {...props} lost={() => clear('挖掘权限或依据已变化，请重新载入。')}
+              openFact={id => {
+                switchTo('事实账本')
+                setTargetFact(id)
+              }}
+              arrange={() => switchTo('拆分与归并')} />
           </Suspense>
         </div>
       )}
       {ledger && (
         <div hidden={!!back}>
-          <Ledger {...props} section={page} basis={basis} openFacts={() => switchTo('事实账本')} />
+          <Ledger {...props} section={page} basis={basis} targetFact={targetFact}
+            openFacts={() => switchTo('事实账本')} />
         </div>
       )}
       {view === parsing && (
