@@ -42,6 +42,8 @@ def test_run(agent_web, runtime):
             click(p, "确认并启动初查")
             expect(button(p, "取消本次运行")).to_be_visible(timeout=15000)
             with runtime.db.begin() as db:
+                # 等后台解析轮询归还共享调度锁，再在同一事务内断言槽数。
+                db.execute(text("SELECT pg_advisory_xact_lock(501809)"))
                 drain(db, 6)
             expect(button(p, action)).to_be_visible(timeout=12500)
             if action == "批准专项核查":
@@ -59,6 +61,7 @@ def test_run(agent_web, runtime):
             with p.expect_response("**/decision"):
                 click(p, action)
             with runtime.db.begin() as db:
+                db.execute(text("SELECT pg_advisory_xact_lock(501809)"))
                 agent_flow.recover(db)
                 if action == "批准专项核查":
                     drain(db, 2)

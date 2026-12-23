@@ -19,7 +19,7 @@ RUNS = """SELECT r.*,p.batch_id,p.item_id,p.file_version_id,p.previous_id,p.sour
   EXISTS(SELECT 1 FROM parse_input newer WHERE newer.previous_id=r.id) AS superseded,
   (r.active AND r.expires_at>clock_timestamp()) AS unexpired
   FROM parse_input p JOIN ai_run r ON r.id=p.run_id
-  WHERE r.firm_id=:firm AND r.case_id=:cid AND r.sample IS NULL"""
+  WHERE r.firm_id=:firm AND r.case_id=:cid AND r.purpose='PARSING'"""
 BASE = PREFIX + "/cases/{case_id}/parsing/"
 
 
@@ -80,7 +80,7 @@ def usage(op):
         count(l.run_id) AS calls, coalesce(sum(l.elapsed_ms), 0) AS elapsed_ms
         FROM parse_input p JOIN ai_run r ON r.id=p.run_id
         LEFT JOIN invocation_log l ON l.run_id=r.id
-        WHERE r.firm_id=:firm AND r.case_id=:cid AND r.sample IS NULL
+        WHERE r.firm_id=:firm AND r.case_id=:cid AND r.purpose='PARSING'
         GROUP BY r.id,p.item_id ORDER BY r.created_at DESC,r.id""")
     items = []
     for row in rows.mappings():

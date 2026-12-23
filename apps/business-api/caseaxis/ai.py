@@ -185,6 +185,8 @@ def submit(db, scope, cid, sample, version, key, rid):
 
 
 def stop(db, run, state, reason):
+    if run.sample is None and run.purpose != "PARSING":
+        raise Problem(404)
     # 取消和撤权也要封存已开始的本地尝试。迟到输出永远不替换结果。
     if run.sample == "evidence-lab":
         # 截止、撤权和取消也可能早于网关回执。已计入待核的调用不能二次预占。

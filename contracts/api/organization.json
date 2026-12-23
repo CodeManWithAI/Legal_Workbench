@@ -1,4 +1,17 @@
 {
+  "POST /cases/{case_id}/organization/arguments/runs/{id}/parts/{part_id}/revisions": {"action":"argument_revision", "status":201},
+  "POST /cases/{case_id}/organization/arguments/runs/{id}/issues/{issue_id}/actions": {"action":"argument_action", "status":201},
+  "POST /cases/{case_id}/organization/arguments/runs/{id}/issues/{issue_id}/dispositions": {"action":"argument_disposition", "status":200},
+  "POST /cases/{case_id}/organization/arguments/runs/{id}/decisions": {"action":"argument_decision", "status":200},
+  "GET /cases/{case_id}/organization/arguments/options": {"action":"argument_options", "status":200},
+  "POST /cases/{case_id}/organization/arguments/plans": {"action":"argument_plan", "status":201},
+  "POST /cases/{case_id}/organization/arguments/drafts": {"action":"argument_draft", "status":201},
+  "GET /cases/{case_id}/organization/arguments/runs": {"action":"argument_history", "status":200},
+  "POST /cases/{case_id}/organization/arguments/runs": {"action":"argument_start", "status":202},
+  "GET /cases/{case_id}/organization/arguments/runs/{id}": {"action":"argument_detail", "status":200},
+  "POST /cases/{case_id}/organization/arguments/runs/{id}/practice": {"action":"argument_practice", "status":201},
+  "POST /cases/{case_id}/organization/arguments/runs/{id}/control": {"action":"argument_control", "status":202},
+  "GET /cases/{case_id}/organization/arguments/runs/{id}/sources/{alias}": {"action":"argument_source", "status":200},
   "GET /cases/{case_id}/organization/reasoning": {
     "action": "reasoning_view", "status": 200
   },

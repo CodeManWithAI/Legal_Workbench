@@ -28,6 +28,8 @@ CLOSED = ai.FINAL | {"BLOCKED"}
 
 def eligible(db, run):
     if run.sample is None:
+        if run.purpose != "PARSING":
+            return "STALE"
         from .parse_jobs import valid_input
 
         if not valid_input(db, run):
@@ -55,7 +57,7 @@ def eligible(db, run):
 
 
 def guard(db, run):
-    if run.state in CLOSED:
+    if run.state in CLOSED or (run.sample is None and run.purpose != "PARSING"):
         return False
     reason = eligible(db, run)
     if reason:
@@ -95,7 +97,9 @@ def outgoing(db):
 def confirmed(db, event):
     db.execute(
         text("""UPDATE ai_outbox SET state='published',due_at=clock_timestamp()+interval '1 minute'
-        WHERE id=:id AND state='publishing'"""),
+        WHERE id=:id AND state='publishing' AND EXISTS (
+            SELECT 1 FROM work_unit u JOIN ai_run r ON r.id=u.run_id
+            WHERE u.id=ai_outbox.unit_id AND r.sample IS NOT NULL)"""),
         {"id": event},
     )
 
@@ -104,6 +108,7 @@ def delivered(db, event, pool):
     return bool(
         db.scalar(
             text("""UPDATE ai_outbox o SET state='relayed' FROM work_unit u
+        JOIN ai_run r ON r.id=u.run_id AND r.sample IS NOT NULL
         WHERE o.id=:id AND u.id=o.unit_id AND u.pool=:p AND o.generation=u.active_attempt_no+1
         AND u.state='QUEUED' AND o.state IN ('publishing','published') RETURNING o.id"""),
             {"id": event, "p": pool},
@@ -135,20 +140,26 @@ def choose(items, active, now, weights, quotas):
 def claim(db, slots=8, weights=None, quotas=None, coordinator=None, *, parsing=False):
     if not db.scalar(text("SELECT pg_try_advisory_xact_lock(501809)")):
         return None
+    # v10 没有 purpose 列。v11 起保留原样本与解析的共享槽位，排除日常论证。
+    has_purpose = db.scalar(text("SELECT to_regclass('public.parse_input') IS NOT NULL"))
+    if parsing and not has_purpose:
+        return None
+    scope = "r.purpose IN ('SAMPLE','PARSING')" if has_purpose else "r.sample IS NOT NULL"
     active = db.execute(
-        text("""SELECT r.case_id,r.firm_id FROM work_attempt a JOIN work_unit u
-        ON a.unit_id=u.id JOIN ai_run r ON u.run_id=r.id WHERE a.ended_at IS NULL""")
+        text(f"""SELECT r.case_id,r.firm_id FROM work_attempt a JOIN work_unit u
+        ON a.unit_id=u.id JOIN ai_run r ON u.run_id=r.id WHERE a.ended_at IS NULL AND {scope}""")
     ).all()
     if coordinator is not None:
         slots = coordinator(slots, len(active))
     if len(active) >= min(8, slots):
         return None
+    target = "r.purpose=:purpose" if has_purpose else "r.sample IS NOT NULL"
     items = db.execute(
-        text("""SELECT o.id AS event,r.case_id,r.firm_id,u.* FROM ai_outbox o
+        text(f"""SELECT o.id AS event,r.case_id,r.firm_id,u.* FROM ai_outbox o
       JOIN work_unit u ON u.id=o.unit_id JOIN ai_run r ON r.id=u.run_id
-      WHERE (r.sample IS NULL)=:parsing AND o.state='relayed' AND u.state='QUEUED'
+      WHERE {target} AND o.state='relayed' AND u.state='QUEUED'
       AND o.generation=u.active_attempt_no+1"""),
-        {"parsing": parsing},
+        {"purpose": "PARSING" if parsing else "SAMPLE"},
     ).all()
     job = choose(items, active, datetime.now(UTC), weights or {}, quotas or {})
     if not job:
@@ -275,7 +286,7 @@ def begin(db, lease, version=None):
 
 def heartbeat(db, lease, *, parsing=False):
     run, job = current(db, lease)
-    if run and (run.sample is None) != parsing:
+    if run and getattr(run, "purpose", "SAMPLE") != ("PARSING" if parsing else "SAMPLE"):
         return False
     if not job or job.expired or not guard(db, run):
         return False
@@ -296,6 +307,7 @@ def late_usage(db, lease, report):
         finished_at=clock_timestamp(),usage=:usage,elapsed_ms=:elapsed,
         error_code=coalesce(i.error_code,a.reason,'STALE') FROM work_attempt a
         WHERE i.attempt_id=a.id AND a.lease_id=:l AND i.call_key=:c
+        AND EXISTS (SELECT 1 FROM ai_run r WHERE r.id=i.run_id AND r.sample IS NOT NULL)
         AND i.model=:m AND i.mode IN ('simulation','local')
         AND (i.outcome='started' OR (i.outcome='failed' AND i.error_code='TIMEOUT'))
         AND i.usage='{}'::jsonb AND a.ended_at IS NOT NULL RETURNING i.run_id,i.call_key"""),

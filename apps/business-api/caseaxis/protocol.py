@@ -28,6 +28,8 @@ ERRORS = {
 
 
 BUSINESS_ERRORS = {
+    "REVIEW_BLOCKED": "论证准备项尚未满足，请核对预检结果。",
+    "BUDGET_BLOCKED": "本次运行未获得足够额度。",
     "BAD_REFERENCE": "请核对引用、原文位置及输入范围。",
     "UPLOAD_REVOKED": "上传授权已失效，请联系本案主办律师。",
     "PART_CONFLICT": "该分片内容与原记录不同，请回查清单。",

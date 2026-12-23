@@ -1,5 +1,23 @@
 # 案轴数据升级与恢复
 
+## v19_argument_review
+
+V0.8 仅在日常分支从 `v18_reasoning` 显式升级。隔离演练仍在 `v15_agents`，禁止指定 `heads`。安装新表不授权发起论证、付费、材料外发或历史补跑。默认启动不会迁移至 v19。
+
+1. 暂停新受理和自动派发，核对 `work_attempt` 未结束租约、`ai_outbox` 在途消息、`budget_hold` 待核及预占，等待已受理任务完成，确认无上传及业务写入后停应用。按下节方法备份配置、证书、数据库和原件所有版本，限制读取权限。在隔离恢复副本核对 `alembic_version` 只有 v18，且不存在 `agent_flow`。
+2. 在隔离副本将下方库名替换为恢复副本名，升级两次，检查原业务表逐行摘要、要件版本、补证任务、原件版本和 SHA-256 不变。抽测旧入口。新表为空，`caseaxis_app` 不得修改已保存的快照、人工稿、事件或决定。v19 只扩展 `ai_run` 用途约束和索引，新增论证及庭审记录。SAMPLE 必有样本，PARSING、ARGUMENT、PRACTICE 不得有样本。不得用旧版调度器消费新任务。
+3. 演练通过后另行确认正式升级，核对停写及备份仍有效。在主工程目录执行以下命令。失败时先查版本及错误原因，切勿手工修改版本号。
+
+```powershell
+$env:PYTHONPATH="$PWD\apps\business-api;$PWD"
+& .\apps\business-api\.venv\Scripts\python.exe -c "from database.migrate import migrate; migrate('caseaxis','v19_argument_review')"
+if ($LASTEXITCODE) { throw "日常论证升级未完成" }
+& .\apps\business-api\.venv\Scripts\python.exe -m scripts.diagnose
+```
+
+4. 重复核对原业务表、原件及 `agent_flow` 隔离情况。在功能关闭的状态启动兼容服务，验证要件矩阵、旧任务、收件解析。启用前单独核对权限、组件、费率及预算。
+5. 停用时先关新受理及外发，停止继续派发，排空或明确取消在途步骤。结果不明的调用按原调用号留待核账，不重发。核账后停论证执行器，保留可读历史、审计和费用。应用回退仅使用兼容 v19 且隔离用途的版本，禁止旧备份覆盖新记录。物理降级仅用于一次性隔离空测试库。
+
 ## v18_reasoning
 
 日常库支持从 `v14_legal`、`v16_mining` 或 `v17_fact_link` 显式升至 `v18_reasoning`。Alembic 按顺序执行缺少的步骤。演练库继续用 `v15_agents`，不得安装日常分支或使用 `heads`。默认桌面启动不负责这次升级。

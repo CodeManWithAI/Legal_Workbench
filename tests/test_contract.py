@@ -67,7 +67,11 @@ def test_all_routes():
         "POST /cases/{case_id}/ai-runs/{run_id}/" + action
         for action in ("cancel", "resume")
     }
-    assert all(v["status"] in (200, 201) for v in organization.values())
+    assert {k for k, v in organization.items() if v["status"] == 202} == {
+        "POST /cases/{case_id}/organization/arguments/runs" + suffix
+        for suffix in ("", "/{id}/control")
+    }
+    assert all(v["status"] in (200, 201, 202) for v in organization.values())
     assert all(example["status"] in (200, 201) for example in extension.values())
     assert cases["GET /cases"]["data"] == {"items": [], "next_cursor": None, "total": 0}
     for status in ["404", "503"]:

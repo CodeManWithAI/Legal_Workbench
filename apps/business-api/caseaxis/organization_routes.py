@@ -5,6 +5,10 @@ from functools import wraps
 from fastapi import Request
 
 from . import (
+    argument_decisions,
+    argument_practice,
+    argument_scope,
+    arguments,
     evidence_graph,
     fact_generation,
     ledger,
@@ -21,6 +25,19 @@ from .protocol import PREFIX, Problem
 
 BASE = PREFIX + "/cases/{case_id}/organization/"
 ROUTES = [
+    ("POST", "arguments/runs/{id}/practice", None, argument_practice.argument_practice, 201),
+    ("POST", "arguments/runs/{id}/parts/{part_id}/revisions", None, argument_decisions.argument_revision, 201),
+    ("POST", "arguments/runs/{id}/issues/{issue_id}/actions", None, argument_decisions.argument_action, 201),
+    ("POST", "arguments/runs/{id}/issues/{issue_id}/dispositions", None, argument_decisions.argument_disposition, 200),
+    ("POST", "arguments/runs/{id}/decisions", None, argument_decisions.argument_decision, 200),
+    ("GET", "arguments/options", None, arguments.argument_options, 200),
+    ("POST", "arguments/plans", None, argument_scope.argument_plan, 201),
+    ("POST", "arguments/drafts", None, argument_scope.argument_draft, 201),
+    ("GET", "arguments/runs", None, arguments.argument_history, 200),
+    ("POST", "arguments/runs", None, arguments.argument_start, 202),
+    ("GET", "arguments/runs/{id}", None, arguments.argument_detail, 200),
+    ("POST", "arguments/runs/{id}/control", None, arguments.argument_control, 202),
+    ("GET", "arguments/runs/{id}/sources/{alias}", None, arguments.argument_source, 200),
     ("GET", "reasoning", None, reasoning.reasoning_view, 200),
     ("POST", "reasoning", None, reasoning.reasoning_create, 200),
     ("POST", "reasoning/{id}/edit", None, reasoning.reasoning_edit, 200),

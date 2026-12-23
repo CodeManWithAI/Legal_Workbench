@@ -19,7 +19,7 @@ from .team import ACTIONS
 LOG = logging.getLogger("caseaxis")
 
 
-def inputs(db, row):
+def owner_workspace(db, row):
     actor = db.execute(
         text("""SELECT a.id uid, f.id mid FROM case_member m
         JOIN firm_member f ON f.id=m.membership_id AND f.firm_id=m.firm_id
@@ -42,6 +42,11 @@ def inputs(db, row):
     op.cid, op.viewer, op.manager = row.case_id, row.owner_id, True
     op.actions = list(ACTIONS)
     op.load()
+    return op
+
+
+def inputs(db, row):
+    op = owner_workspace(db, row)
     plan, graph = mining.snapshot(op)
     if plan["version"] != row.version or [x["id"] for x in plan["sources"]] != row.source_ids:
         raise Problem(412)

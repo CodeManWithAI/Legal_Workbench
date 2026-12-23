@@ -275,11 +275,26 @@ class Workspace(Intake):
             from .reasoning import authorize
 
             authorize(self)
+        argument_action = self.action.startswith("org_argument_")
+        if argument_action:
+            from . import argument_scope
+
+            argument_scope.authorize(self)
+            if self.action == "org_argument_practice":
+                from . import argument_practice
+
+                if not argument_practice.allowed(self):
+                    raise Problem(404)
+            for name in ("part_id","issue_id"):
+                if name in self.ctx.request.path_params:
+                    self.path += "/" + str(as_id(self.ctx.request.path_params[name]))
         old = self.replay() if self.writing else None
         if old:
             # 要件可先记缺口，暂无材料时仍应能重试。已在重放前复核主办身份。
-            if old["items"] or not reasoning_action:
+            if old["items"] or not (reasoning_action or argument_action):
                 self.allowed(old["items"], action)
+            if self.action == "org_argument_plan":
+                return argument_scope.replay_plan(self, old["result"])
             return old["result"]
         with self.db.begin_nested():
             result = handler(self, key, self.body)
@@ -297,7 +312,9 @@ class Workspace(Intake):
                         if a in self.grants
                     ],
                 )
-                self.record({"items": sorted(self.used), "result": result})
+                # 预检回包有原文。只审计编号，重试须从获权的计划重建。
+                receipt = {"plan_id": result["plan_id"]} if self.action == "org_argument_plan" else result
+                self.record({"items": sorted(self.used), "result": receipt})
                 auth.touch(self.ctx)
             elif self.action != "org_browse":
                 self.record({})
