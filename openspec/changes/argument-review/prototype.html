@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';form-action 'none'">
+<title>争点审查 · 案轴 V0.8 交互原型</title>
+<style>
+*{box-sizing:border-box}
+:root{--pine:#113c37;--teal:#106b60;--line:#d6e1dd;--red:#a5372a;--muted:#5d716d;--bg:#f2f6f4;--mint:#e1f2ec}
+body{margin:0;font:14px/1.65 "Microsoft YaHei",sans-serif;background:var(--bg);color:#172f2c;overflow-wrap:anywhere}
+h1,h2,h3,p{margin:0}h1,h2,.serif{font-family:"Songti SC",SimSun,serif;font-weight:700}h1{font-size:26px}h2{font-size:19px;line-height:1.5}h3{font-size:14px}small,.muted{color:var(--muted);font-size:12px}
+b,.teal{color:var(--teal)}.red{color:var(--red)}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid #c8d7d2;border-radius:7px;background:white;padding:8px 13px;min-width:0;max-width:100%}
+button,summary{cursor:pointer}button:hover{color:var(--teal);border-color:var(--teal);background:#edf7f3}button:disabled{cursor:default;opacity:.48}
+button.primary{background:var(--teal);color:white;border-color:var(--teal);font-weight:600}button.primary:hover{background:#08574f}
+button.text{border:0;background:none;color:var(--teal);font-weight:bold;padding:4px 0}
+button.text:hover{text-decoration:underline}
+:focus-visible{outline:3px solid #d69c39;outline-offset:2px}
+label{display:grid;gap:5px;font-weight:bold}label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px;font-weight:400}input,textarea,select{font-weight:400;width:100%}input[type=checkbox]{width:16px;height:16px;accent-color:var(--teal)}textarea{resize:vertical;min-height:78px}
+.flex,.between,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.between{justify-content:space-between}.actions{justify-content:flex-end}
+.grid{display:grid;gap:14px;min-width:0}.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+header{display:flex;align-items:center;gap:20px;background:white;border-bottom:1px solid var(--line);font-size:13px;padding-right:24px}
+.brand{width:227px;display:flex;align-items:center;gap:10px;background:#103a35;color:white;padding:13px 23px;line-height:1.1;letter-spacing:.5px;font-size:22px;font-weight:bold}
+.brand span{display:block;font:10px/1.3 sans-serif;letter-spacing:1.3px;margin-top:4px;color:#c5e6de}
+.initial{background:var(--mint);color:var(--pine);width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center}
+.grow{flex:1}
+.frame{display:grid;grid-template-columns:227px minmax(0,1fr);min-height:calc(100vh - 69px)}
+nav{background:linear-gradient(#103a35,#102c2c);padding:20px 14px;color:#fff}
+nav small,nav .muted{color:#afd2c9}
+.case{border-top:1px solid #39605a;padding:18px 9px 20px}
+.case strong{display:block;font-size:16px}
+nav button{display:block;width:100%;text-align:left;border:none;background:none;color:#d8ebe6;margin-bottom:6px;padding:12px}
+nav button:hover{background:#23504b;color:white}nav button.on{background:#d8f1ea;color:var(--pine)}
+nav button small{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+nav button.on small{color:#295548}
+nav h3{padding:9px;font-weight:500;letter-spacing:1px;font-size:12px;color:#a8ccc2}
+nav .fine{border-top:1px solid #365a54;margin:20px 9px;padding-top:20px;font-size:13px;color:#c6ded9}nav .fine p{margin:7px 0 15px}
+main{padding:21px 25px;max-width:1650px;margin:0 auto;width:100%;min-width:0}
+.modes{display:flex;align-items:center;gap:6px;background:#e3ebe8;border-radius:10px;padding:4px}
+.modes button,.tabs button{padding:7px 12px;border:none;background:none;color:#4b645f;font-size:13px}
+.modes .on{background:white;color:var(--teal);font-weight:bold;box-shadow:0 1px 4px #001e171b}
+.modes em{font-size:10px;color:#855829;font-style:normal;margin-left:5px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,29%);gap:16px;margin:18px 0;align-items:start}
+.card{background:white;border:1px solid var(--line);border-radius:12px;min-width:0;box-shadow:0 1px 2px #16453606;padding:20px}
+.pad{padding:14px 16px;border-radius:8px;background:var(--bg)}
+.pill,.risk,.warn{display:inline-block;background:var(--mint);color:#126557;font-size:12px;padding:2px 8px;font-weight:500;border-radius:5px;white-space:nowrap}
+.risk{color:var(--red);background:#f9e4df}.warn{background:#faeccc;color:#895611}
+.tabs{display:flex;gap:14px;border-bottom:1px solid var(--line)}
+.tabs button{border-bottom:3px solid transparent;border-radius:0;padding:5px 3px 10px;font-size:14px}
+.tabs button.on{border-color:var(--teal);font-weight:bold;color:var(--teal)}
+.tabs button:hover{background:var(--bg)}
+.box{padding:14px;border:1px solid var(--line);border-radius:9px;display:grid;gap:9px;align-content:start;min-width:0}
+.box.pos{border-top:3px solid var(--teal)}.box.neg{border-top:3px solid #bd694c}
+.box p{line-height:1.8}.ref{background:#eef5f2;border:1px solid #cfdfd8;color:var(--teal);padding:3px 8px;font-size:12px}
+.ref.on{border-color:var(--teal);background:var(--mint)}
+.strip{padding:10px 13px;border-radius:7px;border-left:3px solid #cd9341;background:#fff7e7;color:#734916;font-size:13px}
+.response{border-left:3px solid var(--teal);padding-left:13px}
+hr{border:0;border-top:1px solid var(--line);margin:0}
+aside{position:sticky;top:15px}
+.paper{background:#fffcf5;padding:22px 18px;box-shadow:0 1px 5px #37210e13;border:1px solid #e8e1d4;line-height:2;display:grid;gap:20px;font-family:SimSun,serif;color:#392e25}
+.paper h2{text-align:center;letter-spacing:3px}.paper small{color:#887762;font:11px sans-serif}.paper mark{background:#ffe294;padding:3px}
+.amounts{display:grid;gap:7px}.amounts span{display:flex;justify-content:space-between}
+.amounts i{display:block;width:100%;border-radius:4px;height:7px;background:#2a8074}.amounts i.split{background:linear-gradient(90deg,#80b5a9 89.06%,#e5b156 89.06%)}
+details{border:1px solid var(--line);border-radius:8px;padding:11px 14px}summary{font-weight:600}summary .pill,summary .risk,summary .warn{float:right}
+details[open] summary{margin-bottom:12px}details .grid{gap:9px}.checks{gap:8px}
+dialog{width:min(520px,94vw);border:1px solid var(--line);border-radius:14px;color:inherit;padding:24px;max-height:90dvh}dialog::backdrop{background:#092f2990}
+footer{color:var(--muted);font-size:12px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#143b36;color:white;border-radius:9px;padding:12px 18px;box-shadow:0 4px 20px #0002;z-index:2}
+#toast:empty{display:none}
+@media(max-width:1220px){.frame{grid-template-columns:196px minmax(0,1fr)}.brand{width:196px}main{padding:18px}.card{padding:16px}.layout{gap:12px}}
+@media(max-width:1080px){.layout{grid-template-columns:minmax(0,1fr)}aside{position:static}.paper{padding:17px}.modes{flex-wrap:wrap}}
+@media(max-width:760px){header{gap:10px;padding-right:12px}.brand{width:auto;padding:9px 13px;font-size:17px}.brand svg{width:21px}.crumb,.identity,.fine{display:none}.frame{display:block}nav{padding:10px 12px}.case{border:0;padding:0 3px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}.case strong{font-size:14px}nav h3,.case p{display:none}.navs{display:flex;gap:6px}nav button{padding:9px;margin:0;font-size:12px}nav button small{font-size:11px}main{padding:14px 11px}h1{font-size:22px}h2{font-size:17px}.card{padding:14px}.two{grid-template-columns:1fr}.tabs{gap:8px;justify-content:space-between}.tabs button{font-size:13px}.modes{width:100%;gap:3px}.modes button{flex:1;padding:6px 3px;font-size:13px}.modes em{display:block;margin:0}.layout{margin-top:12px}.pill,.warn,.risk{font-size:11px}.grid{gap:11px}.actions button{flex:auto}dialog{padding:16px}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><svg width="28" height="36" viewBox="0 0 28 36" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="5" width="23" height="28" rx="4"/><path d="M6 12h13M6 19h20M6 26h13M13 1v34"/></svg><div>案轴<span>CASEAXIS</span></div></div>
+<div class="crumb">法律研究　 /　 <b>法律论证</b></div><span class="grow"></span><span class="warn">V0.8　合成评审原型</span><div class="identity flex"><span class="initial">林</span>林知远 · 主办</div>
+<button onclick="preflight()">范围与预算</button>
+</header>
+<div class="frame">
+<nav id="nav"></nav>
+<main>
+<div class="between">
+<div><h1>争点审查</h1><small>快照 S03　·　2026-12-23 09:30　·　仅本机预览</small></div>
+<div id="modes" class="modes"></div>
+</div>
+<div class="layout"><section class="grid" id="center"></section><aside id="evidence" class="card grid" tabindex="-1"></aside></div>
+<footer class="between">合成示例 · 未连接模型、案件库或任务系统 · 输入仅保留在本页，刷新即清除<button class="text" onclick="location.reload()">重置演示</button></footer>
+</main>
+</div>
+<div id="toast" role="status"></div>
+<dialog id="modal"></dialog>
+<script>
+const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';')
+const issues=[
+{title:'借款是否足额交付',element:'实际交付金额',risk:'重大',why:'直接关系请求本金的金额范围',gap:'缺少差额对应的付款记录或收款确认',claim:'借条载明 64 万元，银行回单记载转账 57 万元。两项记录可用于核对借款金额及部分付款线索。',challenge:'回单金额比借条少 7 万元。若只凭这两处记载，如何说明全部款项均已交付？',answer:'分别说明约定金额和已见转账金额。暂不主张回单能够单独证明足额交付，7 万元差额另行核查。',follow:'是否有其他分笔转账记录，或收款人确认这笔差额的材料？',strategy:'重新核对本金请求范围和分笔证据对应关系。'},
+{title:'回单能否对应本案',element:'款项归属与借贷关系',risk:'高风险',why:'影响已见转账与本笔借款的对应关系',gap:'未见转账用途与双方完整沟通',claim:'借条与银行回单可并列核查。回单载有付款金额，款项与本案的对应关系待证。',challenge:'回单节选未显示用途，凭什么把 57 万元归入这笔借款？',answer:'目前仅能定位转账记载，仍需核对付款账户、日期和完整备注。',follow:'能否提供指向这张借条的付款安排或收款确认？',strategy:'复查证据归属，再决定是否将这笔流水作为交付依据。'}
+]
+const refs=[
+['E01','借条','第 1 页 · 第 2 行','借款金额','人民币陆拾肆万元整（¥640,000.00）','仅说明借条记载，实际交付仍须核对。'],
+['E02','银行回单','第 1 页 · 金额栏','转账金额','人民币 570,000.00 元','未展示完整用途和收款确认。'],
+['L01','模拟规范','演示版 · 第十二条','核查提示','分别核对借贷合意与交付依据','仅供演示条款定位。无真实法源，适用时点及效力待核。']
+]
+
+let idx=0,mode=0,tab=0,round=0,doc=1,zoom=1,sourceY=0
+const modes=['标准检查','有限交锋','互动演练'], routes=['补证','事实核实','法律依据复核','论证修订']
+const entries={},rehearsals=[{},{}],limits=[1,2,2]
+const item=()=>issues[idx], current=()=>entries[[idx,mode,round]]??={}, practice=()=>rehearsals[idx]
+let timer
+function notify(txt){$('toast').textContent=txt;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',3600)}
+function show(content){$('modal').innerHTML='<div class="grid">'+content+'</div>';$('modal').showModal()}
+function closeBtn(){return '<button type="button" onclick="$(\'modal\').close()">取消</button>'}
+function chips(...nums){return '<div class="flex">'+nums.map(n=>'<button class="ref" onclick="locate('+n+')">'+refs[n][0]+' · '+refs[n][1]+' ↗</button>').join('')+'</div>'}
+function locate(n){sourceY=scrollY;doc=n;renderSource();if(innerWidth<=1080)$('evidence').scrollIntoView({block:'start'})}
+function renderSource(){
+const [id,name,pos,k,v,hint]=refs[doc]
+$('evidence').innerHTML=`<div class="between"><h2>原文回查</h2><small>快照 S03</small></div>
+<div class="flex">${refs.map(([id,title],n)=>`<button class="ref ${doc===n?'on':''}" onclick="doc=${n};renderSource()">${id} ${title}</button>`).join('')}</div>
+<div class="between"><strong>${name} · v1</strong><small>${pos}</small></div>
+<div class="paper" style="font-size:${zoom}em"><small>CASEAXIS　/　合成摘录</small><h2>${name}</h2><div>${k}<br><mark>${v}</mark></div><small>${id}　·　演示片段　 /　 01</small></div>
+<div class="between"><button class="text" onclick="zoom=zoom===1?1.3:1;renderSource()">${zoom===1?'放大摘录':'恢复大小'}</button><button class="text" onclick="scrollTo(0,sourceY)">返回争点 ↑</button></div>
+<p class="muted">${hint}</p><hr>
+<h3>金额对照　<small>单位 · 万元</small></h3>
+<div class="amounts"><span>借条记载<b>64</b></span><i></i><span>回单记载<b>57</b></span><i class="split"></i></div>
+<div class="strip">差额 7 万元待核。现有记录无法说明差额是否交付。</div>`
+}
+function preflight(next=mode){
+show(`<h2>确认范围与预算</h2><div class="pad"><b>${modes[next]}</b> · 原告视角 · 相对方为被告 · ${item().title}<br>主办 · 仅演示授权范围 · S03<br>截止 2026-12-23 09:30</div>
+<div><h3>固定材料 · 同版输入</h3>E01 借条 v1、E02 银行回单 v1<br>L01 模拟规范 v1 · 无真实法律效力<br>要件矩阵 v2 · 仅核对材料记载</div>
+<div class="strip">未取得对方答辩材料，付款用途、差额和适用法源仍待核。请勿输入真实案情。</div>
+<p>${next===2?'独立模拟开庭 · 只练习我方材料，先答再追问':next===1?'扩展预览 · 仅剩余疑问影响结论时继续追问':'标准检查 · 一次质疑和回应，独立核对七项'}</p>
+<label>本争点轮数上限<select id="cap"><option value="1">1 轮</option>${next?'<option value="2" '+(limits[next]===2?'selected':'')+'>2 轮</option>':''}</select></label>
+<p>仅回看固定样例 · 费用上限 0 元 · 外部调用 0 次<br><small>触及上限时停止，保留未覆盖事项。演练不计入证据挖掘批次。</small></p>
+<div class="actions">${closeBtn()}<button class="primary" onclick="limits[${next}]=+$('cap').value;$('modal').close();switchMode(${next})">确认并预览</button></div>`)
+}
+function switchMode(n){mode=n;tab=round=0;render()}
+function view(n){tab=n;render()}
+function render(){
+$('toast').textContent=''
+let q=item(),r=current()
+$('nav').innerHTML=`<div class="case"><small>CA-2026-0001 · 合成案</small><strong>民间借贷纠纷</strong><p>原告 · 请求返还本金 64 万元</p></div>
+<h3>争议焦点　02</h3><div class="navs">${issues.map((s,i)=>`<button class="${idx===i?'on':''}" onclick="idx=${i};round=0;tab=0;render()"><small>0${i+1} <span class="risk">${s.risk}</span></small><strong>${s.title}</strong></button>`).join('')}</div>
+<div class="fine"><small>对应要件</small><p>${q.element}</p><small>举证责任 · 待核</small><p>核对主张交付一方的依据，结合适用规则及例外另行判断。</p><small>未决问题</small><p>${q.gap}</p><small>当前范围</small><p>2 份合成材料<br>1 条模拟法源<br>0 份对方答辩</p></div>`
+$('modes').innerHTML=modes.map((n,i)=>`<button class="${mode===i?'on':''}" onclick="${i?'preflight('+i+')':'switchMode(0)'}">${n}${i?'<em>扩展预览</em>':''}</button>`).join('')
+$('center').innerHTML=`<div class="card grid">
+<div class="between"><div class="flex"><span class="risk">${q.risk}</span><h2>${q.title}</h2></div><small>A00${idx+1}　·　${mode===2?'隔离演练':r.decision||'待主办处理'}</small></div>
+${mode===2?court():`
+<p class="muted">风险理由 · ${q.why}　 /　 正反论证 v${round+1}</p>
+${mode===1?`<div class="pad between"><b>扩展预览 · 轮次回看</b><div class="flex"><button class="${round?'':'primary'}" onclick="round=0;render()">首轮质疑</button><button onclick="diff()">补证比较</button><button ${limits[1]<2?'disabled':''} class="${round?'primary':''}" onclick="round=1;render()">第 2 轮追问</button></div><small>${limits[1]<2?'已达 1 轮上限，追问未执行。':'核心交付疑问仍影响请求范围，追加一次追问后停止。'}</small></div>`:''}
+<div class="tabs">${['正反对照','中立审查 · 7','主办决定'].map((t,n)=>`<button class="${tab===n?'on':''}" onclick="view(${n})">${t}</button>`).join('')}</div>
+${[compare,neutral,decide][tab]()}`}</div>`
+renderSource()
+}
+function diff(){
+show(`<h2>补证前后比较 · 扩展预览</h2><div class="box">S03　已核快照<br>借条 64 万元，回单 57 万元。7 万元待核。</div><div class="box">S04　假设收到补件 · 未核验<br>未引入新的事实或金额。补件需经主办核验后才能用于新的分析。</div><div class="strip">待复核范围 · ${item().element}、双方论证与中立审查、原方案。原记录保留。</div><button onclick="$('modal').close()">返回原争点</button>`)
+}
+function compare(){
+const q=item(),r=current()
+return `<div class="pad between"><strong>对方实际主张</strong><span class="muted">尚未取得对方答辩材料 · 以下为模拟抗辩</span></div>
+<div class="grid two"><div class="box pos"><div class="between"><b>我方论证</b><small>P0${idx+1} · v${round+1}</small></div><p>${round?q.answer:q.claim}</p>${chips(0,1)}<small>直接依据 · 仅限原文记载</small></div>
+<div class="box neg"><div class="between"><strong class="red">模拟${round?'追问':'抗辩'}</strong><small>A00${idx+1} · v${round+1}</small></div><p>${round?q.follow:q.challenge}</p>${chips(1,0)}<small>根据材料推断 · 以现有节选为限</small></div></div>
+<div class="response grid"><div class="between"><h3>我方逐项回应</h3><button class="text" onclick="revise()">修订回应</button></div><p>${esc(r.answer||(round?'目前无法补充回答。'+q.gap+'，申请核查。':q.answer))}</p></div>
+<div class="strip">剩余缺口 · ${q.gap}</div>
+<details><summary>检查范围与未完成项</summary><p>已查有发现 · 事实、证据、请求与计算</p><p>未完成 · 法律关系及举证责任缺核验资料，法律适用缺真实法源，程序事项未纳入本次范围。</p></details>
+<div class="between"><button onclick="transfer(0)">转办预览</button><button class="primary" onclick="view(1)">查看中立审查 →</button></div>`
+}
+function revise(){
+show(`<h2>修订我方回应</h2><p>原答 · ${round?'目前无法补充回答。'+item().gap+'，申请核查。':item().answer}</p><label>新回应<textarea id="amend">${esc(current().answer||(round?'目前无法补充回答。'+item().gap+'，申请核查。':item().answer))}</textarea></label><p class="muted">保留原质疑和原答。修订后旧审查仅供回看。</p><div class="actions">${closeBtn()}<button onclick="if($('amend').value.trim()){current().answer=$('amend').value.trim();current().decision='需复核';$('modal').close();render()}">保存演示修订</button></div>`)
+}
+function neutral(){
+const q=item()
+const checks=[
+['事实完整性','资料不足','双方均未取得完整付款记录。','核对交易明细及完整上下文。',1],
+['表述准确性','通过','正方区分两处记载，模拟反方以问题形式提出缺口。','保留原文金额与限定语。',3],
+['证据充分性','发现问题',q.gap+'。模拟质疑也无法证明相反事实。','调取完整付款记录与收款确认。',0],
+['反向风险','资料不足','我方需核对差额，模拟反方也应保留借条所载金额。','同时列出两项依据，另查其他付款安排。',0],
+['法律适用','资料不足','双方均缺少已核验的适用法源。','复核条文、适用时点和例外。',2],
+['举证责任','资料不足','责任判断依据尚未核实，不推定责任转移。','按争点和请求核验责任前提。',2],
+['论证一致性','通过','双方均保留待核事项，未由金额差异断定未付款。','后续修订需保留证明范围。',3]]
+return `<p>独立核对正反两稿 · S03 · 第 ${round+1} 版</p>
+${current().answer?'<div class="strip">回应已修订，原审查仅供回看，新版尚未执行。</div>':''}
+<div class="grid checks">${checks.map(([title,state,why,fix,n],i)=>`<details ${i===2?'open':''}><summary><span class="${state==='通过'?'pill':state==='发现问题'?'risk':'warn'}">${state}</span>0${i+1}　${title}</summary><div class="grid"><p>${why}</p><p class="muted">建议 · ${fix}</p>${n===2?chips(2):chips(0,1)}<button class="text" onclick="transfer(${n})">转${routes[n]} →</button></div></details>`).join('')}</div>
+<div class="actions"><button onclick="transfer(0)">四类问题转办</button><button class="primary" onclick="view(2)">主办决定 →</button></div>`
+}
+
+function transfer(n){
+const r=current()
+show(`<h2>问题转办预览</h2><p>${item().title} · ${item().gap}</p><label>办理方向<select onchange="transfer(+this.value)">${routes.map((name,i)=>`<option value="${i}" ${i===n?'selected':''}>${name}</option>`).join('')}</select></label>
+<div class="pad">${['查找分笔回单及收款确认，逐笔核对归属。','核对原件和交易双方身份，保留待核状态。','核验适用规则版本、时点与例外条件。','限定正反双方的论证范围，重新审查。'][n]}</div>
+<p>${r.tasks?.[n]?'已有关联草稿 · '+esc(r.tasks[n]):'同一问题暂无关联草稿'}</p>
+<label>拟办人<select id="owner"><option>林知远 · 主办</option><option>许律师 · 协办（模拟）</option></select></label><label>计划日期<input type="date" value="2026-12-28" id="due"></label>
+<small>只保留本页预览，不派单、不授予权限或设置正式期限。</small>
+<div class="actions">${closeBtn()}<button class="primary" onclick="(current().tasks??={})[${n}]=$('owner').value+' · '+$('due').value;$('modal').close();render();notify('已保留转办预览，未派单')">保留预览</button></div>`)
+}
+function decide(){
+const r=current()
+return `<div class="strip">尚待核实 · ${item().gap}</div>
+<div class="flex">${routes.map((name,i)=>`<button onclick="transfer(${i})">${name}${r.tasks?.[i]?' · 已拟':''}</button>`).join('')}</div>
+<label>对模拟质疑的处理<select id="decision">${['采纳核查建议','修改','驳回','暂缓'].map(d=>'<option '+(d===r.decision?'selected':'')+'>'+d+'</option>').join('')}</select></label>
+<label>处理理由<textarea id="reason" placeholder="说明适用范围和剩余风险，仅填合成内容">${esc(r.reason)}</textarea></label>
+<div class="between"><small>林知远 · 当前争点 · 第 ${round+1} 版</small><button class="primary" onclick="record()">记录主办决定</button></div>
+${r.history?.map(t=>'<p class="muted">'+esc(t)+'</p>').join('')||''}
+<hr><h3>策略再评估 · 影响预览</h3><p>${item().strategy}</p>
+<div class="grid two"><div class="box"><b>维持原请求，继续补证</b>待补强 · 付款归属与差额尚未核实。</div><div class="box"><b>分项陈述，保留待核部分</b>需复核 · 分别说明已有记载和未决事项。</div></div>
+<button onclick="impact()">预览再评估范围</button>`
+}
+function record(){
+const r=current(),v=$('reason').value.trim()
+if(!v)return notify('请先填写处理理由')
+r.reason=v;r.decision=$('decision').value;(r.history??=[]).push(r.decision+' · '+v)
+render();notify('本页已记录决定，未修改案件')
+}
+function impact(){show(`<h2>策略再评估</h2><p>原争点 → ${item().element} → 正反论证 → 中立审查 → 方案比较</p><div class="strip">尚无经核验的新材料。旧稿保留，任务完成不会自动改变事实或策略。</div>
+<label>复核强度<select id="degree"><option>轻量 · 仅复核当前争点</option><option>标准 · 复核关联请求与两套方案</option></select></label>
+<small>仅预览影响范围 · 0 元 · 不重算、不外发</small><button class="primary" onclick="$('modal').close();notify($('degree').value+'，未发起重算')">核对范围并返回</button>`)}
+function court(){
+const q=item(),p=practice(),step=p.answers?.length||0
+return `<div class="strip">模拟开庭 · 扩展预览　独立记录，不回写事实或真实抗辩。请勿输入真实案情。</div>
+<h3>我方举证 · 原告视角</h3><p>${q.claim}</p>${chips(0,1)}
+<details><summary>陈述与举证准备</summary><div class="grid"><label>我方出示材料<select onchange="practice().proof=this.value;locate(+this.value)"><option value="0">E01 借条</option><option value="1" ${p.proof==='1'?'selected':''}>E02 银行回单</option></select></label><label>我方陈述及证明目的<textarea oninput="practice().claim=this.value" placeholder="练习说明主张、适用条件和依据">${esc(p.claim)}</textarea></label><small>仅供本场回看。未取得对方提交的材料，不能模拟其实际质证意见。</small></div></details>
+${(p.answers||[]).map((s,i)=>`<div class="pad"><b>${i?'模拟追问':'模拟反方'}</b><p>${i?q.follow:q.challenge}</p><hr><p>我方回应 · ${esc(s)}</p></div>`).join('')}
+${p.end||step>=limits[2]?`<h2>演练复盘</h2><p>${p.claim?'演练陈述 · '+esc(p.claim)+' · '+refs[+(p.proof||0)][0]+'<br>':''}已回应 ${step} 轮 · ${step>=limits[2]?'达到轮次上限':'律师主动结束，未答部分保留'} · 0 元</p><div class="box"><h3>按固定材料独立核对</h3><p>${q.gap}。请对照 E01 和 E02，检查回答是否把凭证记载当作最终结论。</p><small>仅为预设复盘提纲，不对输入内容自动评判。</small></div><button onclick="rehearsals[idx]={};render()">重新练习</button>`:
+`<div class="box neg"><strong class="red">模拟${step?'追问':'反方'} · 第 ${step+1} 轮</strong>${step?q.follow:q.challenge}</div>
+<label>我方回应<textarea id="reply" oninput="practice().draft=this.value" placeholder="可引用 E01、E02，说明已知范围或保留待核">${esc(p.draft)}</textarea></label>
+<div class="between"><button onclick="practice().end=true;render()">结束并复盘</button><button class="primary" onclick="answer()">${step+1<limits[2]?'提交回应并追问':'提交并复盘'}</button></div>
+<small>仅对仍有材料缺口的争点追问一次。可随时结束。</small>`}
+`
+}
+function answer(){const p=practice(),s=$('reply').value.trim();if(!s)return notify('请先填写回应或结束演练');(p.answers??=[]).push(s);p.draft='';render()}
+render()
+</script></body></html>

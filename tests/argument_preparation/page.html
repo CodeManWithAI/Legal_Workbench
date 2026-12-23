@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>案轴 · V0.8 验收准备</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ee;color:#203634;font:16px/1.7 "Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+header{background:#103f3d;color:white;border-top:5px solid #dda959}main,.wrap{max-width:1060px;margin:auto;padding:24px}
+h1,h2,h3,p{margin:0 0 12px}h1{font:600 clamp(23px,4vw,34px)/1.5 SimSun,serif;margin-top:10px}h2{font-size:21px}h3{font-size:17px;color:#865017}
+header small{letter-spacing:2px;color:#f1cb8a}section,details{background:white;padding:21px;border:1px solid #dbe1db;border-radius:10px;margin:16px 0}
+summary{cursor:pointer;font-weight:bold;color:#135e57}details[open]>summary{margin-bottom:16px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));margin:12px 0}
+.grid>*{min-width:0}article{padding:14px 16px;background:#f1f6f3;border-left:3px solid #609488;margin:10px 0}
+a{color:#12645c;text-underline-offset:4px}aside{padding:12px 16px;background:#fff1d6;color:#674416;border-left:4px solid #c58c33;margin:14px 0}
+input,textarea,select,button,.file{font:inherit;max-width:100%;border-radius:5px;padding:7px 11px;border:1px solid #aabdb7;background:white;color:inherit}
+textarea,select,input{width:100%;display:block;margin-top:5px}textarea{resize:vertical;min-height:92px}label,small{font-size:14px}
+button,.file{display:inline-block;background:#155e56;color:white;border:0;cursor:pointer;margin:4px 5px 4px 0;font-size:15px}
+button:hover,.file:hover{background:#214b43}button:disabled{opacity:.45;cursor:default}#bar{background:#f5f4ee;padding:8px 0;position:sticky;top:0;z-index:1}
+output{font-weight:bold;color:#a14516}.paper{display:none}.pre,.paper{white-space:pre-wrap}hr{border:0;border-top:1px solid #cad6d1;margin:22px 0}
+@media(max-width:600px){main,.wrap{padding:12px}section,details{padding:13px}#bar{position:static}.grid{grid-template-columns:1fr}}
+@media print{#bar,button,.file,textarea,input,select,.screen{display:none!important}.paper{display:block;color:#123f3a}details,section{padding:6px}label,article,h2,summary{break-inside:avoid}body,header{background:white;color:black}main,.wrap{padding:0}}
+</style>
+<header><div class="wrap"><small>案轴　/　V0.8　　验收准备　·　离线版 03</small><h1 id="title"></h1>仅供虚构材料演练　·　禁止录入真实案卷、账号或密钥</div></header>
+<main><div id="bar"></div><div id="root"></div><small>案轴 CaseAxis　/　2026 年 12 月　·　仅在本页处理，离开前请导出并核对文件。工作副本由负责人按权限隔离保管。</small></main>
+<script>
+'use strict';
+const cfg=/*PAYLOAD*/;
+const root=document.getElementById('root'),bar=document.getElementById('bar');
+document.title=document.getElementById('title').textContent=cfg.name;
+let data=Object.create(null),dirty=false;
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
+const grid=s=>'<div class="grid">'+s+'</div>';
+function field(k,label,opts){
+ const val=data[k]||'',attr=' data-k="'+esc(k)+'" autocomplete="off"';
+ const box=opts==='count'?'<input inputmode="numeric"'+attr+' value="'+esc(val)+'">':opts?
+ '<select'+attr+'><option value="">待填</option>'+opts.map(o=>'<option'+(val===o?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select>':
+ '<textarea'+attr+'>'+esc(val)+'</textarea>';
+ return '<label>'+esc(label)+box+'<span class="paper">'+esc(val||'—')+'</span></label>';
+}
+const fields=(p,labels)=>grid(labels.map((x,i)=>field(p+i,...(Array.isArray(x)?x:[x]))).join(''));
+const info=c=>c.id+'　'+c.type+' · '+c.side;
+function material(c){
+ return '<h3>'+esc(c.goal)+'</h3><small>独立虚构案 · v1　｜　仅限 2026 年 6 月 30 日 18 时（北京时间）前可见的节选，日期均为 2026 年。未提供法源原文。</small>'+
+ c.materials.map((x,i)=>'<article><b>S0'+(i+1)+'</b>　'+esc(x)+'</article>').join('');
+}
+const casesHtml=fn=>cfg.samples.map(c=>'<details><summary>'+info(c)+'</summary>'+material(c)+fn(c)+'</details>').join('');
+function rows(p,fn){
+ const count=Number(data[p+'rows']||1);
+ return '<div>'+Array.from({length:count},(_,i)=>fn(p+(i+1)+'_',i+1)).join('')+'</div><button data-add="'+esc(p)+'">＋ 加一条</button>';
+}
+function download(name,obj){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));
+ a.download=name+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+const fileBox=(id,label)=>'<label class="file">'+label+'<input style="display:none" type="file" accept=".json" id="'+id+'"></label>';
+const read=async f=>{if(!f||f.size>5000000)throw Error();return JSON.parse(await f.text())};
+function mark(flag=true){
+ dirty=flag;
+ document.getElementById('status').textContent=flag?'更改待导出':'请妥善保存 JSON 文件';
+}
+root.addEventListener('input',e=>{
+ const k=e.target.dataset.k;if(!k)return;
+ data[k]=e.target.value;e.target.nextElementSibling.textContent=data[k]||'—';mark();
+ if(typeof refresh==='function')refresh();
+});
+function repaint(){
+ const opened=[...root.querySelectorAll('details')].map(el=>el.open);
+ render();root.querySelectorAll('details').forEach((el,i)=>el.open=!!opened[i]);
+}
+root.addEventListener('click',e=>{
+ const p=e.target.dataset.add;if(!p)return;
+ const k=p+'rows',count=Number(data[k]||1);
+ if(count>=100)return alert('每组最多 100 条，请另存副本。');
+ data[k]=String(count+1);mark();repaint();
+});
+if(cfg.role!=='lead'){
+ bar.innerHTML='<button id="save">导出本页记录</button>'+fileBox('load','恢复本页记录')+'<button id="print">打印</button><small id="status"> 不自动保存，请导出 JSON</small>';
+ document.getElementById('save').onclick=()=>{
+  download(cfg.name+'-'+Date.now(),{format:'axis-prep-v1',role:cfg.role,data});mark(false);
+ };
+ document.getElementById('load').onchange=async e=>{
+  try{
+   const obj=await read(e.target.files[0]);
+   if(obj.format!=='axis-prep-v1'||obj.role!==cfg.role||!obj.data||typeof obj.data!=='object'||Array.isArray(obj.data)||
+    Object.entries(obj.data).some(([k,v])=>typeof v!=='string'||!(/^[A-Za-z0-9_]+$/).test(k)||k.endsWith('rows')&&!/^(100|[1-9]\d?)$/.test(v)))throw Error();
+   if(typeof validate==='function')validate(obj.data);
+   if(dirty&&!confirm('覆盖未导出的填写内容？'))return;
+   data=Object.assign(Object.create(null),obj.data);render();mark(false);
+  }catch{alert('无法恢复，请核对角色、版本和 JSON 内容。')}finally{e.target.value=''}
+ };
+ document.getElementById('print').onclick=()=>window.print();
+ window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true}});
+}
+let collapsed=[];
+window.onbeforeprint=()=>{collapsed=[...document.querySelectorAll('details:not([open])')];collapsed.forEach(el=>el.open=true)};
+window.onafterprint=()=>collapsed.forEach(el=>el.open=false);
+/*PROGRAM*/
+render();
+</script></html>
