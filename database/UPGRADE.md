@@ -1,4 +1,22 @@
-# V0.2 数据升级与恢复
+# 案轴数据升级与恢复
+
+## v18_reasoning
+
+日常库支持从 `v14_legal`、`v16_mining` 或 `v17_fact_link` 显式升至 `v18_reasoning`。Alembic 按顺序执行缺少的步骤。演练库继续用 `v15_agents`，不得安装日常分支或使用 `heads`。默认桌面启动不负责这次升级。
+
+1. 确认没有在途上传、解析、挖掘或其他写操作，停止日常应用，保留 PostgreSQL、Redis、MinIO。受限本机备份配置和证书、数据库自定义归档、原件各版本，核对版本号、字节数和 SHA-256。备份不得提交到 Git。
+2. 用 pg_restore 在新建的专用隔离库恢复，比较所有原表逐行汇总摘要。先在此副本按顺序演练升级并重复执行，复核原表、新表、外键和原件。v16 新增三张挖掘表，v17 新增 mining_fact_link 及复核定位约束，v18 新增 reasoning_element、reasoning_version、reasoning_basis。无历史回填或分析任务。
+3. 演练通过并确认日常库仍停写、版本和备份一致后，在主工程目录执行以下命令。中途失败先核对当前版本再决定是否重试。
+
+```powershell
+$env:PYTHONPATH="$PWD\apps\business-api;$PWD"
+& .\apps\business-api\.venv\Scripts\python.exe -c "from database.migrate import migrate; migrate('caseaxis','v18_reasoning')"
+if ($LASTEXITCODE) { throw "日常升级未完成" }
+& .\apps\business-api\.venv\Scripts\python.exe -m scripts.diagnose
+```
+
+4. 再次核对原表摘要、备份原件与对象版本，确认日常库没有 agent_flow，演练库没有 mining_run。重启应用并刷新网页，核对在任主办的「证据管理 → 证据挖掘」和「法律研究 → 要件矩阵」。
+5. 若新版应用需停用，暂停新受理，保留案件、复核记录、任务和审计，使用兼容当前库版本的程序恢复。禁止用旧快照覆盖新增记录或物理降级日常库。恢复副本中的案件数据同样受控，核验结束后只清理本次新建的临时库。
 
 ## v16_mining
 

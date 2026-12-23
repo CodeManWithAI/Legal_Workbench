@@ -77,11 +77,11 @@ def check_postgres(rt):
         conn.execute(text("INSERT INTO probe VALUES (:v)"), {"v": val})
         if conn.scalar(text("SELECT value FROM probe")) != val:
             raise ValueError
-        # v15 演练与 v16 挖掘从 v14 分叉。日常工作台可保留未启用挖掘的 v14。
+        # v15 仅用于隔离演练。日常工作台可分阶段启用挖掘、送核和要件矩阵。
         scripts = ScriptDirectory(str(ROOT / "database/migrations"))
         expected = (
             {"v15_agents"} if rt.db.url.database == "caseaxis_test_agent_lab"
-            else {"v14_legal", "v16_mining", "v17_fact_link"}
+            else {"v14_legal", "v16_mining", "v17_fact_link", "v18_reasoning"}
         )
         versions = conn.scalars(text("SELECT version_num FROM alembic_version")).all()
         if len(versions) != 1 or versions[0] not in expected or not scripts.get_revision(versions[0]):

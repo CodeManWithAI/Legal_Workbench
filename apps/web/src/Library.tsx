@@ -26,6 +26,7 @@ import { Retrieval } from './Retrieval'
 import { EvidenceGraph } from './EvidenceGraph'
 
 const EvidenceMining = lazy(() => import('./EvidenceMining'))
+const Reasoning = lazy(() => import('./Reasoning'))
 
 const originals = '原始文件',
   parsing = '解析与复核',
@@ -50,6 +51,7 @@ export function Library({ ctx, item }: IntakeProps) {
   const initial = localStorage.getItem(preference)
   const direct = param('view')
   const canMine = ctx.options.evidence_mining && item.actions.includes('manage')
+  const canReason = ctx.options.case_reasoning && item.actions.includes('manage')
   const [axis, setAxis] = useState(param('mode') === 'timeline')
   useEffect(() => {
     const sync = () => setAxis(param('mode') === 'timeline')
@@ -69,6 +71,7 @@ export function Library({ ctx, item }: IntakeProps) {
             ...(ctx.options.document_parsing ? [parsing] : []),
             ...(ctx.options.retrieval ? ['本案检索', '证据图谱'] : []),
             ...(canMine ? ['证据挖掘'] : []),
+            ...(canReason ? ['要件矩阵'] : []),
           ].includes(direct)
         ? direct
         : param('item')
@@ -448,7 +451,7 @@ export function Library({ ctx, item }: IntakeProps) {
   const page = back || view
   const receipt = param('batch') || data.items.find((d) => d.id === focus)?.submission_id
   const ledger = ['事实账本', '来源分组', '冲突核查'].includes(page)
-  const analysis = page === '证据图谱' || page === '证据挖掘'
+  const analysis = ['证据图谱', '证据挖掘', '要件矩阵'].includes(page)
   return (
     <div className={view === parsing ? 'review-library grid gap-2 min-w-0' : 'grid gap-4 min-w-0'}>
       <div className="min-w-0">
@@ -563,6 +566,13 @@ export function Library({ ctx, item }: IntakeProps) {
             />
           </div>
         )}
+      {page === '要件矩阵' && canReason && data.manager && (
+        <div hidden={!!back}>
+          <Suspense fallback={<p role="status">正在载入要件矩阵…</p>}>
+            <Reasoning {...props} lost={() => clear('要件依据或主办权限已变化，请重新载入。')} />
+          </Suspense>
+        </div>
+      )}
       {page === '证据图谱' && ctx.options.retrieval && (
         <div hidden={!!back}>
           <EvidenceGraph {...props} lost={() => clear('图谱依据或访问权限已变化，请重新载入。')} />

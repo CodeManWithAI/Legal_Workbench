@@ -104,8 +104,12 @@ export function Navigation({ ctx, detail, logout, back }: Props) {
     if (manager && (options.agent_lab || import.meta.env.VITE_AGENT_PORTAL)) {
       groups.push(['智能体演练', [['search', '智能体运行', tab('智能体运行')]]])
     }
-    if (manager && options.legal_research) {
-      groups.push(['法律研究', [['search', '法律检索', tab('法律检索')]]])
+    if (manager) {
+      const law: Destination[] = []
+      if (options.legal_research) law.push(['search', '法律检索', tab('法律检索')])
+      if (hasLibrary && options.case_reasoning)
+        law.push(['overview', '要件矩阵', library + '&view=要件矩阵'])
+      if (law.length) groups.push(['法律研究', law])
     }
     groups.push([
       '协作与管理',

@@ -1,4 +1,19 @@
 {
+  "GET /cases/{case_id}/organization/reasoning": {
+    "action": "reasoning_view", "status": 200
+  },
+  "POST /cases/{case_id}/organization/reasoning": {
+    "action": "reasoning_create", "status": 200
+  },
+  "POST /cases/{case_id}/organization/reasoning/{id}/edit": {
+    "action": "reasoning_edit", "status": 200
+  },
+  "POST /cases/{case_id}/organization/reasoning/{id}/decision": {
+    "action": "reasoning_decision", "status": 200
+  },
+  "POST /cases/{case_id}/organization/reasoning/{id}/task": {
+    "action": "reasoning_task", "status": 200
+  },
   "GET /cases/{case_id}/organization/mining": {
     "action": "mining_view", "status": 200
   },

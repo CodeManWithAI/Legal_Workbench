@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Badge, Button, Empty, Section } from './ui'
 import { tabs } from './Controls'
 import { CaseOverview } from './CaseOverview'
@@ -9,9 +9,10 @@ import { Intake } from './Intake'
 import { Team, permissions } from './Team'
 import { CaseTasks } from './CaseTasks'
 import { SemanticPolicy } from './SemanticPolicy'
-import { LegalResearch } from './LegalResearch'
 import { AgentRuns } from './AgentRuns'
 import { AgentPortal } from './AgentPortal'
+
+const LegalResearch = lazy(() => import('./LegalResearch').then(m => ({ default: m.LegalResearch })))
 
 const verbs: Record<string, string> = {
   legal_status: '查看法律检索状态',
@@ -21,6 +22,11 @@ const verbs: Record<string, string> = {
   legal_balance: '核对北大法宝积分',
   legal_receipt: '查看法律检索回执',
   legal_citations: '登记或核验公开引用',
+  org_reasoning_view: '查看要件矩阵',
+  org_reasoning_create: '新建法律要件',
+  org_reasoning_edit: '修订法律要件',
+  org_reasoning_decision: '审核法律要件',
+  org_reasoning_task: '派发要件补证任务',
   ai_submit: '提交测试任务',
   ai_resume: '继续处理任务',
   ai_cancel: '取消任务',
@@ -231,7 +237,9 @@ export function DetailsView({ ctx, detail }: { ctx: Context; detail: Details }) 
       )}
       {tab === '法律检索' &&
         (ctx.options.legal_research && m.actions.includes('manage') ? (
-          <LegalResearch key={ctx.user.membership_id + path} ctx={ctx} path={path} />
+          <Suspense fallback={<p role="status">正在载入法律检索…</p>}>
+            <LegalResearch key={ctx.user.membership_id + path} ctx={ctx} path={path} />
+          </Suspense>
         ) : (
           <Section title="当前不可用">此功能仅供启用法律检索的在任主办使用。</Section>
         ))}

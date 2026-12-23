@@ -4,7 +4,16 @@ from functools import wraps
 
 from fastapi import Request
 
-from . import evidence_graph, fact_generation, ledger, library, mining, origins, retrieval
+from . import (
+    evidence_graph,
+    fact_generation,
+    ledger,
+    library,
+    mining,
+    origins,
+    reasoning,
+    retrieval,
+)
 from .batch_review import batch_review
 from .intake_access import Transfer
 from .organization import serve
@@ -12,6 +21,11 @@ from .protocol import PREFIX, Problem
 
 BASE = PREFIX + "/cases/{case_id}/organization/"
 ROUTES = [
+    ("GET", "reasoning", None, reasoning.reasoning_view, 200),
+    ("POST", "reasoning", None, reasoning.reasoning_create, 200),
+    ("POST", "reasoning/{id}/edit", None, reasoning.reasoning_edit, 200),
+    ("POST", "reasoning/{id}/decision", None, reasoning.reasoning_decision, 200),
+    ("POST", "reasoning/{id}/task", None, reasoning.reasoning_task, 200),
     ("GET", "mining", None, mining.mining_view, 200),
     ("GET", "mining/{id}", None, mining.mining_view, 200),
     ("POST", "mining/start", None, mining.mining_start, 200),

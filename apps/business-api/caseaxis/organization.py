@@ -270,9 +270,16 @@ class Workspace(Intake):
             from .mining import authorize
 
             authorize(self)
+        reasoning_action = self.action.startswith("org_reasoning_")
+        if reasoning_action:
+            from .reasoning import authorize
+
+            authorize(self)
         old = self.replay() if self.writing else None
         if old:
-            self.allowed(old["items"], action)
+            # 要件可先记缺口，暂无材料时仍应能重试。已在重放前复核主办身份。
+            if old["items"] or not reasoning_action:
+                self.allowed(old["items"], action)
             return old["result"]
         with self.db.begin_nested():
             result = handler(self, key, self.body)
