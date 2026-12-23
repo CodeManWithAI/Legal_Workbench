@@ -23,6 +23,7 @@ import { inPage, markLabel, pageArea, sourceName, type Position } from './parsin
 import { ParsedSource } from './ParsedSource'
 import { Parsing } from './ParsingPane'
 import { Retrieval } from './Retrieval'
+import { EvidenceGraph } from './EvidenceGraph'
 
 const originals = '原始文件',
   parsing = '解析与复核',
@@ -63,7 +64,7 @@ export function Library({ ctx, item }: IntakeProps) {
             '来源分组',
             '冲突核查',
             ...(ctx.options.document_parsing ? [parsing] : []),
-            ...(ctx.options.retrieval ? ['本案检索'] : []),
+            ...(ctx.options.retrieval ? ['本案检索', '证据图谱'] : []),
           ].includes(direct)
         ? direct
         : param('item')
@@ -441,12 +442,13 @@ export function Library({ ctx, item }: IntakeProps) {
   const page = back || view
   const receipt = param('batch') || data.items.find((d) => d.id === focus)?.submission_id
   const ledger = ['事实账本', '来源分组', '冲突核查'].includes(page)
+  const analysis = page === '证据图谱'
   return (
     <div className={view === parsing ? 'review-library grid gap-2 min-w-0' : 'grid gap-4 min-w-0'}>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="font-bold mr-auto">{name}</h1>
-          {view !== parsing && (
+          {view !== parsing && !analysis && (
             <button
               className={link}
               onClick={() => {
@@ -457,7 +459,7 @@ export function Library({ ctx, item }: IntakeProps) {
               刷新
             </button>
           )}
-          {!ledger && (
+          {!ledger && !analysis && (
             <Button
               onClick={() =>
                 ctx.open(
@@ -469,7 +471,7 @@ export function Library({ ctx, item }: IntakeProps) {
             </Button>
           )}
         </div>
-        {ctx.options.document_parsing && !ledger && view !== parsing && view !== '本案检索' && (
+        {ctx.options.document_parsing && !ledger && !analysis && view !== parsing && view !== '本案检索' && (
           <details className="mt-2">
             <summary className={link}>办理指引与进度</summary>
             <p className="text-sm text-muted my-2">原件只读，人工整理不代表事实成立。</p>
@@ -555,6 +557,11 @@ export function Library({ ctx, item }: IntakeProps) {
             />
           </div>
         )}
+      {page === '证据图谱' && ctx.options.retrieval && (
+        <div hidden={!!back}>
+          <EvidenceGraph {...props} lost={() => clear('图谱依据或访问权限已变化，请重新载入。')} />
+        </div>
+      )}
       {ledger && (
         <div hidden={!!back}>
           <Ledger {...props} section={page} basis={basis} openFacts={() => switchTo('事实账本')} />

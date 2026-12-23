@@ -1,4 +1,8 @@
 {
+  "POST /cases/{case_id}/organization/evidence-graph": {
+    "action": "evidence_graph",
+    "status": 200
+  },
   "GET /cases/{case_id}/organization/retrieval/status": {
     "action": "retrieval_status",
     "status": 200

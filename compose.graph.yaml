@@ -1,0 +1,15 @@
+services:
+  graph:
+    image: neo4j:5.26.28-community
+    environment:
+      NEO4J_AUTH: neo4j/${CASEAXIS_NEO4J_PASSWORD:?missing graph password}
+      NEO4J_server_memory_heap_initial__size: 128m
+      NEO4J_server_memory_heap_max__size: 256m
+      NEO4J_server_memory_pagecache_size: 64m
+      NEO4J_server_bolt_enabled: "false"
+    ports:
+      - "127.0.0.1:${CASEAXIS_NEO4J_PORT}:7474"
+    volumes:
+      - graph_data:/data
+volumes:
+  graph_data:

@@ -44,7 +44,10 @@ class Transfer:
 class Intake(Operation):
     def prepare(self):
         r = self.ctx.request
-        read_post = ("org_browse", "parse_plan", "org_check_conflicts", "org_retrieve", "org_review_leads")
+        read_post = (
+            "org_browse", "parse_plan", "org_check_conflicts", "org_retrieve",
+            "org_review_leads", "org_evidence_graph",
+        )
         self.writing = r.method != "GET" and self.action not in read_post
         self.scope = actor(self.ctx, writing=self.writing)
         if self.action in read_post:

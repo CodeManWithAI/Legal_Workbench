@@ -26,6 +26,10 @@ def api_env(db, api):
     env = dict(os.environ, CASEAXIS_TEST_PORT=str(api), CASEAXIS_DB=db)
     if db == "caseaxis" and (ROOT / ".local/legal.enabled").is_file():
         env.setdefault("CASEAXIS_LEGAL_MCP", "enabled")
+    if db == "caseaxis":
+        from scripts.graph_stack import load_env
+
+        env.update(load_env())
     return env
 
 
@@ -55,6 +59,7 @@ def services(db="caseaxis", api=CFG["API_PORT"], web=CFG["WEB_PORT"]):
         wait_port(api, processes[0])
         env = env.copy()
         env.pop("CASEAXIS_LEGAL_MCP", None)
+        env.pop("CASEAXIS_NEO4J_PASSWORD", None)
         processes.append(
             subprocess.Popen(
                 ["node", "node_modules/vite/bin/vite.js", "--port", str(web)],

@@ -25,6 +25,7 @@ const paths = {
   add: 'M5 12h14 M12 5v14',
   logout: 'M11 4H4v16h7 M10 12h11 M17 8l4 4-4 4',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6',
+  graph: 'M5 12l13-7M5 12l13 7M7 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M20 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0M20 19a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
 }
 export type IconName = keyof typeof paths
 export function Icon({ name }: { name: IconName }) {
@@ -80,6 +81,7 @@ export function Navigation({ ctx, detail, logout, back }: Props) {
     if (hasLibrary) {
       evidence.push(['library', '原始材料', library + '&view=原始文件'])
       if (options.retrieval) evidence.push(['library', '本案检索', library + '&view=本案检索'])
+      if (options.retrieval) evidence.push(['graph', '证据图谱', library + '&view=证据图谱'])
       if (options.document_parsing)
         evidence.push(['info', '解析与复核', library + '&view=解析与复核'])
       if (manager || canArrange)
@@ -282,7 +284,7 @@ export function Navigation({ ctx, detail, logout, back }: Props) {
                       return ['facts', 'issue', 'timeline', 'directory'].includes(icon) ||
                         icon === 'trash' ? (
                         <a
-                          key={icon}
+                          key={label}
                           {...attrs}
                           href={path}
                           onClick={(e) => {
@@ -295,7 +297,7 @@ export function Navigation({ ctx, detail, logout, back }: Props) {
                           {child}
                         </a>
                       ) : (
-                        <button key={icon} {...attrs} onClick={() => navigate(path)}>
+                        <button key={label} {...attrs} onClick={() => navigate(path)}>
                           {child}
                         </button>
                       )
