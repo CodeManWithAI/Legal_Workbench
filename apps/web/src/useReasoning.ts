@@ -32,7 +32,7 @@ export function useReasoning({ base, ctx, lost }: EvidenceProps) {
   const path = base + '/organization/reasoning'
   const [board, setBoard] = useState<Board>()
   const [busy, setBusy] = useState(false)
-  const [selected, select] = useState('')
+  const [selected, select] = useState(() => new URLSearchParams(location.search).get('element') ?? '')
   const [editor, edit] = useState<{ row?: Row; suggestion?: Suggestion }>()
   const [error, fail] = useState('')
   const [notice, note] = useState('')

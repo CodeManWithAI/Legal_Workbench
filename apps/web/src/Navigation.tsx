@@ -109,6 +109,8 @@ export function Navigation({ ctx, detail, logout, back }: Props) {
       if (options.legal_research) law.push(['search', '法律检索', tab('法律检索')])
       if (hasLibrary && options.case_reasoning)
         law.push(['overview', '要件矩阵', library + '&view=要件矩阵'])
+      if (hasLibrary && c?.status === '办理中' && options.case_arguments)
+        law.push(['info', '法律论证', library + '&view=法律论证'])
       if (law.length) groups.push(['法律研究', law])
     }
     groups.push([

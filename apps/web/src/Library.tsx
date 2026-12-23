@@ -27,6 +27,7 @@ import { EvidenceGraph } from './EvidenceGraph'
 
 const EvidenceMining = lazy(() => import('./EvidenceMining'))
 const Reasoning = lazy(() => import('./Reasoning'))
+const Arguments = lazy(() => import('./Arguments'))
 
 const originals = '原始文件',
   parsing = '解析与复核',
@@ -52,6 +53,7 @@ export function Library({ ctx, item }: IntakeProps) {
   const direct = param('view')
   const canMine = ctx.options.evidence_mining && item.actions.includes('manage')
   const canReason = ctx.options.case_reasoning && item.actions.includes('manage')
+  const canArgue = ctx.options.case_arguments && item.status === '办理中' && item.actions.includes('manage')
   const [axis, setAxis] = useState(param('mode') === 'timeline')
   useEffect(() => {
     const sync = () => setAxis(param('mode') === 'timeline')
@@ -72,6 +74,7 @@ export function Library({ ctx, item }: IntakeProps) {
             ...(ctx.options.retrieval ? ['本案检索', '证据图谱'] : []),
             ...(canMine ? ['证据挖掘'] : []),
             ...(canReason ? ['要件矩阵'] : []),
+            ...(canArgue ? ['法律论证'] : []),
           ].includes(direct)
         ? direct
         : param('item')
@@ -87,7 +90,7 @@ export function Library({ ctx, item }: IntakeProps) {
   const [focus, setFocus] = useState(param('item'))
   const [parseNav, advance] = useState(0)
   const [basis, setBasis] = useState('')
-  const [targetFact, setTargetFact] = useState('')
+  const [targetFact, setTargetFact] = useState(param('proposition'))
   const [filterItem, narrow] = useState('')
   const [fullEntries, setFullEntries] = useState(false)
   const [error, setError] = useState('')
@@ -272,7 +275,7 @@ export function Library({ ctx, item }: IntakeProps) {
     window.addEventListener('librarynavigate', handle)
     return () => window.removeEventListener('librarynavigate', handle)
   })
-  function switchTo(next: string, timeline = false) {
+  function switchTo(next: string, timeline = false, element = '') {
     setTargetFact('')
     narrow('')
     seq.current++
@@ -281,6 +284,9 @@ export function Library({ ctx, item }: IntakeProps) {
     setView(next)
     const url = new URL(location.href)
     url.searchParams.set('view', next)
+    url.searchParams.delete('proposition')
+    if (element) url.searchParams.set('element', element)
+    else url.searchParams.delete('element')
     if (timeline) url.searchParams.set('mode', 'timeline')
     else url.searchParams.delete('mode')
     url.searchParams.delete('filter')
@@ -451,7 +457,7 @@ export function Library({ ctx, item }: IntakeProps) {
   const page = back || view
   const receipt = param('batch') || data.items.find((d) => d.id === focus)?.submission_id
   const ledger = ['事实账本', '来源分组', '冲突核查'].includes(page)
-  const analysis = ['证据图谱', '证据挖掘', '要件矩阵'].includes(page)
+  const analysis = ['证据图谱', '证据挖掘', '要件矩阵', '法律论证'].includes(page)
   return (
     <div className={view === parsing ? 'review-library grid gap-2 min-w-0' : 'grid gap-4 min-w-0'}>
       <div className="min-w-0">
@@ -569,7 +575,23 @@ export function Library({ ctx, item }: IntakeProps) {
       {page === '要件矩阵' && canReason && data.manager && (
         <div hidden={!!back}>
           <Suspense fallback={<p role="status">正在载入要件矩阵…</p>}>
-            <Reasoning {...props} lost={() => clear('要件依据或主办权限已变化，请重新载入。')} />
+            <Reasoning {...props} lost={() => clear('要件依据或主办权限已变化，请重新载入。')}
+              argue={canArgue ? id => {
+                switchTo('法律论证', false, id)
+                window.scrollTo(0, 0)
+              } : undefined} />
+          </Suspense>
+        </div>
+      )}
+      {page === '法律论证' && canArgue && data.manager && (
+        <div hidden={!!back}>
+          <Suspense fallback={<p role="status">正在载入法律论证…</p>}>
+            <Arguments {...props} initialRow={param('element')}
+              lost={() => clear('论证依据或主办权限已变化，请重新载入。')}
+              matrix={id => {
+                switchTo('要件矩阵', false, id)
+                window.scrollTo(0, 0)
+              }} />
           </Suspense>
         </div>
       )}

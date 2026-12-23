@@ -139,7 +139,7 @@ function Basis({ row, board, workspace }: { row: Row; board: Board; workspace: E
   )
 }
 
-export default function Reasoning(workspace: EvidenceProps) {
+export default function Reasoning(workspace: EvidenceProps & { argue?: (id: string) => void }) {
   const { board, busy, selected, select, editor, open, save, error, notice, reload } = useReasoning(workspace)
   if (!board) return error
     ? <Notice tone="red">{error} <Button onClick={reload}>重新载入</Button></Notice>
@@ -194,7 +194,11 @@ export default function Reasoning(workspace: EvidenceProps) {
           </details>
         </Section>
         {row && <Section title={row.element} sub={'第 ' + row.revision + ' 版 · ' + states[row.state]}
-          action={<Button disabled={busy} onClick={() => start({ row })}>修订要件</Button>}>
+          action={<div className="flex flex-wrap gap-2">
+            <Button disabled={busy} onClick={() => start({ row })}>修订要件</Button>
+            {workspace.argue && row.state === 'CONFIRMED' &&
+              <Button tone="primary" disabled={busy} onClick={() => workspace.argue?.(row.id)}>进入法律论证</Button>}
+          </div>}>
           <div className="grid min-w-0 gap-4">
             <Basis row={row} board={board} workspace={workspace} />
             <Review key={row.id + ':' + row.revision} {...{ row, board, workspace, busy, save, error }} />

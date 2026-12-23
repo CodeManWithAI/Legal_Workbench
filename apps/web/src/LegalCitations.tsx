@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { showDate } from './case-api'
 import { Field, Modal } from './Controls'
 import { Badge, Button, Notice, Section } from './ui'
@@ -276,6 +276,11 @@ function RecordView({
 }
 
 export function LegalCitations({ rows, draft, busy, save }: Props) {
+  const focus = new URLSearchParams(location.search).get('citation')
+  const selected = rows.find(r => r.id === focus)
+  useEffect(() => {
+    if (selected) document.getElementById('linked-citation')?.focus()
+  }, [selected?.id])
   const [edit, setEdit] = useState<{ previous?: Citation }>()
   const [message, setMessage] = useState('')
   function done(result: Citation) {
@@ -313,7 +318,11 @@ export function LegalCitations({ rows, draft, busy, save }: Props) {
         {(['law', 'case'] as const).map((kind) => {
           const current = rows.filter((r) => r.kind === kind && r.current)
           const old = rows.filter((r) => r.kind === kind && !r.current)
-          const render = (row: Citation) => (
+          const render = (row: Citation) => row === selected ? (
+            <div key={row.id} id="linked-citation" tabIndex={-1} className="rounded-lg ring-2 ring-teal">
+              <RecordView row={row} update={() => setEdit({ previous: row })} busy={busy} />
+            </div>
+          ) : (
             <RecordView
               key={row.id}
               row={row}
@@ -328,7 +337,7 @@ export function LegalCitations({ rows, draft, busy, save }: Props) {
               </h3>
               {current.map(render)}
               {old.length > 0 && (
-                <details>
+                <details open={old.some(r => r === selected)}>
                   <summary>查看历史版本（{old.length}）</summary>
                   <div className="mt-3 grid gap-3">{old.map(render)}</div>
                 </details>

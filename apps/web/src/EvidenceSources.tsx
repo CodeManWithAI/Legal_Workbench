@@ -21,10 +21,11 @@ export type Source = {
 export type EvidenceProps = Pick<Props, 'base' | 'ctx' | 'go' | 'data'> & { lost: () => void }
 
 export function EvidenceSources({
-  sources, workspace,
+  sources, workspace, verify,
 }: {
   sources: Source[]
   workspace: EvidenceProps
+  verify?: (signal: AbortSignal) => Promise<boolean>
 }) {
   const { base, ctx, data, go, lost } = workspace
   const [busy, setBusy] = useState('')
@@ -38,6 +39,11 @@ export function EvidenceSources({
     setBusy(ref.id)
     setError('')
     try {
+      if (verify && !await verify(signal)) {
+        if (!signal.aborted) lost()
+        return
+      }
+      if (signal.aborted) return
       const current = await api<Source>(base + '/organization/retrieval/source/' + ref.id, {
         signal, active: true,
       })
@@ -78,7 +84,8 @@ export function EvidenceSources({
             <span className="text-muted">
               {positionLabel(ref.location ?? { page: ref.page })} · 片段 v{ref.revision}
             </span>
-            <Button disabled={!!busy} onClick={() => void locate(ref)}>
+            {/* 定位期间保留触发按钮焦点，返回时可恢复阅读位置。重复点击由 locate 拦截。 */}
+            <Button disabled={!!busy && busy !== ref.id} onClick={() => void locate(ref)}>
               {busy === ref.id ? '正在定位…' : '定位原件'}
             </Button>
           </div>

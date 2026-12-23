@@ -12,6 +12,7 @@ export type Options = {
   agent_lab?: boolean
   evidence_mining?: boolean
   case_reasoning?: boolean
+  case_arguments?: boolean
   leads: Person[]
   case_types: string[]
   stages: string[]
