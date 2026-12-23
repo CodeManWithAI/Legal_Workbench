@@ -185,7 +185,15 @@ def start(stack, slots):
             if not path.is_file() or path.resolve() != path:
                 raise LabError("请先配置独立演练证书。")
     if not ai:
-        compose("start", "--wait", *SERVICES)
+        # Compose v2 的 start 不支持 --wait。只启动已存在的演练容器。
+        compose("start", *SERVICES)
+        for _ in range(45):
+            health = compose("ps", "--format", "{{.Service}} {{.Health}}")
+            if all(f"{service} healthy" in health.splitlines() for service in SERVICES):
+                break
+            time.sleep(1)
+        else:
+            raise LabError("演练数据容器未全部就绪，请检查 Docker Desktop 后重试。")
         require_postgres()
         stack.launch(True, slots or 2)
     if not web:

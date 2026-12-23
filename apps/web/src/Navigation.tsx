@@ -97,7 +97,7 @@ export function Navigation({ ctx, detail, logout, back }: Props) {
           ['issue', '冲突核查', library + '&view=冲突核查'],
         ],
       ])
-    if (manager && options.agent_lab) {
+    if (manager && (options.agent_lab || import.meta.env.VITE_AGENT_PORTAL)) {
       groups.push(['智能体演练', [['search', '智能体运行', tab('智能体运行')]]])
     }
     if (manager && options.legal_research) {

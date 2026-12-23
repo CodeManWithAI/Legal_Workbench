@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, Failure } from './api'
 import type { Context } from './case-api'
-import { write } from './intake-api'
 import { Badge, Button, Notice, Section } from './ui'
 
 type Source = { title: string; location: string; text: string; version: string }
@@ -201,7 +200,7 @@ function Result({
 
 type Command = { url: string; body: object; rev?: number; key: string }
 
-function useRun(ctx: Context, path: string) {
+function useRun(ctx: Context, path: string, lab: boolean) {
   const base = path + '/agent-runs'
   const [view, setView] = useState<View | null>(null)
   const [error, setError] = useState('')
@@ -260,7 +259,7 @@ function useRun(ctx: Context, path: string) {
         return
       }
       const id = selected
-      const feed = new EventSource('/api/v1' + path + '/ai-runs/' + id + '/events')
+      const feed = new EventSource((lab ? '/agent-lab' : '') + '/api/v1' + path + '/ai-runs/' + id + '/events')
       stream = feed
       const current = () => active() && stream === feed && id === selected
       feed.onopen = () => {
@@ -306,7 +305,7 @@ function useRun(ctx: Context, path: string) {
       const seq = ++epoch
       window.clearTimeout(timer)
       try {
-        const current = await api<View>(base + (selected ? '/' + selected : ''), { signal })
+        const current = await api<View>(base + (selected ? '/' + selected : ''), { signal, lab })
         if (!active() || seq !== epoch) return
         if (selected && (current.run?.id !== selected || current.run.revision < revision)) {
           // 读到旧版本，保留已确认进度并继续回查。
@@ -335,7 +334,9 @@ function useRun(ctx: Context, path: string) {
       setMessage('')
       setRetry(null)
       try {
-        const receipt = await write<{ run_id: string }>({ ...ctx, signal }, url, body, rev, key)
+        const receipt = await api<{ run_id: string }>(url, {
+          signal, lab, token: ctx.user.csrf_token, body, revision: rev, key, active: true,
+        })
         if (active()) await refresh(receipt.run_id)
       } catch (e) {
         if (!active()) return
@@ -363,7 +364,7 @@ function useRun(ctx: Context, path: string) {
       local.abort()
       owner.current = null
     }
-  }, [base, ctx.signal, path])
+  }, [base, ctx.signal, path, lab])
   return {
     view,
     busy,
@@ -376,9 +377,9 @@ function useRun(ctx: Context, path: string) {
   }
 }
 
-export function AgentRuns({ ctx, path }: { ctx: Context; path: string }) {
+export function AgentRuns({ ctx, path, lab = false }: { ctx: Context; path: string; lab?: boolean }) {
   const base = path + '/agent-runs'
-  const { view, busy, error, message, connection, retry, refresh, submit } = useRun(ctx, path)
+  const { view, busy, error, message, connection, retry, refresh, submit } = useRun(ctx, path, lab)
   const [showPlan, setShowPlan] = useState(false)
   const [confirmStop, setConfirmStop] = useState(false)
   const run = view?.run

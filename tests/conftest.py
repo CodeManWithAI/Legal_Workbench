@@ -15,6 +15,10 @@ from tests.support import Browser, prepare, reset
 
 @pytest.fixture(scope="module")
 def space():
+    yield from isolated_space()
+
+
+def isolated_space():
     name = "caseaxis_test_" + uuid4().hex
     manager = database(admin=True)
     with manager.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:

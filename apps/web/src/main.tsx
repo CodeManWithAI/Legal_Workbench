@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import type { ReactNode } from 'react'
 import { api, Failure, initial, type Filters, type Listing, type Session } from './api'
 import { Login } from './Login'
+import { leavePortal } from './AgentPortal'
 import { loadDetails, type Options } from './case-api'
 import { Workbench } from './Workbench'
 import { forgetList, lastList } from './list-memory'
@@ -101,6 +102,7 @@ async function logout(user: Session) {
   const signal = clear()
   channel.postMessage('clear')
   try {
+    await leavePortal()
     await api('/auth/logout', { token: user.csrf_token, signal })
     if (signal.aborted) return
     channel.postMessage('changed')

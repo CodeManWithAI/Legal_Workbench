@@ -11,6 +11,7 @@ import { CaseTasks } from './CaseTasks'
 import { SemanticPolicy } from './SemanticPolicy'
 import { LegalResearch } from './LegalResearch'
 import { AgentRuns } from './AgentRuns'
+import { AgentPortal } from './AgentPortal'
 
 const verbs: Record<string, string> = {
   legal_status: '查看法律检索状态',
@@ -216,6 +217,11 @@ export function DetailsView({ ctx, detail }: { ctx: Context; detail: Details }) 
         ))}
       {tab === '智能体运行' && ctx.options.agent_lab && m.actions.includes('manage') &&
         <AgentRuns key={ctx.user.membership_id + path} ctx={ctx} path={path} />}
+      {tab === '智能体运行' && !ctx.options.agent_lab && (
+        import.meta.env.VITE_AGENT_PORTAL && m.actions.includes('manage')
+          ? <AgentPortal key={ctx.user.membership_id + path} ctx={ctx} />
+          : <Section title="当前不可用">此入口仅供日常工作台在任主办进入独立演练。</Section>
+      )}
       {tab === '法律检索' &&
         (ctx.options.legal_research && m.actions.includes('manage') ? (
           <LegalResearch key={ctx.user.membership_id + path} ctx={ctx} path={path} />

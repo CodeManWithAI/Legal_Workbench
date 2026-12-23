@@ -148,8 +148,12 @@ def test_cold_start_and_stop_only_target_lab(sandbox, monkeypatch):
         return Mock(poll=Mock(return_value=None))
 
     monkeypatch.setattr(lab.subprocess, "Popen", launch)
+    lab.compose.side_effect = lambda *args: {
+        "ps": "postgres healthy\nredis healthy\nminio healthy",
+        "port": "127.0.0.1:28432",
+    }.get(args[0], "")
     lab.start(stack, None)
-    lab.compose.assert_any_call("start", "--wait", "postgres", "redis", "minio")
+    lab.compose.assert_any_call("start", "postgres", "redis", "minio")
     stack.launch.assert_called_once_with(True, 2)
 
     def finish(_):
@@ -160,6 +164,16 @@ def test_cold_start_and_stop_only_target_lab(sandbox, monkeypatch):
     lab.stop(stack)
     stack.shutdown.assert_called_once_with(True)
     lab.compose.assert_called_with("stop", "postgres", "redis", "minio")
+
+
+def test_unhealthy_lab_does_not_launch(sandbox, monkeypatch):
+    stack = Mock()
+    stack.status_of.return_value = None
+    lab.compose.return_value = "postgres healthy\nredis healthy\nminio starting"
+    monkeypatch.setattr(lab.time, "sleep", lambda _: None)
+    with pytest.raises(lab.LabError, match="未全部就绪"):
+        lab.start(stack, None)
+    stack.launch.assert_not_called()
 
 
 @pytest.mark.parametrize("existing", [True, False])

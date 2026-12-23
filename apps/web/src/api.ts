@@ -52,6 +52,7 @@ export async function api<T>(
     token?: string
     body?: object
     active?: boolean
+    lab?: boolean
     signal: AbortSignal
   },
 ): Promise<T> {
@@ -67,7 +68,7 @@ export async function api<T>(
   }
   if (opts.active) headers.set('X-CaseAxis-Activity', 'user')
   try {
-    const res = await fetch('/api/v1' + path, {
+    const res = await fetch((opts.lab ? '/agent-lab' : '') + '/api/v1' + path, {
       credentials: 'same-origin',
       cache: 'no-store',
       method: opts.method ?? (opts.token ? 'POST' : 'GET'),

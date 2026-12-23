@@ -1,5 +1,7 @@
 # 智能体演练接口
 
+统一工作台在日常 Vite 服务下使用独立前缀 `/agent-lab/api/v1`，只转发到本机演练 API 18480。范围为独立身份、能力开关、固定合成案号查询、下列运行接口及进度、恢复、取消。浏览器演练会话限定在此前缀，日常 API 路径与独立工作台的登录互不替代。日常库不注册演练接口。
+
 仅在 caseaxis_test_ 隔离库、CASEAXIS_AI_FIXTURES=1、CASEAXIS_AGENT_LAB=1 及 v15_agents 结构齐备时可用。只有获准在任主办可见合成计划和本人本任期运行。终端、用户和案件由业务会话核定。登记表见 apps/business-api/caseaxis/agent_catalog.json，工具输入及返回契约见 agent-tools.schema.json。
 
 | 案件路径 /api/v1/cases/{case_id} 下的操作 | 请求 | 成功 |
