@@ -18,7 +18,8 @@ POOLS = ("ocr", "asr", "extract", "mining", "research")
 
 
 def config(lab=False):
-    path = LOCAL / ("ai-lab.env" if lab else "ai.env")
+    agent = lab and os.getenv("CASEAXIS_AGENT_LAB") == "1"
+    path = LOCAL / ("ai-agent.env" if agent else ("ai-lab.env" if lab else "ai.env"))
     if not path.exists():
         with path.open("x", encoding="utf8") as stream:
             for name in (
@@ -28,8 +29,16 @@ def config(lab=False):
                 "GATEWAY_KEY",
             ):
                 print("AI_" + name + "=" + secrets.token_hex(32), file=stream)
-            print("AI_BROKER_PORT=" + ("25674" if lab else "25673"), file=stream)
-            print("AI_BRIDGE_PORT=" + ("18184" if lab else "18183"), file=stream)
+            print(
+                "AI_BROKER_PORT="
+                + ("28674" if agent else ("25674" if lab else "25673")),
+                file=stream,
+            )
+            print(
+                "AI_BRIDGE_PORT="
+                + ("18484" if agent else ("18184" if lab else "18183")),
+                file=stream,
+            )
         if os.name == "nt":
             import getpass
 
@@ -61,7 +70,9 @@ def compose(lab, *args, capture=False):
         "-f",
         "compose.ai.yaml",
         "-p",
-        "caseaxis-ai-lab" if lab else "caseaxis-ai",
+        "caseaxis-agent-bus"
+        if path.name == "ai-agent.env"
+        else ("caseaxis-ai-lab" if lab else "caseaxis-ai"),
     ]
     if lab:
         command.extend(["--profile", "lab"])
@@ -76,7 +87,7 @@ def compose(lab, *args, capture=False):
 
 
 def up(lab=False):
-    if lab:
+    if lab and os.getenv("CASEAXIS_AGENT_LAB") != "1":
         compose(True, "up", "-d", "--wait", "cache")
     compose(lab, "up", "-d", "--wait", "--wait-timeout", "150", "rabbit")
     # 密码由容器环境传给 rabbitmqctl，命令行和日志不打印明文。
@@ -125,6 +136,8 @@ def env_for(cfg, role, lab):
 
 
 def location(lab):
+    if lab and os.getenv("CASEAXIS_AGENT_LAB") == "1":
+        return "caseaxis_test_agent_lab", LOCAL / "ai-agent"
     return (
         "caseaxis_test_ai_lab" if lab else "caseaxis_test_ai_check",
         LOCAL / ("ai-lab" if lab else "ai-desktop"),
@@ -153,7 +166,13 @@ def prepare(lab):
                 "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO caseaxis_app"
             )
         )
-    migrate(name)
+    if name == "caseaxis_test_agent_lab":
+        from caseaxis.agent_graph import initialize
+
+        migrate(name, "v15_agents")
+        initialize(name)
+    else:
+        migrate(name)
     seed(admin)
     admin.dispose()
 
@@ -216,7 +235,7 @@ def supervisor(lab, slots, token):
     name, prefix = location(lab)
     _, cfg = config(lab)
     rt = Runtime(name)
-    if lab:
+    if lab and name != "caseaxis_test_agent_lab":
         rt.cache.close()
         rt.cache = isolated_cache(cfg)
     status = prefix.with_suffix(".json")
@@ -346,7 +365,13 @@ def shutdown(lab, all_services=True):
             time.sleep(0.4)
         else:
             raise RuntimeError("仍有本机进程，保留任务代理")
-    if all_services and (LOCAL / ("ai-lab.env" if lab else "ai.env")).is_file():
+    _, prefix = location(lab)
+    settings = (
+        "ai-agent.env"
+        if prefix.name == "ai-agent"
+        else ("ai-lab.env" if lab else "ai.env")
+    )
+    if all_services and (LOCAL / settings).is_file():
         compose(lab, "stop")
 
 

@@ -22,6 +22,8 @@ def candidates(db, firm):
 
 
 def options(ctx):
+    from . import agent_routes
+
     params = actor(ctx)
     can = ctx.identity.can_lead
     current = ctx.db.scalars(text("SELECT DISTINCT c.case_type " + cases.SCOPE), params).all()
@@ -36,10 +38,15 @@ def options(ctx):
     )
     return {
         "can_create": can,
+        **({"agent_lab": True} if agent_routes.available(ctx) else {}),
         "evidence_intake": True,
         "evidence_organization": True,
-        "legal_research": bool(ctx.db.scalar(text("SELECT to_regclass('public.legal_request') IS NOT NULL"))),
-        "retrieval": bool(ctx.db.scalar(text("SELECT to_regclass('public.retrieval_window') IS NOT NULL"))),
+        "legal_research": bool(
+            ctx.db.scalar(text("SELECT to_regclass('public.legal_request') IS NOT NULL"))
+        ),
+        "retrieval": bool(
+            ctx.db.scalar(text("SELECT to_regclass('public.retrieval_window') IS NOT NULL"))
+        ),
         "document_parsing": bool(
             ctx.db.scalar(text("SELECT to_regclass(\x27public.parse_input\x27) IS NOT NULL"))
         ),
@@ -112,9 +119,7 @@ def create(op):
 
 def recycle(op):
     fields(op.body, ("case_no",))
-    number = op.query(
-        "SELECT case_no FROM case_file WHERE id=:cid AND firm_id=:firm"
-    ).scalar_one()
+    number = op.query("SELECT case_no FROM case_file WHERE id=:cid AND firm_id=:firm").scalar_one()
     if op.body["case_no"] != number:
         invalid()
     trash = op.action == "case_trash"

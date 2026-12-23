@@ -130,6 +130,9 @@ def application(rt, cfg, slots):
             if action == "claim":
                 return queue.claim(db, slots, coordinator=lambda n, a: capacity(rt, n, a))
             if action == "recover":
+                from .agent_flow import recover
+
+                recover(db)
                 return queue.recover(db)
             if action == "ready":
                 return queue.ready(db, **body)
@@ -137,7 +140,10 @@ def application(rt, cfg, slots):
                 if action == "begin" and queue.ready(db, **body) != "simulation":
                     return None
                 permit = queue.begin(db, **body)
-                if permit and rt.db.url.database == "caseaxis_test_ai_lab":
+                if permit and rt.db.url.database in (
+                    "caseaxis_test_ai_lab",
+                    "caseaxis_test_agent_lab",
+                ):
                     # 固定合成延时只用于观察槽位及长语音排队，禁止消息指定等待值。
                     permit["delay_ms"] = {"asr": 3500, "L2": 1200}.get(permit["capability"], 0)
                 return permit

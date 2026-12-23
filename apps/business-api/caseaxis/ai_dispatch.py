@@ -32,6 +32,11 @@ def eligible(db, run):
 
         if not valid_input(db, run):
             return "STALE"
+    elif run.sample == "evidence-lab":
+        from .agent_flow import valid
+
+        if run.input_version != 1 or not valid(db, run):
+            return "STALE"
     elif run.input_version != 1 or run.sample not in ai.SAMPLES:
         return "STALE"
     allowed = db.scalar(
@@ -201,6 +206,12 @@ def begin(db, lease, version=None):
     run, job = current(db, lease)
     if not job or run.sample is None or job.expired or job.phase != "CLAIMED" or not guard(db, run):
         return None
+    if run.sample == "evidence-lab":
+        from .agent_flow import check_packet, reject_input
+
+        if not check_packet(db, run, job):
+            reject_input(db, run, job)
+            return None
     if version is not None and run.sample != "local":
         return None
     if version == "missing":
@@ -226,8 +237,15 @@ def begin(db, lease, version=None):
         "cap": cap,
         "run": run.id,
         "mode": mode,
-        "version": version or "v05.1",
-        "tariff": Jsonb({"currency": "CNY", "rate": "0", "unit": "call", "provider": mode}),
+        "version": "agent-lab-v1" if run.sample == "evidence-lab" else version or "v05.1",
+        "tariff": Jsonb(
+            {
+                "currency": "SIM" if run.sample == "evidence-lab" else "CNY",
+                "rate": "0",
+                "unit": "call",
+                "provider": mode,
+            }
+        ),
     }
     db.execute(
         text("""INSERT INTO component_version(model,version,environment,tariff)
@@ -300,6 +318,9 @@ def late_usage(db, lease, report):
                 meter=meter,
                 qty=value,
             )
+        from .agent_flow import refresh_initial
+
+        refresh_initial(db, row, report)
 
 
 def finish(db, lease, report=None, *, expired=False):
@@ -343,6 +364,11 @@ def finish(db, lease, report=None, *, expired=False):
                 meter=metric,
                 qty=value,
             )
+    if run.sample == "evidence-lab" and expired and call:
+        # 已执行但缺少回执。保留待核占用，不允许自动重投。
+        billing.adjust(db, run, "missing:" + str(call.call_key), "pending", 1, call.call_key)
+        ai.audit(db, ai.stop(db, run, "BLOCKED", "PENDING_COST"), "ai_progress", uuid4())
+        return True
     if reason == "CONFIG":
         ai.audit(db, ai.stop(db, run, "BLOCKED", "CONFIG"), "ai_progress", uuid4())
         return True
@@ -365,6 +391,11 @@ def finish(db, lease, report=None, *, expired=False):
         ai.change(db, run.id, "RETRYING", reason)
         return True
     accepted = None
+    quality = "PASSED"
+    if run.sample == "evidence-lab":
+        from .agent_flow import record
+
+        quality = record(db, run, job, reason)
     if reason:
         db.execute(
             text(
@@ -375,8 +406,8 @@ def finish(db, lease, report=None, *, expired=False):
     else:
         accepted = db.scalar(
             text("""INSERT INTO work_result(unit_id,attempt_id,digest,execution_status,quality_status)
-         VALUES(:u,:a,:d,'SUCCEEDED','PASSED') RETURNING id"""),
-            dict(params, d=digest(report)),
+         VALUES(:u,:a,:d,'SUCCEEDED',:q) RETURNING id"""),
+            dict(params, d=digest(report), q=quality),
         )
     db.execute(
         text("""UPDATE work_unit SET state=:s,finished_at=clock_timestamp(),
@@ -392,6 +423,11 @@ def finish(db, lease, report=None, *, expired=False):
             params,
         )
         ai.enqueue(db, run.id)
+    if run.sample == "evidence-lab":
+        from .agent_flow import finish_stage
+
+        finish_stage(db, run, job, reason)
+        return True
     counts = Counter(db.scalars(text("SELECT state FROM work_unit WHERE run_id=:r"), params))
     if counts["SUCCEEDED"] + counts["FAILED"] == run.total:
         state = (

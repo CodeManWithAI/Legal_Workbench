@@ -186,6 +186,9 @@ def create_app(rt):
 
     organization_routes.register(app, execute)
     ai_routes.register(app, execute)
+    from . import agent_routes
+
+    agent_routes.register(app, execute)
     semantic_budget.register(app, execute)
     legal.register(app, execute)
     return app

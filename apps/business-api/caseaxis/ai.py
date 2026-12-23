@@ -186,6 +186,18 @@ def submit(db, scope, cid, sample, version, key, rid):
 
 def stop(db, run, state, reason):
     # 取消和撤权也要封存已开始的本地尝试。迟到输出永远不替换结果。
+    if run.sample == "evidence-lab":
+        # 截止、撤权和取消也可能早于网关回执。已计入待核的调用不能二次预占。
+        calls = db.scalars(
+            text("""SELECT i.call_key FROM invocation_log i
+            JOIN work_attempt a ON i.attempt_id=a.id WHERE i.run_id=:r
+            AND i.outcome='started' AND a.ended_at IS NULL
+            AND NOT EXISTS(SELECT 1 FROM usage_entry e WHERE e.call_id=i.call_key
+                AND e.event IN ('pending','settle','confirm','clear'))"""),
+            {"r": run.id},
+        ).all()
+        for call in calls:
+            billing.adjust(db, run, "missing:" + str(call), "pending", 1, call)
     if run.sample is None:
         for call in db.scalars(
             text("""UPDATE invocation_log SET finished_at=clock_timestamp(),
@@ -238,6 +250,17 @@ def control(db, scope, cid, run_id, action, revision, key, rid):
     with db.begin_nested():
         if action == "cancel":
             run = stop(db, run, "CANCELLED", "CANCELLED")
+        elif run.sample == "evidence-lab":
+            from .agent_flow import flow, valid
+
+            if (
+                run.state != "BLOCKED"
+                or run.reason != "BUDGET"
+                or flow(db, run.id).phase != "DECIDED"
+                or not valid(db, run)
+            ):
+                raise Problem(409, "STATE_CONFLICT")
+            run = change(db, run.id, "WAITING")
         else:
             if run.state != "BLOCKED" or run.reason == "DEPENDENCY":
                 raise Problem(409, "STATE_CONFLICT")

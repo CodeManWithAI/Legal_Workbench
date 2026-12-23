@@ -19,6 +19,12 @@ dependencies = [
     "defusedxml>=0.7,<1",
 ]
 
+[project.optional-dependencies]
+orchestration = [
+    "langgraph>=1,<2",
+    "langgraph-checkpoint-postgres>=3,<4",
+]
+
 [dependency-groups]
 dev = [
     "pytest>=8,<10",

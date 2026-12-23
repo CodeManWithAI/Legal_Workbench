@@ -114,7 +114,30 @@ def web(space, runtime, request):
     with services(name, api, port), sync_playwright() as pw:
         wait_port(api)
         wait_port(port)
-        browser = pw.chromium.launch(channel="chrome", headless=True)
+        import os
+
+        args = []
+        if os.getenv("CASEAXIS_TEST_LOCAL_CERT") == "1":
+            # 仅对本次临时 Chrome 进程固定本机演练证书，避免改动系统信任库。
+            import base64
+            import hashlib
+
+            from caseaxis.runtime import ROOT
+            from cryptography import x509
+            from cryptography.hazmat.primitives import serialization
+
+            cert = x509.load_pem_x509_certificate(
+                (ROOT / ".local/localhost.cer").read_bytes()
+            )
+            key = cert.public_key().public_bytes(
+                serialization.Encoding.DER,
+                serialization.PublicFormat.SubjectPublicKeyInfo,
+            )
+            args = [
+                "--ignore-certificate-errors-spki-list="
+                + base64.b64encode(hashlib.sha256(key).digest()).decode()
+            ]
+        browser = pw.chromium.launch(channel="chrome", headless=True, args=args)
         yield browser, "https://127.0.0.1:" + str(port), users, admin
         browser.close()
 

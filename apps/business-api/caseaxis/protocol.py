@@ -1,3 +1,4 @@
+import os
 import secrets
 from datetime import UTC, datetime
 from uuid import uuid4
@@ -6,7 +7,12 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy import text
 
-COOKIE = "caseaxis_sid"
+COOKIE = (
+    "caseaxis_agent_sid"
+    if os.getenv("CASEAXIS_AGENT_LAB") == "1"
+    and os.getenv("CASEAXIS_DB", "").startswith("caseaxis_test_")
+    else "caseaxis_sid"
+)
 PREFIX = "/api/v1"
 ERRORS = {
     400: ("INVALID_INPUT", "请检查输入或重新进行查询。"),

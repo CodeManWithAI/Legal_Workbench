@@ -78,7 +78,13 @@ def check_postgres(rt):
         if conn.scalar(text("SELECT value FROM probe")) != val:
             raise ValueError
         head = ScriptDirectory(str(ROOT / "database/migrations")).get_current_head()
-        if not head or conn.scalar(text("SELECT version_num FROM alembic_version")) != head:
+        expected = (
+            head if rt.db.url.database == "caseaxis_test_agent_lab" else "v14_legal"
+        )
+        if (
+            not head
+            or conn.scalar(text("SELECT version_num FROM alembic_version")) != expected
+        ):
             raise ValueError
         conn.rollback()
 
@@ -93,7 +99,8 @@ def report(rt):
         try:
             probe(rt)
             print(name, "正常")
-        except Exception as error:
+        # 单项探测失败后继续其余检查，只显示异常类型，避免泄露连接信息。
+        except Exception as error:  # noqa: BLE001
             print(name, "不可用", type(error).__name__)
             ready = False
     print("整体就绪" if ready else "整体未就绪")

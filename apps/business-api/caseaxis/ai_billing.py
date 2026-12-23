@@ -65,18 +65,19 @@ def accounts(db, run, defaults=None):
     for idx, (level, cid, tid) in enumerate(
         (("firm", None, None), ("case", run.case_id, None), ("task", run.case_id, run.id))
     ):
-        vals = {"f": run.firm_id, "c": cid, "r": tid, "p": period, "l": level}
+        currency = "SIM" if getattr(run, "sample", None) == "evidence-lab" else "CNY"
+        vals = {"f": run.firm_id, "c": cid, "r": tid, "p": period, "l": level, "currency": currency}
         if defaults is not None:
             db.execute(
-                text("""INSERT INTO budget_account(firm_id,case_id,run_id,period_key,level,ceiling)
-              VALUES(:f,:c,:r,:p,:l,:ceiling) ON CONFLICT DO NOTHING"""),
+                text("""INSERT INTO budget_account(firm_id,case_id,run_id,period_key,level,ceiling,currency)
+              VALUES(:f,:c,:r,:p,:l,:ceiling,:currency) ON CONFLICT DO NOTHING"""),
                 dict(vals, ceiling=defaults[idx]),
             )
         result.append(
             db.execute(
                 text("""SELECT * FROM budget_account WHERE firm_id=:f
           AND case_id IS NOT DISTINCT FROM cast(:c as uuid) AND run_id IS NOT DISTINCT FROM cast(:r as uuid)
-          AND period_key=:p AND level=:l AND currency='CNY' FOR UPDATE"""),
+          AND period_key=:p AND level=:l AND currency=:currency FOR UPDATE"""),
                 vals,
             ).one()
         )
@@ -119,6 +120,10 @@ def _duplicate(db, run_id, key, event, amount, call, meter="CNY", qty=1, reversa
 
 
 def entry(db, run_id, key, event, amount=ZERO, call=None, meter="CNY", qty=1, reversal=None):
+    if meter == "CNY" and db.scalar(
+        text("SELECT sample='evidence-lab' FROM ai_run WHERE id=:id"), {"id": run_id}
+    ):
+        meter = "SIM"
     if event == "usage" and (not call or meter not in METRICS or amount != ZERO):
         raise ValueError("用量应绑定物理调用且不重复计费")
     _call(db, run_id, call)
@@ -195,7 +200,15 @@ def adjust(db, run, key, kind, amount=None, call=None, *, reservation=None):
     invocation = _call(db, run.id, call)
     if amount is not None:
         amount = money(amount)
-    if _duplicate(db, run.id, key, kind, amount, call):
+    if _duplicate(
+        db,
+        run.id,
+        key,
+        kind,
+        amount,
+        call,
+        "SIM" if getattr(run, "sample", None) == "evidence-lab" else "CNY",
+    ):
         return False
     if pending_only:
         outstanding = _unconfirmed(db, run.id, call)
@@ -232,7 +245,7 @@ def adjust(db, run, key, kind, amount=None, call=None, *, reservation=None):
                 FROM budget_hold WHERE run_id=:r AND account_id=:a
                 AND (CAST(:hold AS uuid) IS NULL OR reservation_key=:hold)
                 ORDER BY reservation_key FOR UPDATE"""),
-                {"r": run.id, "a": account.id, "only": pending_only, "hold": reservation},
+            {"r": run.id, "a": account.id, "only": pending_only, "hold": reservation},
         ).all()
         available = sum((h.available for h in holds), ZERO)
         if amount is None:
@@ -365,6 +378,7 @@ USAGE_SQL = text("""
              WHERE i.run_id=r.id) AS calls
       FROM ai_run r JOIN budget_account a ON a.run_id=r.id AND a.level='task'
                AND a.firm_id=r.firm_id AND a.case_id=r.case_id AND a.currency='CNY'
+               AND r.sample IS DISTINCT FROM 'evidence-lab'
                AND a.period_key=to_char(r.created_at,'YYYY-MM')
           JOIN case_member m ON m.firm_id=r.firm_id AND m.case_id=r.case_id AND m.id=r.member_id
           JOIN case_file c ON c.id=r.case_id AND c.firm_id=r.firm_id AND c.lead_id=m.membership_id

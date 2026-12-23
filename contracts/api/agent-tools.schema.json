@@ -1,0 +1,5483 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "案轴 CaseAxis · 16 个 Tool 业务接口规范 · PRD V3.3 正式版",
+  "description": "对应 PRD V3.3 第 20.4 节，文档版本与运行时版本分别管理。根对象用于测试样例分发。业务请求和响应可直接引用对应 TxxInput 和 TxxOutput。授权、实际版本、金额核实及跨字段检查由后端执行。",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "hybrid_search"
+        },
+        "direction": {
+          "const": "request"
+        },
+        "payload": {
+          "$ref": "#/$defs/T01Input"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "hybrid_search"
+        },
+        "direction": {
+          "const": "response"
+        },
+        "payload": {
+          "$ref": "#/$defs/T01Output"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "keyword_search"
+        },
+        "direction": {
+          "const": "request"
+        },
+        "payload": {
+          "$ref": "#/$defs/T02Input"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "keyword_search"
+        },
+        "direction": {
+          "const": "response"
+        },
+        "payload": {
+          "$ref": "#/$defs/T02Output"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "semantic_search"
+        },
+        "direction": {
+          "const": "request"
+        },
+        "payload": {
+          "$ref": "#/$defs/T03Input"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "semantic_search"
+        },
+        "direction": {
+          "const": "response"
+        },
+        "payload": {
+          "$ref": "#/$defs/T03Output"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "get_evidence"
+        },
+        "direction": {
+          "const": "request"
+        },
+        "payload": {
+          "$ref": "#/$defs/T04Input"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "get_evidence"
+        },
+        "direction": {
+          "const": "response"
+        },
+        "payload": {
+          "$ref": "#/$defs/T04Output"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "get_source_context"
+        },
+        "direction": {
+          "const": "request"
+        },
+        "payload": {
+          "$ref": "#/$defs/T05Input"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "get_source_context"
+        },
+        "direction": {
+          "const": "response"
+        },
+        "payload": {
+          "$ref": "#/$defs/T05Output"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "get_original_location"
+        },
+        "direction": {
+          "const": "request"
+        },
+        "payload": {
+          "$ref": "#/$defs/T06Input"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "get_original_location"
+        },
+        "direction": {
+          "const": "response"
+        },
+        "payload": {
+          "$ref": "#/$defs/T06Output"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "query_party"
+        },
+        "direction": {
+          "const": "request"
+        },
+        "payload": {
+          "$ref": "#/$defs/T07Input"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "query_party"
+        },
+        "direction": {
+          "const": "response"
+        },
+        "payload": {
+          "$ref": "#/$defs/T07Output"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "query_relationship"
+        },
+        "direction": {
+          "const": "request"
+        },
+        "payload": {
+          "$ref": "#/$defs/T08Input"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "query_relationship"
+        },
+        "direction": {
+          "const": "response"
+        },
+        "payload": {
+          "$ref": "#/$defs/T08Output"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "query_timeline"
+        },
+        "direction": {
+          "const": "request"
+        },
+        "payload": {
+          "$ref": "#/$defs/T09Input"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "query_timeline"
+        },
+        "direction": {
+          "const": "response"
+        },
+        "payload": {
+          "$ref": "#/$defs/T09Output"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "query_transaction"
+        },
+        "direction": {
+          "const": "request"
+        },
+        "payload": {
+          "$ref": "#/$defs/T10Input"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "query_transaction"
+        },
+        "direction": {
+          "const": "response"
+        },
+        "payload": {
+          "$ref": "#/$defs/T10Output"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "trace_fund_flow"
+        },
+        "direction": {
+          "const": "request"
+        },
+        "payload": {
+          "$ref": "#/$defs/T11Input"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "trace_fund_flow"
+        },
+        "direction": {
+          "const": "response"
+        },
+        "payload": {
+          "$ref": "#/$defs/T11Output"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "calculate_amount"
+        },
+        "direction": {
+          "const": "request"
+        },
+        "payload": {
+          "$ref": "#/$defs/T12Input"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "calculate_amount"
+        },
+        "direction": {
+          "const": "response"
+        },
+        "payload": {
+          "$ref": "#/$defs/T12Output"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "search_law"
+        },
+        "direction": {
+          "const": "request"
+        },
+        "payload": {
+          "$ref": "#/$defs/T13Input"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "search_law"
+        },
+        "direction": {
+          "const": "response"
+        },
+        "payload": {
+          "$ref": "#/$defs/T13Output"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "search_case"
+        },
+        "direction": {
+          "const": "request"
+        },
+        "payload": {
+          "$ref": "#/$defs/T14Input"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "search_case"
+        },
+        "direction": {
+          "const": "response"
+        },
+        "payload": {
+          "$ref": "#/$defs/T14Output"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "get_rule_package"
+        },
+        "direction": {
+          "const": "request"
+        },
+        "payload": {
+          "$ref": "#/$defs/T15Input"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "get_rule_package"
+        },
+        "direction": {
+          "const": "response"
+        },
+        "payload": {
+          "$ref": "#/$defs/T15Output"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "validate_citation"
+        },
+        "direction": {
+          "const": "request"
+        },
+        "payload": {
+          "$ref": "#/$defs/T16Input"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tool": {
+          "const": "validate_citation"
+        },
+        "direction": {
+          "const": "response"
+        },
+        "payload": {
+          "$ref": "#/$defs/T16Output"
+        }
+      },
+      "required": [
+        "tool",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "ID": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "maxLength": 160
+    },
+    "Ref": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ID"
+        },
+        "version": {
+          "$ref": "#/$defs/ID"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "Period": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "string",
+          "format": "date"
+        },
+        "end": {
+          "type": "string",
+          "format": "date"
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "timezone"
+      ],
+      "additionalProperties": false
+    },
+    "Money": {
+      "type": "object",
+      "properties": {
+        "amount": {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]*)([.][0-9]{1,6})?$"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      },
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "additionalProperties": false
+    },
+    "Range": {
+      "type": "object",
+      "properties": {
+        "unit": {
+          "enum": [
+            "char",
+            "message",
+            "ms",
+            "page",
+            "row",
+            "paragraph"
+          ]
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "unit",
+        "start",
+        "end"
+      ],
+      "additionalProperties": false
+    },
+    "Locator": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "page",
+                "image"
+              ]
+            },
+            "page": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "box": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 4,
+              "maxItems": 4
+            }
+          },
+          "required": [
+            "kind",
+            "page"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "audio",
+                "video"
+              ]
+            },
+            "start_ms": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "end_ms": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "box": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 4,
+              "maxItems": 4
+            }
+          },
+          "required": [
+            "kind",
+            "start_ms",
+            "end_ms"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "sheet"
+              ]
+            },
+            "sheet": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "cells": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "kind",
+            "sheet",
+            "cells"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "message",
+                "paragraph",
+                "text",
+                "table"
+              ]
+            },
+            "span": {
+              "$ref": "#/$defs/Range"
+            }
+          },
+          "required": [
+            "kind",
+            "span"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Filter": {
+      "type": "object",
+      "properties": {
+        "material_types": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ID"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "party_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ID"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "event_types": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ID"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "period": {
+          "$ref": "#/$defs/Period"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "Unit": {
+      "type": "object",
+      "properties": {
+        "unit_ref": {
+          "$ref": "#/$defs/Ref"
+        },
+        "file_ref": {
+          "$ref": "#/$defs/Ref"
+        },
+        "locator": {
+          "$ref": "#/$defs/Locator"
+        },
+        "text": {
+          "type": "string"
+        },
+        "quality_flags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "unit_ref",
+        "file_ref",
+        "locator",
+        "text",
+        "quality_flags"
+      ],
+      "additionalProperties": false
+    },
+    "Hit": {
+      "type": "object",
+      "properties": {
+        "unit": {
+          "$ref": "#/$defs/Unit"
+        },
+        "ranks": {
+          "type": "object",
+          "properties": {
+            "keyword": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "semantic": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "structured": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [],
+          "additionalProperties": false,
+          "minProperties": 1
+        },
+        "fusion_rank": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rerank_rank": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "unit",
+        "ranks"
+      ],
+      "additionalProperties": false
+    },
+    "Party": {
+      "type": "object",
+      "properties": {
+        "party_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "display_name": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "state": {
+          "enum": [
+            "candidate",
+            "confirmed",
+            "rejected"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "party_id",
+        "display_name",
+        "state",
+        "sources"
+      ],
+      "additionalProperties": false
+    },
+    "Edge": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/ID"
+        },
+        "to": {
+          "$ref": "#/$defs/ID"
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "state": {
+          "enum": [
+            "candidate",
+            "confirmed",
+            "rejected"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "type",
+        "state",
+        "sources"
+      ],
+      "additionalProperties": false
+    },
+    "Event": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "parties": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ID"
+          },
+          "minItems": 0
+        },
+        "event_time": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "record_time": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "event_id",
+        "parties",
+        "description",
+        "sources"
+      ],
+      "additionalProperties": false
+    },
+    "Transaction": {
+      "type": "object",
+      "properties": {
+        "transaction_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "time": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "money": {
+          "$ref": "#/$defs/Money"
+        },
+        "payer": {
+          "$ref": "#/$defs/ID"
+        },
+        "payee": {
+          "$ref": "#/$defs/ID"
+        },
+        "account_ref": {
+          "$ref": "#/$defs/Ref"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "balance": {
+          "$ref": "#/$defs/Money"
+        },
+        "direction": {
+          "enum": [
+            "incoming",
+            "outgoing"
+          ]
+        },
+        "source_ref": {
+          "$ref": "#/$defs/Ref"
+        },
+        "missing_fields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "transaction_id",
+        "source_ref",
+        "missing_fields"
+      ],
+      "additionalProperties": false
+    },
+    "Line": {
+      "type": "object",
+      "properties": {
+        "line_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "role": {
+          "enum": [
+            "document_amount",
+            "identified_transfer",
+            "principal",
+            "repayment",
+            "interest",
+            "allocation",
+            "adjustment"
+          ]
+        },
+        "money": {
+          "$ref": "#/$defs/Money"
+        },
+        "source_ref": {
+          "$ref": "#/$defs/Ref"
+        },
+        "transaction_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "period": {
+          "$ref": "#/$defs/Period"
+        },
+        "rate_ref": {
+          "$ref": "#/$defs/Ref"
+        }
+      },
+      "required": [
+        "line_id",
+        "role",
+        "money",
+        "source_ref"
+      ],
+      "additionalProperties": false
+    },
+    "LegalHit": {
+      "type": "object",
+      "properties": {
+        "document_ref": {
+          "$ref": "#/$defs/Ref"
+        },
+        "number": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "article": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "effective_from": {
+          "type": "string",
+          "format": "date"
+        },
+        "effective_until": {
+          "type": "string",
+          "format": "date"
+        },
+        "original": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "source_type": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "document_ref",
+        "number",
+        "article",
+        "effective_from",
+        "original",
+        "source_type"
+      ],
+      "additionalProperties": false
+    },
+    "CaseHit": {
+      "type": "object",
+      "properties": {
+        "document_ref": {
+          "$ref": "#/$defs/Ref"
+        },
+        "case_number": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "reasoning": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "excerpt": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "locator": {
+          "$ref": "#/$defs/Locator"
+        }
+      },
+      "required": [
+        "document_ref",
+        "case_number",
+        "elements",
+        "reasoning",
+        "excerpt",
+        "locator"
+      ],
+      "additionalProperties": false
+    },
+    "Rule": {
+      "type": "object",
+      "properties": {
+        "package_ref": {
+          "$ref": "#/$defs/Ref"
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "effective_from": {
+          "type": "string",
+          "format": "date"
+        },
+        "effective_until": {
+          "type": "string",
+          "format": "date"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "package_ref",
+        "scope",
+        "effective_from",
+        "dependencies"
+      ],
+      "additionalProperties": false
+    },
+    "Citation": {
+      "type": "object",
+      "properties": {
+        "citation_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "source_ref": {
+          "$ref": "#/$defs/Ref"
+        },
+        "locator": {
+          "$ref": "#/$defs/Locator"
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "citation_id",
+        "source_ref",
+        "locator",
+        "quote"
+      ],
+      "additionalProperties": false
+    },
+    "Check": {
+      "type": "object",
+      "properties": {
+        "citation_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "valid": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "citation_id",
+        "valid"
+      ],
+      "additionalProperties": false
+    },
+    "Error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "enum": [
+            "INVALID_ARGUMENT",
+            "ACCESS_DENIED",
+            "STALE_VERSION",
+            "BUDGET_EXHAUSTED",
+            "MISSING_INPUT",
+            "CURRENCY_MISMATCH",
+            "DUPLICATE_LINE",
+            "INCOMPLETE_SOURCE",
+            "TIMEOUT",
+            "RATE_LIMITED",
+            "DEPENDENCY_UNAVAILABLE",
+            "INVALID_RESULT",
+            "LIMIT_REACHED"
+          ]
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "code",
+        "retryable",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "Usage": {
+      "type": "object",
+      "properties": {
+        "elapsed_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "billable_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "elapsed_ms",
+        "billable_units",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "T01Input": {
+      "type": "object",
+      "properties": {
+        "plan_item_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "filters": {
+          "$ref": "#/$defs/Filter"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "plan_item_id",
+        "query",
+        "limit"
+      ],
+      "additionalProperties": false
+    },
+    "T01Data": {
+      "type": "object",
+      "properties": {
+        "hits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Hit"
+          },
+          "minItems": 0
+        },
+        "route_status": {
+          "type": "object",
+          "properties": {
+            "keyword": {
+              "enum": [
+                "ok",
+                "empty",
+                "failed",
+                "skipped"
+              ]
+            },
+            "semantic": {
+              "enum": [
+                "ok",
+                "empty",
+                "failed",
+                "skipped"
+              ]
+            },
+            "structured": {
+              "enum": [
+                "ok",
+                "empty",
+                "failed",
+                "skipped"
+              ]
+            }
+          },
+          "required": [
+            "keyword",
+            "semantic",
+            "structured"
+          ],
+          "additionalProperties": false
+        },
+        "rerank_status": {
+          "enum": [
+            "ok",
+            "degraded",
+            "skipped"
+          ]
+        }
+      },
+      "required": [
+        "hits",
+        "route_status",
+        "rerank_status"
+      ],
+      "additionalProperties": false
+    },
+    "T01Output": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "status": {
+          "enum": [
+            "OK",
+            "PARTIAL",
+            "BLOCKED",
+            "FAILED",
+            "EMPTY"
+          ]
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/T01Data"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          },
+          "minItems": 0
+        },
+        "uncovered_items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Error"
+          },
+          "minItems": 0
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage"
+        },
+        "next_cursor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "source_refs",
+        "uncovered_items",
+        "errors",
+        "usage"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "BLOCKED",
+                  "FAILED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "null"
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "errors": {
+                "minItems": 1
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "PARTIAL",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "PARTIAL"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "uncovered_items": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "errors": {
+                "maxItems": 0
+              },
+              "uncovered_items": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "hits": {
+                    "maxItems": 0
+                  }
+                }
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "hits": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "route_status": {
+                    "additionalProperties": {
+                      "enum": [
+                        "ok",
+                        "empty"
+                      ]
+                    }
+                  },
+                  "rerank_status": {
+                    "enum": [
+                      "ok",
+                      "skipped"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "T02Input": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "filters": {
+          "$ref": "#/$defs/Filter"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "query",
+        "limit"
+      ],
+      "additionalProperties": false
+    },
+    "T02Data": {
+      "type": "object",
+      "properties": {
+        "hits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Hit"
+          },
+          "minItems": 0
+        },
+        "matched_terms": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "hits",
+        "matched_terms"
+      ],
+      "additionalProperties": false
+    },
+    "T02Output": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "status": {
+          "enum": [
+            "OK",
+            "PARTIAL",
+            "BLOCKED",
+            "FAILED",
+            "EMPTY"
+          ]
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/T02Data"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          },
+          "minItems": 0
+        },
+        "uncovered_items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Error"
+          },
+          "minItems": 0
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage"
+        },
+        "next_cursor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "source_refs",
+        "uncovered_items",
+        "errors",
+        "usage"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "BLOCKED",
+                  "FAILED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "null"
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "errors": {
+                "minItems": 1
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "PARTIAL",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "PARTIAL"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "uncovered_items": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "errors": {
+                "maxItems": 0
+              },
+              "uncovered_items": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "hits": {
+                    "maxItems": 0
+                  }
+                }
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "hits": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "T03Input": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "filters": {
+          "$ref": "#/$defs/Filter"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "query",
+        "limit"
+      ],
+      "additionalProperties": false
+    },
+    "T03Data": {
+      "type": "object",
+      "properties": {
+        "hits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Hit"
+          },
+          "minItems": 0
+        },
+        "index_version": {
+          "$ref": "#/$defs/ID"
+        }
+      },
+      "required": [
+        "hits",
+        "index_version"
+      ],
+      "additionalProperties": false
+    },
+    "T03Output": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "status": {
+          "enum": [
+            "OK",
+            "PARTIAL",
+            "BLOCKED",
+            "FAILED",
+            "EMPTY"
+          ]
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/T03Data"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          },
+          "minItems": 0
+        },
+        "uncovered_items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Error"
+          },
+          "minItems": 0
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage"
+        },
+        "next_cursor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "source_refs",
+        "uncovered_items",
+        "errors",
+        "usage"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "BLOCKED",
+                  "FAILED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "null"
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "errors": {
+                "minItems": 1
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "PARTIAL",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "PARTIAL"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "uncovered_items": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "errors": {
+                "maxItems": 0
+              },
+              "uncovered_items": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "hits": {
+                    "maxItems": 0
+                  }
+                }
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "hits": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "T04Input": {
+      "type": "object",
+      "properties": {
+        "evidence_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "version": {
+          "$ref": "#/$defs/ID"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "T04Data": {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "category": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "source_type": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "material_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          },
+          "minItems": 0
+        },
+        "unit_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          },
+          "minItems": 0
+        },
+        "verification": {
+          "enum": [
+            "pending",
+            "verified",
+            "disputed",
+            "rejected"
+          ]
+        }
+      },
+      "required": [
+        "metadata",
+        "material_refs",
+        "unit_refs",
+        "verification"
+      ],
+      "additionalProperties": false
+    },
+    "T04Output": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "status": {
+          "enum": [
+            "OK",
+            "PARTIAL",
+            "BLOCKED",
+            "FAILED"
+          ]
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/T04Data"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          },
+          "minItems": 0
+        },
+        "uncovered_items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Error"
+          },
+          "minItems": 0
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "source_refs",
+        "uncovered_items",
+        "errors",
+        "usage"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "BLOCKED",
+                  "FAILED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "null"
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "errors": {
+                "minItems": 1
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "PARTIAL",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "PARTIAL"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "uncovered_items": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "errors": {
+                "maxItems": 0
+              },
+              "uncovered_items": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "T05Input": {
+      "type": "object",
+      "properties": {
+        "unit_ref": {
+          "$ref": "#/$defs/Ref"
+        },
+        "before": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "after": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        }
+      },
+      "required": [
+        "unit_ref",
+        "before",
+        "after"
+      ],
+      "additionalProperties": false
+    },
+    "T05Data": {
+      "type": "object",
+      "properties": {
+        "units": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Unit"
+          },
+          "minItems": 1,
+          "maxItems": 21
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Range"
+          },
+          "minItems": 0
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "units",
+        "gaps",
+        "truncated"
+      ],
+      "additionalProperties": false
+    },
+    "T05Output": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "status": {
+          "enum": [
+            "OK",
+            "PARTIAL",
+            "BLOCKED",
+            "FAILED"
+          ]
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/T05Data"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          },
+          "minItems": 0
+        },
+        "uncovered_items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Error"
+          },
+          "minItems": 0
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "source_refs",
+        "uncovered_items",
+        "errors",
+        "usage"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "BLOCKED",
+                  "FAILED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "null"
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "errors": {
+                "minItems": 1
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "PARTIAL",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "PARTIAL"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "uncovered_items": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "errors": {
+                "maxItems": 0
+              },
+              "uncovered_items": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "truncated": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "T06Input": {
+      "type": "object",
+      "properties": {
+        "unit_ref": {
+          "$ref": "#/$defs/Ref"
+        },
+        "span": {
+          "$ref": "#/$defs/Range"
+        }
+      },
+      "required": [
+        "unit_ref"
+      ],
+      "additionalProperties": false
+    },
+    "T06Data": {
+      "type": "object",
+      "properties": {
+        "file_ref": {
+          "$ref": "#/$defs/Ref"
+        },
+        "locator": {
+          "$ref": "#/$defs/Locator"
+        }
+      },
+      "required": [
+        "file_ref",
+        "locator"
+      ],
+      "additionalProperties": false
+    },
+    "T06Output": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "status": {
+          "enum": [
+            "OK",
+            "PARTIAL",
+            "BLOCKED",
+            "FAILED"
+          ]
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/T06Data"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          },
+          "minItems": 0
+        },
+        "uncovered_items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Error"
+          },
+          "minItems": 0
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "source_refs",
+        "uncovered_items",
+        "errors",
+        "usage"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "BLOCKED",
+                  "FAILED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "null"
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "errors": {
+                "minItems": 1
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "PARTIAL",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "PARTIAL"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "uncovered_items": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "errors": {
+                "maxItems": 0
+              },
+              "uncovered_items": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "T07Input": {
+      "type": "object",
+      "properties": {
+        "party_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "term": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "limit"
+      ],
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "party_id"
+          ]
+        },
+        {
+          "required": [
+            "term"
+          ]
+        }
+      ]
+    },
+    "T07Data": {
+      "type": "object",
+      "properties": {
+        "parties": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Party"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "parties"
+      ],
+      "additionalProperties": false
+    },
+    "T07Output": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "status": {
+          "enum": [
+            "OK",
+            "PARTIAL",
+            "BLOCKED",
+            "FAILED",
+            "EMPTY"
+          ]
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/T07Data"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          },
+          "minItems": 0
+        },
+        "uncovered_items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Error"
+          },
+          "minItems": 0
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage"
+        },
+        "next_cursor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "source_refs",
+        "uncovered_items",
+        "errors",
+        "usage"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "BLOCKED",
+                  "FAILED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "null"
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "errors": {
+                "minItems": 1
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "PARTIAL",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "PARTIAL"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "uncovered_items": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "errors": {
+                "maxItems": 0
+              },
+              "uncovered_items": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "parties": {
+                    "maxItems": 0
+                  }
+                }
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "parties": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "T08Input": {
+      "type": "object",
+      "properties": {
+        "party_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "related_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "relation_type": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "party_id",
+        "limit"
+      ],
+      "additionalProperties": false
+    },
+    "T08Data": {
+      "type": "object",
+      "properties": {
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Edge"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "edges"
+      ],
+      "additionalProperties": false
+    },
+    "T08Output": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "status": {
+          "enum": [
+            "OK",
+            "PARTIAL",
+            "BLOCKED",
+            "FAILED",
+            "EMPTY"
+          ]
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/T08Data"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          },
+          "minItems": 0
+        },
+        "uncovered_items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Error"
+          },
+          "minItems": 0
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage"
+        },
+        "next_cursor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "source_refs",
+        "uncovered_items",
+        "errors",
+        "usage"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "BLOCKED",
+                  "FAILED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "null"
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "errors": {
+                "minItems": 1
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "PARTIAL",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "PARTIAL"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "uncovered_items": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "errors": {
+                "maxItems": 0
+              },
+              "uncovered_items": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "edges": {
+                    "maxItems": 0
+                  }
+                }
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "edges": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "T09Input": {
+      "type": "object",
+      "properties": {
+        "time_type": {
+          "enum": [
+            "event",
+            "record"
+          ]
+        },
+        "period": {
+          "$ref": "#/$defs/Period"
+        },
+        "party_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ID"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "time_type",
+        "limit"
+      ],
+      "additionalProperties": false
+    },
+    "T09Data": {
+      "type": "object",
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Event"
+          },
+          "minItems": 0
+        },
+        "undated_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "events",
+        "undated_count"
+      ],
+      "additionalProperties": false
+    },
+    "T09Output": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "status": {
+          "enum": [
+            "OK",
+            "PARTIAL",
+            "BLOCKED",
+            "FAILED",
+            "EMPTY"
+          ]
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/T09Data"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          },
+          "minItems": 0
+        },
+        "uncovered_items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Error"
+          },
+          "minItems": 0
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage"
+        },
+        "next_cursor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "source_refs",
+        "uncovered_items",
+        "errors",
+        "usage"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "BLOCKED",
+                  "FAILED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "null"
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "errors": {
+                "minItems": 1
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "PARTIAL",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "PARTIAL"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "uncovered_items": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "errors": {
+                "maxItems": 0
+              },
+              "uncovered_items": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "events": {
+                    "maxItems": 0
+                  }
+                }
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "events": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "T10Input": {
+      "type": "object",
+      "properties": {
+        "account_ref": {
+          "$ref": "#/$defs/Ref"
+        },
+        "party_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "period": {
+          "$ref": "#/$defs/Period"
+        },
+        "amount": {
+          "$ref": "#/$defs/Money"
+        },
+        "direction": {
+          "enum": [
+            "incoming",
+            "outgoing"
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "limit"
+      ],
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "account_ref"
+          ]
+        },
+        {
+          "required": [
+            "party_id"
+          ]
+        },
+        {
+          "required": [
+            "period"
+          ]
+        },
+        {
+          "required": [
+            "amount"
+          ]
+        },
+        {
+          "required": [
+            "direction"
+          ]
+        }
+      ]
+    },
+    "T10Data": {
+      "type": "object",
+      "properties": {
+        "transactions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Transaction"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "transactions"
+      ],
+      "additionalProperties": false
+    },
+    "T10Output": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "status": {
+          "enum": [
+            "OK",
+            "PARTIAL",
+            "BLOCKED",
+            "FAILED",
+            "EMPTY"
+          ]
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/T10Data"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          },
+          "minItems": 0
+        },
+        "uncovered_items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Error"
+          },
+          "minItems": 0
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage"
+        },
+        "next_cursor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "source_refs",
+        "uncovered_items",
+        "errors",
+        "usage"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "BLOCKED",
+                  "FAILED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "null"
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "errors": {
+                "minItems": 1
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "PARTIAL",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "PARTIAL"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "uncovered_items": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "errors": {
+                "maxItems": 0
+              },
+              "uncovered_items": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "transactions": {
+                    "maxItems": 0
+                  }
+                }
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "transactions": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "T11Input": {
+      "type": "object",
+      "properties": {
+        "seed_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ID"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "direction": {
+          "enum": [
+            "upstream",
+            "downstream",
+            "both"
+          ]
+        },
+        "period": {
+          "$ref": "#/$defs/Period"
+        },
+        "max_hops": {
+          "const": 1
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      },
+      "required": [
+        "seed_ids",
+        "direction",
+        "max_hops",
+        "limit"
+      ],
+      "additionalProperties": false
+    },
+    "T11Data": {
+      "type": "object",
+      "properties": {
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Edge"
+            },
+            "minItems": 1,
+            "maxItems": 1
+          },
+          "minItems": 0
+        },
+        "breaks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ID"
+          },
+          "minItems": 0
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "paths",
+        "breaks",
+        "truncated"
+      ],
+      "additionalProperties": false
+    },
+    "T11Output": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "status": {
+          "enum": [
+            "OK",
+            "PARTIAL",
+            "BLOCKED",
+            "FAILED",
+            "EMPTY"
+          ]
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/T11Data"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          },
+          "minItems": 0
+        },
+        "uncovered_items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Error"
+          },
+          "minItems": 0
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "source_refs",
+        "uncovered_items",
+        "errors",
+        "usage"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "BLOCKED",
+                  "FAILED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "null"
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "errors": {
+                "minItems": 1
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "PARTIAL",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "PARTIAL"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "uncovered_items": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "errors": {
+                "maxItems": 0
+              },
+              "uncovered_items": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "paths": {
+                    "maxItems": 0
+                  }
+                }
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "paths": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "truncated": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "T12Input": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "enum": [
+            "difference",
+            "sum",
+            "allocation",
+            "interest"
+          ]
+        },
+        "rule_ref": {
+          "$ref": "#/$defs/Ref"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Line"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date"
+        },
+        "rounding": {
+          "enum": [
+            "HALF_UP",
+            "HALF_EVEN",
+            "DOWN"
+          ]
+        }
+      },
+      "required": [
+        "operation",
+        "rule_ref",
+        "lines",
+        "as_of",
+        "rounding"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "operation": {
+            "const": "difference"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "lines": {
+            "minItems": 2
+          }
+        }
+      }
+    },
+    "T12Data": {
+      "type": "object",
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/Money"
+        },
+        "breakdown": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Line"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "algorithm_version": {
+          "$ref": "#/$defs/ID"
+        },
+        "missing_inputs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "breakdown",
+        "algorithm_version",
+        "missing_inputs"
+      ],
+      "additionalProperties": false
+    },
+    "T12Output": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "status": {
+          "enum": [
+            "OK",
+            "FAILED",
+            "BLOCKED"
+          ]
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/T12Data"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          },
+          "minItems": 0
+        },
+        "uncovered_items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Error"
+          },
+          "minItems": 0
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "source_refs",
+        "uncovered_items",
+        "errors",
+        "usage"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "BLOCKED",
+                  "FAILED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "null"
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "errors": {
+                "minItems": 1
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "PARTIAL",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "PARTIAL"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "uncovered_items": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "errors": {
+                "maxItems": 0
+              },
+              "uncovered_items": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "required": [
+                  "amount"
+                ],
+                "properties": {
+                  "missing_inputs": {
+                    "maxItems": 0
+                  }
+                }
+              },
+              "source_refs": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "T13Input": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date"
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "source_types": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ID"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "query",
+        "as_of",
+        "scope",
+        "limit"
+      ],
+      "additionalProperties": false
+    },
+    "T13Data": {
+      "type": "object",
+      "properties": {
+        "provisions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LegalHit"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "provisions"
+      ],
+      "additionalProperties": false
+    },
+    "T13Output": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "status": {
+          "enum": [
+            "OK",
+            "PARTIAL",
+            "BLOCKED",
+            "FAILED",
+            "EMPTY"
+          ]
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/T13Data"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          },
+          "minItems": 0
+        },
+        "uncovered_items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Error"
+          },
+          "minItems": 0
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage"
+        },
+        "next_cursor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "source_refs",
+        "uncovered_items",
+        "errors",
+        "usage"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "BLOCKED",
+                  "FAILED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "null"
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "errors": {
+                "minItems": 1
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "PARTIAL",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "PARTIAL"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "uncovered_items": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "errors": {
+                "maxItems": 0
+              },
+              "uncovered_items": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "provisions": {
+                    "maxItems": 0
+                  }
+                }
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "provisions": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "T14Input": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date"
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ID"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "query",
+        "as_of",
+        "scope",
+        "limit"
+      ],
+      "additionalProperties": false
+    },
+    "T14Data": {
+      "type": "object",
+      "properties": {
+        "cases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CaseHit"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "cases"
+      ],
+      "additionalProperties": false
+    },
+    "T14Output": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "status": {
+          "enum": [
+            "OK",
+            "PARTIAL",
+            "BLOCKED",
+            "FAILED",
+            "EMPTY"
+          ]
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/T14Data"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          },
+          "minItems": 0
+        },
+        "uncovered_items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Error"
+          },
+          "minItems": 0
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage"
+        },
+        "next_cursor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "source_refs",
+        "uncovered_items",
+        "errors",
+        "usage"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "BLOCKED",
+                  "FAILED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "null"
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "errors": {
+                "minItems": 1
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "PARTIAL",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "PARTIAL"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "uncovered_items": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "errors": {
+                "maxItems": 0
+              },
+              "uncovered_items": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "cases": {
+                    "maxItems": 0
+                  }
+                }
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "cases": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "T15Input": {
+      "type": "object",
+      "properties": {
+        "case_type": {
+          "enum": [
+            "private_lending",
+            "contract",
+            "labor",
+            "tort",
+            "family"
+          ]
+        },
+        "cause_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date"
+        },
+        "package_ref": {
+          "$ref": "#/$defs/Ref"
+        }
+      },
+      "required": [
+        "case_type",
+        "as_of"
+      ],
+      "additionalProperties": false
+    },
+    "T15Data": {
+      "type": "object",
+      "properties": {
+        "packages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Rule"
+          },
+          "minItems": 0
+        },
+        "uncovered": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "packages",
+        "uncovered"
+      ],
+      "additionalProperties": false
+    },
+    "T15Output": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "status": {
+          "enum": [
+            "OK",
+            "PARTIAL",
+            "BLOCKED",
+            "FAILED",
+            "EMPTY"
+          ]
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/T15Data"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          },
+          "minItems": 0
+        },
+        "uncovered_items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Error"
+          },
+          "minItems": 0
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "source_refs",
+        "uncovered_items",
+        "errors",
+        "usage"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "BLOCKED",
+                  "FAILED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "null"
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "errors": {
+                "minItems": 1
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "PARTIAL",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "PARTIAL"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "uncovered_items": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "errors": {
+                "maxItems": 0
+              },
+              "uncovered_items": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "packages": {
+                    "maxItems": 0
+                  }
+                }
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "packages": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "properties": {
+                  "uncovered": {
+                    "maxItems": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "T16Input": {
+      "type": "object",
+      "properties": {
+        "citations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Citation"
+          },
+          "minItems": 1,
+          "maxItems": 50
+        }
+      },
+      "required": [
+        "citations"
+      ],
+      "additionalProperties": false
+    },
+    "T16Data": {
+      "type": "object",
+      "properties": {
+        "checks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Check"
+          },
+          "minItems": 1,
+          "maxItems": 50
+        }
+      },
+      "required": [
+        "checks"
+      ],
+      "additionalProperties": false
+    },
+    "T16Output": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "status": {
+          "enum": [
+            "OK",
+            "PARTIAL",
+            "BLOCKED",
+            "FAILED"
+          ]
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/T16Data"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          },
+          "minItems": 0
+        },
+        "uncovered_items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Error"
+          },
+          "minItems": 0
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "data",
+        "source_refs",
+        "uncovered_items",
+        "errors",
+        "usage"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "BLOCKED",
+                  "FAILED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "null"
+              },
+              "source_refs": {
+                "maxItems": 0
+              },
+              "errors": {
+                "minItems": 1
+              },
+              "next_cursor": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "PARTIAL",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "PARTIAL"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "uncovered_items": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "OK",
+                  "EMPTY"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "errors": {
+                "maxItems": 0
+              },
+              "uncovered_items": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
