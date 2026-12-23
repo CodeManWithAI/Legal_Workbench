@@ -9,6 +9,7 @@ export type Options = {
   document_parsing?: boolean
   retrieval?: boolean
   legal_research?: boolean
+  agent_lab?: boolean
   leads: Person[]
   case_types: string[]
   stages: string[]
@@ -73,7 +74,7 @@ export async function loadDetails(
 ): Promise<Details> {
   const params = new URLSearchParams(location.search)
   const name = params.get('tab')
-  const tab = name === '法律检索' ? name : (tabs.find((t) => t === name) ?? tabs[0])
+  const tab = name === '法律检索' || name === '智能体运行' ? name : (tabs.find((t) => t === name) ?? tabs[0])
   const cursor = params.get('page') ?? ''
   const item = await api<Matter>(path, { active, signal })
   const result: Details = {

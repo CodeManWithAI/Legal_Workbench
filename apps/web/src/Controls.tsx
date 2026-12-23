@@ -64,7 +64,7 @@ export const tabs = [
   '证据收件',
   '证据材料库',
 ] as const
-export type Tab = (typeof tabs)[number] | '法律检索'
+export type Tab = (typeof tabs)[number] | '法律检索' | '智能体运行'
 
 export function Tabs({
   tab,

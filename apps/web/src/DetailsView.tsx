@@ -10,6 +10,7 @@ import { Team, permissions } from './Team'
 import { CaseTasks } from './CaseTasks'
 import { SemanticPolicy } from './SemanticPolicy'
 import { LegalResearch } from './LegalResearch'
+import { AgentRuns } from './AgentRuns'
 
 const verbs: Record<string, string> = {
   legal_status: '查看法律检索状态',
@@ -213,6 +214,8 @@ export function DetailsView({ ctx, detail }: { ctx: Context; detail: Details }) 
         ) : (
           <Section title="暂无材料库权限">请由主办授权查看原件。</Section>
         ))}
+      {tab === '智能体运行' && ctx.options.agent_lab && m.actions.includes('manage') &&
+        <AgentRuns key={ctx.user.membership_id + path} ctx={ctx} path={path} />}
       {tab === '法律检索' &&
         (ctx.options.legal_research && m.actions.includes('manage') ? (
           <LegalResearch key={ctx.user.membership_id + path} ctx={ctx} path={path} />
