@@ -19,6 +19,19 @@
     radial-gradient(ellipse at 95% 60%, #5b60ba6b, transparent 72%),
     linear-gradient(145deg, #1c1f40 5%, #323666 64%, #222447);
 }
+.frontispiece::after {
+  content: '';
+  position: absolute;
+  width: 42vw;
+  height: 42vw;
+  right: -18vw;
+  top: -20vw;
+  border: 1px solid #c8d0ff22;
+  border-radius: 50%;
+  box-shadow: 0 0 0 38px #c8d0ff08, 0 0 0 78px #c8d0ff05;
+  pointer-events: none;
+  animation: halo-drift 18s ease-in-out infinite alternate;
+}
 .frontispiece::before {
   content: '';
   position: absolute;
@@ -125,6 +138,7 @@
   padding: 42px 32px;
   background: radial-gradient(circle at 80% 10%, #eef0ff 0, transparent 34%), var(--color-paper);
 }
+.gateway-form::before { content: ''; position: absolute; width: 260px; height: 260px; margin: -32vh 0 0 28vw; border-radius: 50%; background: #8992ff12; filter: blur(2px); pointer-events: none; }
 .gateway-form section { width: min(100%, 410px); padding: clamp(24px, 4vw, 42px); border: 1px solid #e2e3ee; border-radius: 18px; background: #ffffffd9; box-shadow: 0 18px 50px #30397112; }
 .form-kicker { display: flex; justify-content: space-between; margin-bottom: 15px; color: var(--color-teal); font: 700 11px/1.4 Arial, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
 .form-kicker span { color: #8b90a5; font-weight: 500; letter-spacing: .08em; }
@@ -155,8 +169,10 @@
 @media (prefers-reduced-motion: reduce) {
   .architecture * { animation: none !important; transition: none !important; }
   .court-sky { transform: none; }
+  .frontispiece::after { animation: none; }
   .gateway-form button[type='submit']:hover svg { transform: none; }
 }
+@keyframes halo-drift { from { transform: translate3d(-8px, 12px, 0) scale(.96); opacity: .45; } to { transform: translate3d(12px, -8px, 0) scale(1.04); opacity: .9; } }
 @media (max-width: 800px) {
   .gateway { height: auto; min-height: 100svh; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .frontispiece { height: auto; padding: 22px 6vw; min-height: clamp(220px, 42vw, 300px); }
