@@ -20,6 +20,7 @@ export type Matter = {
   case_role: string
   status: string
   permission: string
+  rules?: import('./CauseRules').Profiles
   cause: string | null
   represented_party: string | null
   revision: number

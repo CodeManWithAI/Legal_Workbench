@@ -107,7 +107,7 @@ function PreviewPanel({
     }
   }
   return (
-    <section aria-label="发送预览" className={line + ' grid gap-3 bg-[#f6faf9]'}>
+    <section aria-label="发送预览" className={line + ' grid gap-3 bg-[#f6f6fc]'}>
       <div className="flex items-center gap-2 flex-wrap">
         <h3 className="font-bold text-base">发送预览</h3>
         <Badge>{expired ? '已失效' : preview.state}</Badge>

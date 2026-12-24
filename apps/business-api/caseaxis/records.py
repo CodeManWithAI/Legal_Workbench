@@ -2,7 +2,7 @@
 
 from sqlalchemy import text
 
-from . import cases
+from . import case_profiles, cases, rule_packs
 from .access import actor, as_id
 from .operations import conflict, fields, invalid, string
 
@@ -22,7 +22,7 @@ def candidates(db, firm):
 
 
 def options(ctx):
-    from . import agent_routes, argument_scope, mining, reasoning
+    from . import agent_routes, argument_scope, mining, reasoning, strategy_scope
 
     params = actor(ctx)
     can = ctx.identity.can_lead
@@ -38,10 +38,13 @@ def options(ctx):
     )
     return {
         "can_create": can,
+        **rule_packs.catalog(ctx),
+        **({"pack_admin": True} if ctx.identity.role == "律所管理员" and rule_packs.enabled(ctx.db) else {}),
         **({"agent_lab": True} if agent_routes.available(ctx) else {}),
         **({"evidence_mining": True} if can and mining.enabled(ctx.db) else {}),
         **({"case_reasoning": True} if can and reasoning.enabled(ctx.db) else {}),
         **({"case_arguments": True} if can and argument_scope.enabled(ctx.db) else {}),
+        **({"strategy_comparison": True} if can and strategy_scope.enabled(ctx.db) else {}),
         "evidence_intake": True,
         "evidence_organization": True,
         "legal_research": bool(
@@ -73,10 +76,10 @@ def check_lead(op, value):
 
 def values(body, old=None):
     if old is None:
-        fields(body, (*REQUIRED, "lead_id"), OPTIONAL)
+        fields(body, (*REQUIRED, "lead_id"), OPTIONAL + ("confirm_cause",))
         row = {k: None for k in OPTIONAL}
     else:
-        fields(body, (), REQUIRED + OPTIONAL)
+        fields(body, (), REQUIRED + OPTIONAL + ("confirm_cause",))
         if not body:
             invalid()
         row = {k: old[k] for k in REQUIRED + OPTIONAL}
@@ -116,6 +119,7 @@ def create(op):
       VALUES(:firm,:cid,:lead,true,'lead')""",
         lead=lead,
     )
+    case_profiles.bind(op, record, lead)
     op.meta.update(after=1, lead_id=str(lead))
     return {"id": str(op.cid), "case_no": case_no, "status": "办理中", "revision": 1}
 
@@ -134,6 +138,9 @@ def recycle(op):
 def edit(op):
     old = op.query("SELECT * FROM case_file WHERE id=:cid AND firm_id=:firm").mappings().one()
     record = values(op.body, old)
+    if record["case_type"] != old["case_type"] and "cause" not in op.body:
+        record["cause"] = None
+    case_profiles.bind(op, record, old["lead_id"], old)
     op.meta["fields"] = [k for k, v in record.items() if v != old[k]]
     op.query(
         """UPDATE case_file SET title=:title,case_type=:case_type,stage=:stage,

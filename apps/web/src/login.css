@@ -1,0 +1,171 @@
+.gateway {
+  display: grid;
+  min-height: 100dvh;
+  grid-template-columns: 47% minmax(0, 1fr);
+  background: var(--color-paper);
+}
+.frontispiece {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: white;
+  padding: clamp(36px, min(5vw, 7vh), 96px);
+  background:
+    radial-gradient(ellipse at 95% 60%, #5b60ba6b, transparent 72%),
+    linear-gradient(145deg, #1c1f40 5%, #323666 64%, #222447);
+}
+.frontispiece::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: linear-gradient(#c8d0ff10 1px, transparent 1px),
+    linear-gradient(90deg, #c8d0ff10 1px, transparent 1px);
+  background-size: 38px 38px;
+  mask-image: linear-gradient(transparent 12%, black 64%, transparent);
+}
+.gateway-brand {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.motion-control {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #dce1ff59;
+  color: #e1e4ff;
+  background: #ffffff09;
+  border-radius: 50%;
+}
+.motion-control:hover {
+  background: #ffffff20;
+}
+.frontispiece h2 {
+  margin-block: auto 0;
+  padding-top: clamp(28px, 6vh, 80px);
+  font-size: clamp(28px, 3.1vw, 50px);
+  line-height: 1.35;
+}
+.frontispiece h2::before {
+  content: '';
+  display: block;
+  width: 48px;
+  height: 3px;
+  margin-bottom: 20px;
+  background: #ffb58b;
+}
+.architecture {
+  width: 116%;
+  max-height: 57vh;
+  margin: auto -8% 0;
+  padding-top: 3vh;
+  overflow: visible;
+  pointer-events: none;
+}
+.court-sky {
+  transform: translate(var(--sky-x, 0px), var(--sky-y, 0px));
+  transition: transform 450ms ease-out;
+}
+.court-orbit {
+  transform-origin: 310px 212px;
+  animation: court-orbit 32s linear infinite;
+}
+.court-star { animation: court-light 4s ease-in-out infinite; }
+.court-window { animation: court-light 6s ease-in-out infinite alternate; }
+.court-trace {
+  stroke-dasharray: 70 480;
+  animation: court-trace 6s linear infinite;
+}
+.balance-beam {
+  transform-origin: 310px 139px;
+  animation: court-balance 5.5s ease-in-out infinite;
+}
+.balance-pan {
+  /* 与横梁错开半周期，抵消横梁的角度。 */
+  animation: court-balance 5.5s ease-in-out -2.75s infinite;
+}
+@keyframes court-orbit {
+  to { transform: rotate(360deg); }
+}
+@keyframes court-trace {
+  to { stroke-dashoffset: -550; }
+}
+@keyframes court-light {
+  0%, 100% { opacity: .32; }
+  50% { opacity: .95; }
+}
+@keyframes court-balance {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg); }
+}
+/* 秤盘绕悬点反向旋转，横梁跟随指针时保持吊索竖直。 */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .balance-beam, .balance-pan { transition: rotate 300ms ease-out; }
+  .frontispiece:hover .balance-beam,
+  .frontispiece:hover .balance-pan {
+    animation-play-state: paused;
+  }
+  .frontispiece:hover .balance-beam { rotate: var(--tilt, 0deg); }
+  .frontispiece:hover .balance-pan { rotate: calc(-1 * var(--tilt, 0deg)); }
+}
+.frontispiece[data-paused='true'] .architecture * {
+  animation-play-state: paused;
+  transition: none;
+  rotate: none;
+}
+.frontispiece[data-paused='true'] .court-sky { transform: none; }
+.gateway-form {
+  display: grid;
+  place-items: center;
+  padding: 36px 24px;
+}
+.gateway-form section { width: min(100%, 390px); }
+.gateway-form input {
+  min-height: 50px;
+  transition: border-color .18s, box-shadow .18s;
+}
+.gateway-form input:focus {
+  outline: none;
+  border-color: var(--color-teal);
+  box-shadow: 0 0 0 4px #505ab01a;
+}
+.gateway-form button[type='submit'] {
+  box-shadow: 0 4px 12px #30397124;
+  min-height: 50px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+}
+.gateway-form button[type='submit']:hover svg { transform: translateX(4px); }
+.gateway-form button[type='submit'] svg { transition: transform 200ms; }
+@media (prefers-reduced-motion: reduce) {
+  .motion-control { display: none; }
+  .architecture * { animation: none !important; transition: none !important; }
+  .court-sky { transform: none; }
+  .gateway-form button[type='submit']:hover svg { transform: none; }
+}
+@media (max-width: 800px) {
+  .gateway { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .frontispiece { padding: 22px 6vw; min-height: clamp(158px, 32vw, 212px); }
+  .frontispiece h2 { font-size: clamp(18px, 4.8vw, 26px); padding-top: 22px; }
+  .frontispiece h2::before { margin-bottom: 10px; width: 28px; height: 2px; }
+  .architecture {
+    position: absolute;
+    margin: 0;
+    padding: 0;
+    width: min(43%, 244px);
+    bottom: 5px;
+    right: 1%;
+  }
+  .motion-control { width: 36px; height: 36px; position: relative; z-index: 1; }
+  .gateway-brand { width: 55%; min-width: 164px; max-width: 200px; }
+  .gateway-form { padding: clamp(24px, 5vh, 40px) 6vw; }
+}
+@media (forced-colors: active) {
+  .gateway-form input:focus { outline: 2px solid Highlight; }
+}

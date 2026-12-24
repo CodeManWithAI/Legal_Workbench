@@ -33,7 +33,7 @@ function Replay({ session }: { session: Session }) {
   return <div className="grid min-w-0 gap-2">
     {session.hidden && <Notice tone="amber">材料权限或版本有变化，旧场正文已隐藏。</Notice>}
     {session.turns.map(t => <article key={t.seq} className={'rounded-lg p-3 ' +
-      (t.role === 'C19' ? 'bg-amber-50' : t.role === 'C20' ? 'bg-teal-50' : 'bg-paper')}>
+      (t.role === 'C19' ? 'bg-amber-50' : t.role === 'C20' ? 'bg-indigo-50' : 'bg-paper')}>
       <b>{t.seq} · {names[t.kind]} {t.risk && ' · ' + names[t.risk]}
         {t.dimension && ' · ' + names[t.dimension]} {t.status && names[t.status]}</b>
       <p className="whitespace-pre-wrap">{t.text}</p>

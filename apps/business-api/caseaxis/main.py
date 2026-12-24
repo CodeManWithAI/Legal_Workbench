@@ -96,6 +96,16 @@ def create_app(rt):
     def detail(request: Request, case_id: str):
         return execute(request, cases.detail, case_id)
 
+    from . import rule_packs
+
+    @app.get(PREFIX + "/rule-packs")
+    def pack_index(request: Request):
+        return execute(request, rule_packs.index)
+
+    @app.post(PREFIX + "/rule-packs")
+    def change_pack(request: Request, body: dict):
+        return execute(request, rule_packs.change, body)
+
     @app.get(PREFIX + "/case-options")
     def options(request: Request):
         return execute(request, records.options)

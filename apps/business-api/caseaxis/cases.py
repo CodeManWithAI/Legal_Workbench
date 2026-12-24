@@ -55,6 +55,9 @@ def detail(ctx, case_id):
         raise Problem(404)
     touch(ctx)
     result = view(row)
+    if row.is_lead:
+        from .case_profiles import detail as profile_detail
+        result.update(profile_detail(ctx, row.id))
     if not row.is_lead and ctx.db.scalar(
         text("""SELECT EXISTS(SELECT 1 FROM case_grant g
         JOIN case_member m ON m.id=g.grantee_id WHERE m.active AND m.membership_id=:mid

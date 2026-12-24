@@ -4,6 +4,8 @@ import { tabs, type Tab } from './Controls'
 export type Person = { member_id: string; display_name: string; roles: string[] }
 export type Options = {
   can_create: boolean
+  cause_catalog?: import('./CauseRules').Catalog
+  pack_admin?: boolean
   evidence_intake?: boolean
   evidence_organization?: boolean
   document_parsing?: boolean
@@ -13,6 +15,7 @@ export type Options = {
   evidence_mining?: boolean
   case_reasoning?: boolean
   case_arguments?: boolean
+  strategy_comparison?: boolean
   leads: Person[]
   case_types: string[]
   stages: string[]
@@ -47,6 +50,7 @@ export type Entry = {
     name?: string
     reason?: string
     fields?: string[]
+    pack_count?: number
     paused?: string[]
     revoked?: string[]
     before?: number

@@ -17,6 +17,7 @@ from . import (
     origins,
     reasoning,
     retrieval,
+    strategies,
 )
 from .batch_review import batch_review
 from .intake_access import Transfer
@@ -25,6 +26,10 @@ from .protocol import PREFIX, Problem
 
 BASE = PREFIX + "/cases/{case_id}/organization/"
 ROUTES = [
+    ("POST", "arguments/runs/{id}/strategy/preview", None, strategies.strategy_preview, 200),
+    ("POST", "arguments/runs/{id}/strategy/versions", None, strategies.strategy_version, 201),
+    ("POST", "arguments/runs/{id}/strategy/decisions", None, strategies.strategy_decision, 200),
+    ("GET", "arguments/runs/{id}/strategy", None, strategies.strategy_detail, 200),
     ("POST", "arguments/runs/{id}/practice", None, argument_practice.argument_practice, 201),
     ("POST", "arguments/runs/{id}/parts/{part_id}/revisions", None, argument_decisions.argument_revision, 201),
     ("POST", "arguments/runs/{id}/issues/{issue_id}/actions", None, argument_decisions.argument_action, 201),

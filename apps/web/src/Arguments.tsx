@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from './api'
 import { localDate, showDate } from './case-api'
 import { Field } from './Controls'
+import { StrategyPage } from './Strategy'
 import { Hearing } from './Hearing'
 import { ArgumentReview, phases } from './ArgumentReview'
 import { EvidenceSources, type EvidenceProps } from './EvidenceSources'
@@ -118,13 +119,19 @@ function Comparison({ data }: { data: NonNullable<Report['comparison']> }) {
   </section>
 }
 
-function Run({ report, options, workspace, actions }: {
+function Run({ report, options, workspace, actions, review }: {
+  review: () => void
   report: Report; options: Options; workspace: Props; actions: Actions
 }) {
   const [reason, setReason] = useState('')
+  const [comparing, compare] = useState(false)
+  if (comparing && report.strategy_available) return <StrategyPage {...{ workspace, report, review }} back={() => compare(false)}>
+    <Sources workspace={workspace} options={options} anchors={report.sources} run={report.id} />
+  </StrategyPage>
   return <Section title={report.issue} sub={'法律论证 · 运行修订号 ' + report.revision}
     action={<Button onClick={() => actions.read()} disabled={actions.busy}>返回论证准备</Button>}>
     <div className="mb-4 flex flex-wrap gap-2">
+      {report.strategy_available && <Button tone="primary" onClick={() => compare(true)}>比较诉讼策略</Button>}
       {report.steps.map(s => <Badge key={s.phase} tone={s.state === 'SUCCEEDED' ? 'green' : 'neutral'}>
         {s.skill} · {phases[s.phase] ?? s.phase} · {states[s.state] ?? s.state}
       </Badge>)}
@@ -186,15 +193,17 @@ function Run({ report, options, workspace, actions }: {
   </Section>
 }
 
-function Prepare({ workspace, options, actions, row }: {
+type Review = Pick<Report, 'id' | 'row_ids' | 'side' | 'opponent' | 'mode'>
+function Prepare({ workspace, options, actions, row, prior }: {
+  prior?: Review
   workspace: Props; options: Options; actions: Actions; row: Row
 }) {
   const { plan, busy, reset } = actions
-  const [side, setSide] = useState('')
-  const [opponent, setOpponent] = useState('')
+  const [side, setSide] = useState(prior?.side ?? '')
+  const [opponent, setOpponent] = useState(prior?.opponent ?? '')
   const [asOf, setAsOf] = useState(() => options.citations.find(c => row.citation_ids.includes(c.id))?.as_of ?? localDate(Date.now()).slice(0, 10))
-  const [extra, setExtra] = useState<string[]>([])
-  const [parent, setParent] = useState('')
+  const [extra, setExtra] = useState<string[]>(prior?.row_ids.filter(id => id !== row.id) ?? [])
+  const [parent, setParent] = useState(prior?.mode === 'standard' ? prior.id : '')
   const [limited, setLimited] = useState(false)
   const [verified, verify] = useState<string[]>([])
   const [reason, setReason] = useState('')
@@ -347,6 +356,7 @@ export default function Arguments(workspace: Props) {
   const actions = useArguments(workspace)
   const { view, busy, error, notice } = actions
   const [selected, select] = useState(workspace.initialRow)
+  const [prior, setPrior] = useState<Review>()
   if (!view) return error ? <Notice tone="red">{error} <Button onClick={() => actions.read()}>重新载入</Button></Notice>
     : <p role="status">正在核对论证权限与材料范围…</p>
   const { report, options } = view
@@ -365,20 +375,26 @@ export default function Arguments(workspace: Props) {
     </div>
     {notice && <div role="status"><Notice tone="green">{notice}</Notice></div>}
     {error && <div role="alert"><Notice tone="red">{error}</Notice></div>}
-    {report ? <Run key={report.id} {...{ workspace, options, report, actions }} /> :
+    {report ? <Run key={report.id} {...{ workspace, options, report, actions }} review={() => {
+      const { id, row_ids, side, opponent, mode } = report
+      setPrior({ id, row_ids, side, opponent, mode })
+      select(row_ids[0])
+      actions.reset()
+      actions.read()
+    }} /> :
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
         <Section title={'可选要件 · ' + rows.length} sub="每次核对一个争点">
           <div className="grid max-h-80 min-w-0 gap-2 overflow-auto lg:max-h-[60vh]">
             {rows.map(r => <button key={r.id} disabled={busy} aria-pressed={r.id === row?.id}
-              className="grid min-w-0 gap-1 rounded-lg border border-line p-3 text-left hover:bg-paper aria-pressed:border-teal aria-pressed:bg-[#e0f0eb]"
-              onClick={() => { if (r.id !== row?.id) { actions.reset(); select(r.id) } }}>
+              className="grid min-w-0 gap-1 rounded-lg border border-line p-3 text-left hover:bg-paper aria-pressed:border-teal aria-pressed:bg-[#eef0ff]"
+              onClick={() => { if (r.id !== row?.id) { actions.reset(); setPrior(undefined); select(r.id) } }}>
               <strong>{r.issue}</strong><span>{r.element}</span>
               <span className="text-xs text-muted">第 {r.revision} 版 · {r.gap ? '有证据缺口' : '已确认'}</span>
             </button>)}
             {!rows.length && <p className="text-muted">暂无可选要件。</p>}
           </div>
         </Section>
-        {row ? <Prepare key={row.id} {...{ workspace, options, row, actions }} /> :
+        {row ? <Prepare key={row.id} prior={prior?.row_ids.includes(row.id) ? prior : undefined} {...{ workspace, options, row, actions }} /> :
           <Notice>{rows.length ? '原要件已不可用，请重新选择。' : '请先在要件矩阵中核对依据并确认要件。'}</Notice>}
       </div>}
     <History options={options} actions={actions} />

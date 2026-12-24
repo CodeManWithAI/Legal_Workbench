@@ -1,3 +1,4 @@
+import { CauseField } from './CauseRules'
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Button, Notice } from './ui'
 import { Field, Modal } from './Controls'
@@ -159,6 +160,8 @@ export function CaseEditor({
 }) {
   const opts = ctx.options
   const types = Array.from(new Set([...(item ? [item.case_type] : []), ...opts.case_types]))
+  const [kind, setKind] = useState(item?.case_type ?? types[0])
+  const [choice, setChoice] = useState(item?.cause ?? '')
   const [owner, setOwner] = useState(item?.lead_id ?? ctx.user.membership_id)
   return (
     <CaseForm
@@ -167,13 +170,15 @@ export function CaseEditor({
       title={item ? '编辑案件信息' : '新建案件'}
       label={item ? '保存修改' : '正式建案'}
       prepare={(form) => {
-        const values = Object.fromEntries(form)
+        const {confirm_code, ...values} = Object.fromEntries(form)
         if (!String(values.title).trim()) throw new Error('请填写案件名称。')
         return {
           path: item ? '/cases/' + item.id : '/cases',
           method: item ? 'PATCH' : 'POST',
           revision: item?.revision,
-          payload: values,
+          payload: confirm_code ? {
+            ...values, confirm_cause: {code: confirm_code, stamp: opts.cause_catalog?.stamp}
+          } : values,
         }
       }}
       complete={(id) => {
@@ -196,7 +201,8 @@ export function CaseEditor({
       </Field>
       <div className="grid items-start gap-4 sm:grid-cols-2">
         <Field label="案件类型 *">
-          <select name="case_type" className="field" required defaultValue={item?.case_type}>
+          <select name="case_type" className="field" required value={kind}
+            onChange={e => {setKind(e.target.value); setChoice('')}}>
             {types.map((t) => (
               <option key={t}>{t}</option>
             ))}
@@ -246,15 +252,7 @@ export function CaseEditor({
       {!item && owner !== ctx.user.membership_id && (
         <Notice>建案后仅指定主办能查看此案，你将返回案件列表。</Notice>
       )}
-      <Field label="具体案由">
-        <input
-          className="field"
-          name="cause"
-          defaultValue={item?.cause ?? ''}
-          placeholder="待确认"
-          maxLength={200}
-        />
-      </Field>
+      <CauseField ctx={ctx} item={item} kind={kind} owner={owner} choice={choice} setChoice={setChoice} />
       <Field label="客户目标">
         <textarea
           className="field"

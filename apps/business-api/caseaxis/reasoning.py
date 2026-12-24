@@ -82,6 +82,8 @@ def suggestions(case_type):
 
 def snapshot(op):
     case = op.query("SELECT goal,case_type FROM case_file WHERE firm_id=:firm AND id=:cid").one()
+    from .case_profiles import for_matrix
+    profile, prompts = for_matrix(op, case.case_type)
     selected = scope(op, False)
     sources = [retrieval.describe(op, selected[k]) for k in sorted(selected)]
     facts = [
@@ -109,20 +111,23 @@ def snapshot(op):
         "sources": sources,
         "facts": facts,
         "citations": citations,
-        "suggestions": suggestions(case.case_type),
+        **({"rule_profile": profile} if profile else {}),
+        "suggestions": prompts + suggestions(case.case_type),
         "people": [dict(p) for p in intake_tasks.people(op)],
     }
 
 
 def references(data):
-    return {
+    return {"rule_profile": data.get("rule_profile")} | {
         name: {item["id"]: item for item in data[name]}
         for name in ("facts", "sources", "citations")
     }
 
 
 def stale(row, available):
-    return any(not set(row[k]) <= available[name].keys() for k, (name, _) in LINKS.items())
+    return row.get("rule_profile") != available.get("rule_profile") or any(
+        not set(row[k]) <= available[name].keys() for k, (name, _) in LINKS.items()
+    )
 
 
 def warnings(row):
@@ -197,6 +202,8 @@ def project(history, available):
         ],
     )
     row["warnings"] = warnings(row)
+    if current.payload.get("rule_profile") != available.get("rule_profile"):
+        row["warnings"][0] = "案由或规则版本已变更，请按当前规则修订后重新核验"
     return row
 
 
@@ -272,6 +279,8 @@ def reasoning_edit(op, key, body):
     for field in LINKS:
         payload[field] = ids(body[field]) if body[field] != [] else []
     check(set(payload["support_ids"]).isdisjoint(payload["counter_ids"]))
+    if available.get("rule_profile"):
+        payload["rule_profile"] = available["rule_profile"]
     if stale(payload, available):
         raise Problem(404)
     return persist(op, prior, payload, available)

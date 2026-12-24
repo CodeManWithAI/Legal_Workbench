@@ -44,3 +44,17 @@
 ## 未完成项
 
 OpenSpec 3.3 仍需核实平台授权、赠分限定、单次计分上限、有效期和逐次回执，再经逐次确认后以公开问题分别联测法规与类案。个人账户已查到单价，计分检索仍关闭。
+
+## 2026-12-24 复核
+
+法律检索、引用、传输、升级与 Chrome 浏览器共 148 项通过，耗时 88.11 秒。用虚构个人绑定分别测试法规与类案。模拟账户可查到 16000 总积分，预览与确认均保持“积分受阻”，未执行检索，实际扣点字段为空。此处不能记成真实查得零扣点。
+
+[北大法宝接入说明](https://mcp.pkulaw.com/docs)列出法规、案例查询和共用的积分体系。本次可查到的公开说明未提供可用于本项目验证的逐次赠分锁定和结算凭证。当前 `legal_policy.verified_quote` 固定返回空，生产适配器仍缺平台报价与回执核对能力。仅有账户绑定、总余额或两项单价无法放行。
+
+3.3 保持未完成。本轮未使用本人令牌，法规和类案实际查询均为零次。取得平台可核实的应用许可、赠分来源和有效期、单次上限、禁止现金和购买积分兜底的保障后，接入报价与逐笔回执。分别展示检索预览并逐次确认，核对官方返回原文、请求编号和扣减明细。
+
+```powershell
+$env:PYTHONPATH="$PWD\apps\business-api;$PWD"
+$env:PYTHONUTF8="1"
+& .\apps\business-api\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --live tests/test_legal.py tests/test_legal_citations.py tests/test_legal_transport.py tests/test_legal_browser.py tests/test_legal_upgrade.py
+```

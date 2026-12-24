@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Button, Badge, Heading, Notice, Empty } from './ui'
 import { initial, type Filters, type Listing, type Session } from './api'
 
@@ -10,6 +11,8 @@ import { Usage } from './Usage'
 import { CaseEditor, RecycleCase } from './CaseForm'
 import { DetailsView } from './DetailsView'
 import { type Details, type Options, type Open } from './case-api'
+
+const PackAdmin = lazy(() => import('./PackAdmin').then(module => ({ default: module.PackAdmin })))
 
 type Props = {
   user: Session
@@ -45,6 +48,7 @@ export function Workbench({
   const listPath = usage ? '/cases?view=usage' : trash ? '/cases?view=trash' : '/cases?view=list'
   const usagePath = (id?: string) => (id ? '/cases/' + id : '/cases') + '?view=usage'
   const view = new URLSearchParams(location.search).get('view')
+  const packs = !!list && view === 'rule-packs' && options.pack_admin
   const tasks = !!list && view === 'tasks' && !!options.evidence_intake
   const dashboard =
     !!list && !view && !filters.q && !filters.status && !filters.case_type && !filters.cursor
@@ -113,7 +117,10 @@ export function Workbench({
           ) : (
             <DetailsView detail={detail} ctx={ctx} />
           ))}
-        {list && (
+        {packs && <Suspense fallback={<p role="status">加载规则包管理…</p>}>
+          <PackAdmin ctx={ctx} />
+        </Suspense>}
+        {list && !packs && (
           <>
             <Heading
               title={
@@ -262,7 +269,7 @@ export function Workbench({
                     ) : (
                       <div className="overflow-x-auto">
                         <table className="w-full text-left">
-                          <thead className="bg-[#edf3f0] text-muted">
+                          <thead className="bg-[#f0f1f7] text-muted">
                             <tr>
                               {[
                                 '案号 / 案名',
@@ -279,7 +286,7 @@ export function Workbench({
                           <tbody>
                             {visible.map((c) => (
                               <tr
-                                className="border-t border-line bg-white hover:bg-[#f8fbfa]"
+                                className="border-t border-line bg-white hover:bg-[#fbfbff]"
                                 key={c.id}
                               >
                                 <td className="min-w-56">

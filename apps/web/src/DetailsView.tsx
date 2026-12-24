@@ -1,3 +1,4 @@
+import { RulePanel } from './CauseRules'
 import { lazy, Suspense, useState } from 'react'
 import { Badge, Button, Empty, Section } from './ui'
 import { tabs } from './Controls'
@@ -127,6 +128,7 @@ function Event({ event: e }: { event: Entry }) {
     info.state,
     info.reason,
     info.fields?.map((f) => fields[f]).join('、'),
+    info.pack_count !== undefined ? '案由快照 · ' + info.pack_count + ' 个适用规则包' : '',
     info.until ? '有效期至 ' + showDate(info.until) : '',
     info.paused?.length ? '暂停 ' + info.paused.length + ' 项授权' : '',
     info.revoked?.length ? '撤销 ' + info.revoked.length + ' 项授权' : '',
@@ -287,7 +289,7 @@ export function DetailsView({ ctx, detail }: { ctx: Context; detail: Details }) 
                         <span className="flex min-w-0 items-center gap-3 break-words">
                           <span
                             aria-hidden="true"
-                            className="grid size-8 shrink-0 place-items-center rounded-full bg-[#e3efea] font-semibold text-teal"
+                            className="grid size-8 shrink-0 place-items-center rounded-full bg-[#e9eafb] font-semibold text-teal"
                           >
                             {Array.from(p.display_name)[0]}
                           </span>
@@ -303,6 +305,9 @@ export function DetailsView({ ctx, detail }: { ctx: Context; detail: Details }) 
               )}
             </div>
           </CaseData>
+        )}
+        {tab === tabs[1] && edit && ctx.options.cause_catalog && (
+          <RulePanel item={m} catalog={ctx.options.cause_catalog} />
         )}
         {overview && m.actions.includes('manage') && <CaseTasks ctx={ctx} path={path} />}
         {tab === tabs[1] && m.actions.includes('manage') && (

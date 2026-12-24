@@ -114,6 +114,8 @@ def actions(row, stale):
 
 
 def argument_detail(op, key, body):
+    from . import strategy_scope
+
     row = run(op)
     plan = scope.load_plan(op, row.plan_id)
     stale = not scope.valid(op, plan)
@@ -188,6 +190,10 @@ def argument_detail(op, key, body):
     ).one()
     return dict(
         summary(row, plan, stale),
+        strategy_available=bool(
+            not stale and report["review_current"]
+            and row.state in ("RESERVED", "APPROVED") and strategy_scope.enabled(op.db)
+        ),
         actions=actions(row, stale),
         round=row.round,
         directions=pipeline.directions(report["parts"], row.coverage.get("directions", {}))

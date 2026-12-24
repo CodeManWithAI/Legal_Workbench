@@ -1,5 +1,38 @@
 # 案轴数据升级与恢复
 
+## v21_cause_packs
+
+日常分支从 v20_strategy 显式升级，v15 演练库禁止迁入。v18 环境先按下方 v19、v20 要求依次办理。停止受理、排空写入和运行，备份配置、数据库与所有原件版本，在独立恢复副本核对原表和权限。正式停机升级另行确认。
+
+1. 隔离库运行 tests/test_cause_packs.py 和 tests/test_cause_packs_ui.py，复验既有文本、确认与换版、原案权限、旧策略失效及重复升级。
+2. 在已完成备份、获准停机的 v20 日常库执行下列命令。迁移只增加 rule_pack_event 和 case_rule_profile，业务账号仅能查阅与追加。不会补跑已存案件。
+
+```powershell
+$env:PYTHONPATH="$PWD\apps\business-api;$PWD"
+& .\apps\business-api\.venv\Scripts\python.exe -c "from database.migrate import migrate; migrate('caseaxis','v21_cause_packs')"
+if ($LASTEXITCODE) { throw "案由规则升级未完成" }
+& .\apps\business-api\.venv\Scripts\python.exe -m scripts.diagnose
+```
+
+3. 重启匹配版本的工作台，核对管理员和主办入口、原案资料及旧要件。保留原有模型开关。异常时停写并核对版本及备份，保留所有新增记录。禁止降低日常库版本、手改版本号或删除历史。物理回退仅限隔离测试库。
+
+## v20_strategy
+
+V0.9 仅从日常分支的 `v19_argument_review` 显式升级。启动脚本不自动迁移。v15 演练库禁止升级到本分支。升级前停止受理，排空写入和在途运行，按 v19 步骤备份数据库、原件及配置，在独立恢复副本中核对版本、原件与授权。
+
+1. 在隔离库运行 `tests/test_strategy_upgrade.py`。核对 v19 已决定的论证、审查和旧表摘要在两次升级后保持一致。四张新表默认空，业务账号只能读和追加。v19 旧库和未开启功能时不显示入口。
+2. 获准正式升级后，在工程根目录使用下列命令。只指定单一目标，不执行 `heads`。升级或诊断报错时保持停写并核对备份，不手工修改版本号。
+
+```powershell
+$env:PYTHONPATH="$PWD\apps\business-api;$PWD"
+& .\apps\business-api\.venv\Scripts\python.exe -c "from database.migrate import migrate; migrate('caseaxis','v20_strategy')"
+if ($LASTEXITCODE) { throw "策略比较升级未完成" }
+& .\apps\business-api\.venv\Scripts\python.exe -m scripts.diagnose
+```
+
+3. 核对原件、审计、论证及历史决定。先在关闭策略入口时验证原工作台，再设置 `CASEAXIS_ARGUMENTS=1` 与 `CASEAXIS_STRATEGIES=1` 重启应用。此操作不授权启动模型、替代主办批准或向外提交。
+4. 停用时先关闭 `CASEAXIS_STRATEGIES` 并重启应用，确认新旧标签页重验后均不可再读写策略。保留 v20 兼容服务及全部版本、决定与审计。仅允许没有策略记录的独立测试库物理回退到 v19。已有记录时禁止删表或用旧备份覆盖新记录。
+
 ## v19_argument_review
 
 V0.8 仅在日常分支从 `v18_reasoning` 显式升级。隔离演练仍在 `v15_agents`，禁止指定 `heads`。安装新表不授权发起论证、付费、材料外发或历史补跑。默认启动不会迁移至 v19。

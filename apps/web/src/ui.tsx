@@ -15,7 +15,7 @@ export function Button({
 }) {
   const skin = {
     plain: 'border-line bg-white hover:bg-canvas',
-    primary: 'border-teal bg-teal text-white hover:bg-[#14564f]',
+    primary: 'border-teal bg-teal text-white hover:bg-[#353a70]',
     danger: 'border-rust bg-rust text-white hover:bg-[#96291f]',
   }
   return (
@@ -37,8 +37,8 @@ export function Badge({
   tone?: 'neutral' | 'green' | 'amber' | 'red'
 }) {
   const skin = {
-    neutral: 'bg-[#e0e6e2] text-[#405652]',
-    green: 'bg-[#d5e9e4] text-[#145e56]',
+    neutral: 'bg-[#e7e8ef] text-[#596174]',
+    green: 'bg-[#e3e6f8] text-[#3e448e]',
     amber: 'bg-[#f4e6c5] text-[#674707]',
     red: 'bg-[#f4ddd7] text-[#8a261c]',
   }
@@ -57,7 +57,7 @@ export function Notice({
 }) {
   return (
     <div
-      className={`rounded-lg px-3.5 py-3 ${tone === 'amber' ? 'bg-[#f3e7c7] text-[#5d410d]' : tone === 'red' ? 'bg-[#f4ddd7] text-[#852c21]' : 'bg-[#d8ebe5] text-[#154f47]'}`}
+      className={`rounded-lg px-3.5 py-3 ${tone === 'amber' ? 'bg-[#f3e7c7] text-[#5d410d]' : tone === 'red' ? 'bg-[#f4ddd7] text-[#852c21]' : 'bg-[#e3e5f5] text-[#353a70]'}`}
     >
       {children}
     </div>
@@ -115,7 +115,7 @@ export function Brand() {
       </svg>
       <span>
         <span className="block font-editorial text-[21px] leading-6 font-extrabold">案轴</span>
-        <span className="text-xs tracking-[.12em] text-[#b9ceca]">CASEAXIS</span>
+        <span className="text-xs tracking-[.12em] text-[#d8d9ef]">CASEAXIS</span>
       </span>
     </div>
   )

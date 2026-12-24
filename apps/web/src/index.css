@@ -1,20 +1,22 @@
 @import 'tailwindcss';
+@import './login.css';
 
 @theme {
   --font-sans: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
   --font-editorial: 'Noto Serif SC', 'Songti SC', serif;
-  --color-ink: #192b2a;
-  --color-muted: #485e5a;
-  --color-line: #c9d5d1;
-  --color-canvas: #e6ede9;
-  --color-paper: #f5f8f6;
-  --color-pine: #142e2c;
-  --color-teal: #1a675f;
-  --color-rust: #b33427;
+  --color-ink: #20243a;
+  --color-muted: #5f6579;
+  --color-line: #d7d8e4;
+  --color-canvas: #f0f1f7;
+  --color-paper: #fafaff;
+  --color-pine: #252640;
+  --color-teal: #4c55a8;
+  --color-rust: #b24b46;
 }
 
 @layer base {
   html {
+    accent-color: var(--color-teal);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -46,28 +48,8 @@
   }
 }
 @layer components {
-  .gateway {
-    display: grid;
-    min-height: 100dvh;
-    grid-template-columns: 47% 1fr;
-  }
-  .frontispiece {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    position: relative;
-    color: white;
-    padding: clamp(36px, 5vw, 96px);
-    background: radial-gradient(ellipse at 60% 92%, #24514b, transparent 76%), #142e2c;
-  }
-  .architecture {
-    width: 112%;
-    margin: 4vh -6% 0;
-    color: #bbd5c7;
-    opacity: 0.85;
-  }
   .field {
-    @apply block w-full rounded-lg border border-[#b4c5bf] bg-white px-3 py-3 leading-5 text-ink placeholder:text-[#718480] focus:border-teal focus:outline-teal;
+    @apply block w-full rounded-lg border border-[#c7cadb] bg-white px-3 py-3 leading-5 text-ink placeholder:text-[#6c7389] focus:border-teal focus:outline-teal;
   }
   th,
   td {
@@ -78,25 +60,6 @@
   }
   td:first-child {
     @apply whitespace-normal;
-  }
-  @media (max-width: 800px) {
-    .gateway {
-      grid-template-columns: 1fr;
-      grid-template-rows: auto 1fr;
-    }
-    .frontispiece {
-      padding: 22px 26px;
-    }
-    .frontispiece > div:nth-child(2) {
-      margin-top: 20px;
-    }
-    .frontispiece p,
-    .architecture {
-      display: none;
-    }
-    .frontispiece h2 {
-      font-size: 21px;
-    }
   }
 }
 

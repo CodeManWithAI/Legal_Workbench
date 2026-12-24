@@ -1,4 +1,8 @@
 {
+  "POST /cases/{case_id}/organization/arguments/runs/{id}/strategy/preview": {"action":"strategy_preview", "status":200},
+  "POST /cases/{case_id}/organization/arguments/runs/{id}/strategy/versions": {"action":"strategy_version", "status":201},
+  "POST /cases/{case_id}/organization/arguments/runs/{id}/strategy/decisions": {"action":"strategy_decision", "status":200},
+  "GET /cases/{case_id}/organization/arguments/runs/{id}/strategy": {"action":"strategy_detail", "status":200},
   "POST /cases/{case_id}/organization/arguments/runs/{id}/parts/{part_id}/revisions": {"action":"argument_revision", "status":201},
   "POST /cases/{case_id}/organization/arguments/runs/{id}/issues/{issue_id}/actions": {"action":"argument_action", "status":201},
   "POST /cases/{case_id}/organization/arguments/runs/{id}/issues/{issue_id}/dispositions": {"action":"argument_disposition", "status":200},

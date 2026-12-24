@@ -44,6 +44,7 @@ export type Issue = {
   state: string; refs: string[]; parts: string[]; route: string; repair: string
 }
 export type Report = Summary & {
+  strategy_available?: boolean
   practice?: import('./Hearing').Practice
   comparison?: { hidden: boolean; sources: SourceChange[]; rows: {
     element: string; before?: string; after?: string; prior_risks: ComparedRisk[]; risks: ComparedRisk[]; remaining: string
@@ -88,6 +89,7 @@ export function useArguments({ base, ctx, lost }: EvidenceProps) {
     let timer: number
     let last = ''
     let opened = ''
+    let connectionLost = false
     // 仅记同一浏览历史项中的运行编号。切换标签清屏后，先由接口重新核权再展示。
     const remembered = history.state?.argumentRun
     const initial = typeof remembered === 'string' && /^[0-9a-f-]{36}$/.test(remembered) ? remembered : ''
@@ -119,13 +121,20 @@ export function useArguments({ base, ctx, lost }: EvidenceProps) {
           history.replaceState({ ...history.state, argumentRun: run, argumentPage: 0 }, '')
         }
         display({ options, report })
-        if (!background) fail('')
+        if (!background || connectionLost) fail('')
+        connectionLost = false
         poll(report && (['QUEUED', 'RUNNING'].includes(report.state) || ['QUEUED', 'RUNNING'].includes(report.practice?.items[0]?.state ?? '')) ? 3000 : 15000)
       } catch (e) {
         if (signal.aborted || ticket !== seq) return
         if (denied(e)) {
           history.replaceState(null, '')
           return lost()
+        }
+        if (background && opened && (!(e instanceof Failure) || e.status >= 500)) {
+          connectionLost = true
+          fail('连接中断，请恢复后刷新。提交时将重新核对主办权限和版本。')
+          poll(5000)
+          return
         }
         display(undefined)
         preview(undefined)

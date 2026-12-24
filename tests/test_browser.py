@@ -25,6 +25,58 @@ def shot(page, name):
     page.screenshot(path=ROOT / ".local" / (name + ".png"), full_page=True)
 
 
+def test_login_motion(web):
+    """登录动画仅响应指针，在窄屏、暂停和系统减弱动效时仍能操作表单。"""
+    browser, url, _, _ = web
+    with browser.new_context(
+        viewport={"width": 1366, "height": 768}, reduced_motion="no-preference"
+    ) as context:
+        page = context.new_page()
+        page.goto(url + "/login")
+        drawing = page.locator(".architecture")
+        expect(drawing).to_be_visible()
+        orbit = page.locator(".court-orbit")
+        expect(orbit).to_have_css("animation-play-state", "running")
+        page.mouse.move(80, 340)
+        beam = page.locator(".balance-beam")
+        page.wait_for_function(
+            "() => parseFloat(getComputedStyle(document.querySelector('.balance-beam')).rotate) < -1"
+        )
+        page.mouse.move(555, 340)
+        page.wait_for_function(
+            "() => parseFloat(getComputedStyle(document.querySelector('.balance-beam')).rotate) > 1"
+        )
+        expect(beam).to_have_css("animation-play-state", "paused")
+        # 横梁倾斜时两只秤盘与地面平行。
+        page.wait_for_function(
+            """() => Array.from(document.querySelectorAll('.balance-pan'))
+                .every(p => Math.abs(p.getCTM().b) < 0.002)"""
+        )
+        page.get_by_role("button", name="暂停动画").click()
+        expect(orbit).to_have_css("animation-play-state", "paused")
+        page.mouse.move(900, 310)
+        page.get_by_role("button", name="播放动画").press("Enter")
+        expect(orbit).to_have_css("animation-play-state", "running")
+        expect(beam).to_have_css("animation-play-state", "running")
+        for width in (320, 390, 768, 820, 1440):
+            page.set_viewport_size({"width": width, "height": 844})
+            expect(drawing).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            expect(page.get_by_role("button", name="登录", exact=True)).to_be_in_viewport()
+        page.emulate_media(reduced_motion="reduce")
+        expect(orbit).to_have_css("animation-name", "none")
+        expect(page.locator(".motion-control")).to_be_hidden()
+        expect(drawing).to_be_visible()
+        assert not drawing.evaluate("el => el.getAnimations({subtree: true}).length")
+        page.get_by_role("textbox", name="账号", exact=True).focus()
+        page.keyboard.press("Tab")
+        expect(page.locator("#password")).to_be_focused()
+        page.get_by_role("button", name="显示", exact=True).click()
+        expect(page.locator("#password")).to_have_attribute("type", "text")
+        page.get_by_role("button", name="隐藏", exact=True).click()
+        expect(page.locator("#password")).to_have_attribute("type", "password")
+
+
 def test_login(web):
     browser, url, users, admin = web
     reset(admin)

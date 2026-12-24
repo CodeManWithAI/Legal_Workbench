@@ -151,6 +151,7 @@ export function Navigation({ ctx, detail, logout, back }: Props) {
     ]
     if (options.evidence_intake) personal.push(['tasks', '办案任务', '/cases?view=tasks'])
     const more: Destination[] = [['usage', '成本与用量', '/cases?view=usage']]
+    if (options.pack_admin) more.push(['directory', '规则包管理', '/cases?view=rule-packs'])
     if (options.can_create) more.push(['trash', '回收站', '/cases?view=trash'])
     groups.push(['工作空间', personal], ['管理', more])
     current =

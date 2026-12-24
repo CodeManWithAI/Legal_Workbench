@@ -52,9 +52,9 @@ function Branches({ graph, center, focus, workspace }: {
             </button>
           ))}
         </div>
-        <div className="min-w-0 rounded-xl border border-line bg-[#f5f9f7] p-3 sm:p-5">
+        <div className="min-w-0 rounded-xl border border-line bg-[#f6f6fc] p-3 sm:p-5">
           <div className="mx-auto max-w-sm rounded-lg bg-pine px-4 py-3 text-center text-white [overflow-wrap:anywhere]">
-            <div className="mb-1 text-xs text-[#c3e1d9]">{kinds[center.kind]} · 当前节点</div>
+            <div className="mb-1 text-xs text-[#d8d9ef]">{kinds[center.kind]} · 当前节点</div>
             <strong className="text-base">{center.label}</strong>
           </div>
           {current ? (

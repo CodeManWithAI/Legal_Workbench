@@ -268,7 +268,8 @@ def test_handover(env, allowed, monkeypatch, accounts, runtime):
         )
 
 
-def test_binding_and_balance(env, monkeypatch, tmp_path, runtime):
+@pytest.mark.parametrize("kind", ["law", "case"])
+def test_binding_and_balance(env, monkeypatch, tmp_path, runtime, kind):
     from scripts.bind_pkulaw import configure
 
     b, root, calls = env
@@ -280,13 +281,15 @@ def test_binding_and_balance(env, monkeypatch, tmp_path, runtime):
     assert token.encode() not in encrypted.read_bytes()
     st = info(b, root + "/status")
     assert st["configured"] and token not in str(st)
-    p = send(b, root)
+    body = B | {"kind": kind}
+    p = send(b, root, payload=body)
     assert p["state"] == "积分受阻" and not p["can_send"]
     assert token not in str(p) and not calls
     key = uuid4()
     assert send(b, root, "balance", {}, key)["total"] == 16000
     send(b, root, "balance", {}, key)
-    assert confirm(b, root, p)["state"] == "积分受阻"
+    result = confirm(b, root, p, body)
+    assert result["state"] == "积分受阻" and result["spent"] is None
     assert len(calls) == 1
     assert configure(runtime, b.key, b.password, None)
     assert not info(b, root + "/status")["configured"]

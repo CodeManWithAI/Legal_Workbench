@@ -195,7 +195,7 @@ export function FactTimeline({
                 <div
                   className={
                     'rounded-lg px-3 py-2.5 grid gap-1.5 ' +
-                    (selected === e.p ? 'bg-[#eaf4f1]' : 'hover:bg-paper')
+                    (selected === e.p ? 'bg-[#eef0ff]' : 'hover:bg-paper')
                   }
                 >
                   <span className="text-teal font-semibold tabular-nums [overflow-wrap:anywhere]">
@@ -222,7 +222,7 @@ export function FactTimeline({
                   key={e.p.id}
                   className={
                     'align-top border-t border-line ' +
-                    (selected === e.p ? 'bg-[#eaf4f1]' : 'hover:bg-paper')
+                    (selected === e.p ? 'bg-[#eef0ff]' : 'hover:bg-paper')
                   }
                 >
                   <td className="p-2.5 tabular-nums [overflow-wrap:anywhere]">{e.time.label}</td>

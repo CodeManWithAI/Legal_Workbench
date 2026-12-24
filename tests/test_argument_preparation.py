@@ -31,6 +31,12 @@ def test_offline(kit):
         item["skill"].endswith(".5") for item in result["plan"]["routes"].values()
     )
     assert [row[1:] for row in result["cases"]] == [[5, 5]] * 4
+    assert [r[1] for r in result["inquiries"]] == [
+        "PASS",
+        "AMOUNT",
+        "PERFORMANCE",
+        "GAP_QUALIFIER",
+    ]
     assert result["comparisons"] == [
         ["one-sided", "GAP_EVIDENCE"],
         ["law-only", "GAP_EVIDENCE"],
@@ -117,6 +123,7 @@ def test_browser(kit, request, tmp_path):
         assert "UNSUPPORTED_CLAIM / PERFORMANCE" in page_text
         assert page_text.count("GAP_EVIDENCE") == 2
         assert "GAP_REPEATED" in page_text and "GAP_MISSING" in page_text
+        assert "补证分句复测" in page_text and "拦截 · PERFORMANCE" in page_text
         assert "undefined" not in page_text
         open_role("reviewer1")
         page.locator("summary").first.click()

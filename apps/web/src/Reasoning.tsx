@@ -167,7 +167,7 @@ export default function Reasoning(workspace: EvidenceProps & { argue?: (id: stri
             {rows.map(r => (
               <button key={r.id} type="button" aria-pressed={r.id === row.id}
                 onClick={() => select(r.id)}
-                className={columns + ' grid w-full gap-2 border-t border-line p-3 text-left hover:bg-paper aria-pressed:bg-[#e0f0eb] md:gap-3'}>
+                className={columns + ' grid w-full gap-2 border-t border-line p-3 text-left hover:bg-paper aria-pressed:bg-[#eef0ff] md:gap-3'}>
                 <span><b>{r.claim}</b><br />{r.issue}</span>
                 <strong>{r.element}</strong>
                 <span className="tabular-nums">
@@ -182,8 +182,9 @@ export default function Reasoning(workspace: EvidenceProps & { argue?: (id: stri
           <details className={rows.length ? 'mt-4' : ''} open={!rows.length}>
             <summary className={link}>按案型查看本地核查建议 · {board.suggestions.length}</summary>
             <div className="mt-3 grid gap-3 lg:grid-cols-3">
-              {board.suggestions.map(s => (
-                <div className={block} key={s.element}>
+              {board.suggestions.map((s, i) => (
+                <div className={block} key={i + s.element}>
+                  {s.advice.startsWith('【') && <p className="text-sm text-teal">{s.advice.split('】')[0].slice(1)}</p>}
                   <h3 className="font-bold">{s.issue}</h3>
                   <p>{s.element}</p>
                   <p className="text-muted">举证责任建议 · {s.burden}</p>

@@ -170,7 +170,7 @@ export function Receipt({
                   type="submit"
                   disabled={busy}
                   value="preview"
-                  className="min-h-11 rounded-lg bg-teal px-4 font-medium text-white hover:bg-[#14564f] disabled:opacity-55"
+                  className="min-h-11 rounded-lg bg-teal px-4 font-medium text-white hover:bg-[#353a70] disabled:opacity-55"
                 >
                   核对并解析
                 </button>

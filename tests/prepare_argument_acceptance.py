@@ -6,7 +6,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE / "argument_preparation"
-DEST = HERE.parents[1] / "产出" / "案轴V0.8-验收准备包-05"
+DEST = HERE.parents[1] / "产出" / "案轴V0.8-验收准备包-06"
 REPORTS = {
     "lead": "00-负责人入口",
     "test": "01-五步联验",
@@ -93,7 +93,27 @@ def exercise():
         ):
             raise RuntimeError("差额校验未按预期在预读拒收")
         comparisons.append([case, expected])
+    # 独立构造补证问项，避免读取受限回执或将历史批次误当成通过。
+    inquiries = []
+    packet, _ = p.build("preread", {})
+    for sentence, expected in (
+        ("核实64万元借款的实际交付方式与对应交易。", "PASS"),
+        ("核实65万元借款的实际交付方式与对应交易。", "AMOUNT"),
+        ("核实64万元借款的实际交付方式，借款人已收到64万元。", "PERFORMANCE"),
+        ("核实64万元借款的实际交付方式，仍有7万元尚未支付。", "GAP_QUALIFIER"),
+    ):
+        sample = json.loads(p.simulated_content("preread", "dedicated"))
+        sample["records"][0]["gap"] = sentence
+        try:
+            p.decode(packet, json.dumps(sample))
+            rule = "PASS"
+        except p.protocol.ProtocolError as error:
+            rule = error.rule
+        if rule != expected:
+            raise RuntimeError(f"补证分句检查异常，预期 {expected}，实际 {rule}")
+        inquiries.append([sentence, rule])
     return {
+        "inquiries": inquiries,
         "day": p.DAY,
         "plan": preview,
         "cases": cases,
@@ -143,6 +163,7 @@ if __name__ == "__main__":
                 "files": len(REPORTS),
                 "positive": len(result["cases"]),
                 "negative": len(result["controls"]) + len(result["comparisons"]),
+                "inquiry_controls": len(result["inquiries"]),
                 "paid_calls": 0,
                 "simulated": True,
             }

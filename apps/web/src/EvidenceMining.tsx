@@ -49,7 +49,7 @@ function MiningPlan({ plan, workspace, send, busy }: Controls & { plan: Plan }) 
             <strong>执行方式 · 本机处理，外部费用 0 元</strong>
             <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
               {Object.entries(skills).map(([id, label]) => (
-                <div key={id} className="flex flex-wrap items-center gap-2 rounded-lg bg-[#f2f6f4] p-3">
+                <div key={id} className="flex flex-wrap items-center gap-2 rounded-lg bg-[#f3f3fa] p-3">
                   <span className="font-mono text-muted">{id}</span>{label}
                 </div>
               ))}
@@ -260,7 +260,7 @@ function Report({ run, plan, ...controls }: Controls & { run: Run; plan: Plan })
           <div className="grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-1">
             {run.branches.map(b => (
               <button key={b.id} aria-pressed={active?.id === b.id}
-                className="grid gap-2 rounded-lg border border-line p-3 text-left hover:border-teal aria-pressed:border-teal aria-pressed:bg-[#e5f3ef]"
+                className="grid gap-2 rounded-lg border border-line p-3 text-left hover:border-teal aria-pressed:border-teal aria-pressed:bg-[#eef0ff]"
                 onClick={() => select(b.id)}>
                 <strong>{b.phase === 'SPECIAL' ? '专项' : '初查'} · {b.skill} {skills[b.skill]}</strong>
                 <span className="flex flex-wrap items-center justify-between gap-1">

@@ -89,7 +89,7 @@ type Send = (url: string, body: object, rev?: number) => Promise<void>
 
 function Evidence({ source }: { source: Source }) {
   return (
-    <blockquote className="border-l-2 border-[#42736c] bg-white px-3 py-2">
+    <blockquote className="border-l-2 border-[#6b72b2] bg-white px-3 py-2">
       <div className="text-xs text-muted">
         {source.title} · {source.location} · 版本 {source.version.slice(0, 8)}
       </div>
@@ -129,7 +129,7 @@ function Result({
               ? '未核查，请查看执行记录。'
               : '暂无核验结果。')
   return (
-    <article className="min-w-0 rounded-xl border border-[#d6e1da] bg-[#f8faf8] p-4">
+    <article className="min-w-0 rounded-xl border border-[#d9dbe8] bg-[#f8f8fc] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="font-semibold">
           <span className="mr-2 text-xs text-muted">{row.skill}</span>
@@ -145,7 +145,7 @@ function Result({
         {passed && row.finding ? row.finding.text : fallback}
       </p>
       <details className="text-sm">
-        <summary className="cursor-pointer text-[#16685d]">
+        <summary className="cursor-pointer text-[#4c55a8]">
           {row.finding ? '查看原文与执行记录' : '查看执行记录'}
         </summary>
         <div className="mt-3 grid gap-2">
@@ -161,7 +161,7 @@ function Result({
         </div>
       </details>
       {passed && run.phase === 'REVIEW' && (
-        <div className="mt-3 border-t border-[#d6e1da] pt-3">
+        <div className="mt-3 border-t border-[#d9dbe8] pt-3">
           {row.review ? (
             <p className="mb-2 text-sm">
               {labels[row.review.decision]} · {row.review.reason} · {stamp(row.review.at)}
@@ -417,7 +417,7 @@ export function AgentRuns({ ctx, path, lab = false }: { ctx: Context; path: stri
 
   return (
     <div className="grid min-w-0 gap-4">
-      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#144d46] px-4 py-2 text-sm text-white">
+      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#2d3158] px-4 py-2 text-sm text-white">
         <strong>独立演练 · 合成材料 · 模拟判断与额度</strong>
         <span role="status">{connection}</span>
       </div>
@@ -464,7 +464,7 @@ export function AgentRuns({ ctx, path, lab = false }: { ctx: Context; path: stri
         {view && (!run || showPlan) && (
           <div className="grid gap-3">
             <h3 className="font-semibold">{view.plan.scope}</h3>
-            <div className="grid gap-2 rounded-lg bg-[#f4f7f5] p-3 md:grid-cols-3">
+            <div className="grid gap-2 rounded-lg bg-[#f3f3fa] p-3 md:grid-cols-3">
               {Object.values(view.sources).map((s) => (
                 <Evidence key={s.version} source={s} />
               ))}
@@ -538,7 +538,7 @@ export function AgentRuns({ ctx, path, lab = false }: { ctx: Context; path: stri
                   ['律师已复核', run.branches.filter((b) => !!b.review).length],
                 ] as const
               ).map(([name, n]) => (
-                <div key={name} className="rounded-lg bg-[#f2f6f3] px-4 py-3">
+                <div key={name} className="rounded-lg bg-[#f3f3fa] px-4 py-3">
                   <div className="mb-2 flex justify-between">
                     <span>{name}</span>
                     <strong>
@@ -547,7 +547,7 @@ export function AgentRuns({ ctx, path, lab = false }: { ctx: Context; path: stri
                   </div>
                   <progress
                     aria-label={name}
-                    className="block h-1.5 w-full accent-[#236b5c]"
+                    className="block h-1.5 w-full accent-[#5d65b7]"
                     value={n}
                     max={run.branches.length}
                   />
@@ -665,7 +665,7 @@ export function AgentRuns({ ctx, path, lab = false }: { ctx: Context; path: stri
                 <Evidence source={view.sources.chat} />
                 <ul className="grid gap-2">
                   {run.targets.map((t) => (
-                    <li className="rounded-lg bg-[#f4f7f5] p-3" key={t.key}>
+                    <li className="rounded-lg bg-[#f3f3fa] p-3" key={t.key}>
                       <strong>{view.labels[t.key]}</strong> · {t.question}
                     </li>
                   ))}

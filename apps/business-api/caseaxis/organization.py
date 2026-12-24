@@ -288,10 +288,15 @@ class Workspace(Intake):
             for name in ("part_id","issue_id"):
                 if name in self.ctx.request.path_params:
                     self.path += "/" + str(as_id(self.ctx.request.path_params[name]))
+        strategy_action = self.action.startswith("org_strategy_")
+        if strategy_action:
+            from . import strategy_scope
+
+            strategy_scope.authorize(self)
         old = self.replay() if self.writing else None
         if old:
             # 要件可先记缺口，暂无材料时仍应能重试。已在重放前复核主办身份。
-            if old["items"] or not (reasoning_action or argument_action):
+            if old["items"] or not (reasoning_action or argument_action or strategy_action):
                 self.allowed(old["items"], action)
             if self.action == "org_argument_plan":
                 return argument_scope.replay_plan(self, old["result"])
