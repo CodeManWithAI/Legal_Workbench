@@ -40,6 +40,7 @@ export function Workbench({
   notice,
 }: Props) {
   const [creating, setCreating] = useState(false)
+  const [deleting, setDeleting] = useState<Listing['items'][number]>()
   const [restoring, setRestoring] = useState<Listing['items'][number]>()
   const ctx = { user, options, signal, open }
   const home = () => open('/cases')
@@ -167,6 +168,9 @@ export function Workbench({
                 )
               }
             />
+            {deleting && (
+              <RecycleCase ctx={ctx} item={deleting} close={() => setDeleting(undefined)} />
+            )}
             {restoring && (
               <RecycleCase
                 restore
@@ -314,7 +318,13 @@ export function Workbench({
                                   {trash && c.actions.includes('restore') ? (
                                     <Button onClick={() => setRestoring(c)}>恢复案件</Button>
                                   ) : (
-                                    c.permission
+                                    <div className="flex flex-wrap items-center gap-x-3">
+                                      <span>{c.permission}</span>
+                                      {!usage && !trash && c.actions.includes('manage') && (
+                                        <button type="button" className="min-h-10 text-rust hover:underline"
+                                          onClick={() => setDeleting(c)}>删除案件</button>
+                                      )}
+                                    </div>
                                   )}
                                 </td>
                               </tr>

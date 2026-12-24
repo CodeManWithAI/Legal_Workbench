@@ -24,23 +24,23 @@ def material():
 def fill(p, files, receiver=1):
     click(p, "新建收件单")
     p.get_by_label("选择材料").set_input_files(files)
+    # 批次默认值与单件表单双列存在，先执行用户实际的一键应用。
     p.get_by_label("提供人").first.fill("模拟甲")
     p.get_by_label("实际接收人").first.select_option(index=receiver)
     p.get_by_label("接收时间").first.fill("2026-09-03T10:15")
+    click(p, "一键应用到全部材料")
+    rows = p.locator("fieldset > fieldset")
     if len(files) > 1:
-        click(p, "来源应用到全部")
-        p.get_by_label("提供人").nth(1).fill("模拟银行")
-        p.get_by_label("实际接收人").nth(1).select_option(
-            index=2
-            if p.get_by_label("实际接收人").first.locator("option").count() > 2
-            else 1
-        )
-        p.get_by_label("提供人").nth(2).fill("模拟乙")
+        rows.nth(1).get_by_label("提供人").fill("模拟银行")
+        receiver_field = rows.nth(1).get_by_label("实际接收人")
+        receiver_field.select_option(index=2 if receiver_field.locator("option").count() > 2 else 1)
+    if len(files) > 2:
+        rows.nth(2).get_by_label("提供人").fill("模拟乙")
 
 
 def logout_page(page):
     click(page, "退出登录")
-    expect(page.get_by_role("heading", name="登录案轴")).to_be_visible()
+    expect(page.get_by_role("textbox", name="账号", exact=True)).to_be_editable()
 
 
 def test_draft(web):
@@ -59,7 +59,7 @@ def test_draft(web):
         click(p, "派发补证")
         expect(p.get_by_text("补交模拟回单 · 待处理")).to_be_visible()
         fill(p, material())
-        expect(p.get_by_label("提供人").nth(1)).to_have_value("模拟银行")
+        expect(p.locator("fieldset > fieldset").nth(1).get_by_label("提供人")).to_have_value("模拟银行")
         drop = p.locator("[data-drop]")
         for name in ("模拟.zip", "补交.pdf"):
             transfer = p.evaluate_handle(
@@ -164,9 +164,10 @@ def test_mixed_ui(web):
         click(r, "补交更正")
         p.get_by_label("更正原因").fill("补充清晰件")
         p.get_by_label("选择材料").set_input_files(files[:1])
-        p.get_by_label("提供人").fill("模拟补交")
-        p.get_by_label("实际接收人").select_option(index=1)
-        p.get_by_label("接收时间").fill("2026-09-03T11:15")
+        correction = p.locator("fieldset > fieldset").last
+        correction.get_by_label("提供人").fill("模拟补交")
+        correction.get_by_label("实际接收人").select_option(index=1)
+        correction.get_by_label("接收时间").fill("2026-09-03T11:15")
         click(p, "确认来源并传输")
         expect(button(p, "确认提交")).to_be_enabled(timeout=20000)
         click(p, "确认提交")

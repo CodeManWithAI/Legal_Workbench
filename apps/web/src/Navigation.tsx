@@ -1,3 +1,4 @@
+import { ParsingSettings } from './ParsingSettings'
 import { useEffect, useRef, useState } from 'react'
 import { hasIntakeGrant, type Details, type Context } from './case-api'
 import { Brand } from './ui'
@@ -362,6 +363,7 @@ export function Navigation({ ctx, detail, logout, back }: Props) {
             <strong>{user.firm_name}</strong>
           </div>
         )}
+        <ParsingSettings id={user.membership_id} />
         <div className="desk-person">
           <b aria-hidden="true">{user.display_name[0]}</b>
           <span>{user.display_name}</span>

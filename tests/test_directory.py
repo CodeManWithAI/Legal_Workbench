@@ -1,3 +1,4 @@
+import json
 from uuid import uuid4
 
 from caseaxis import directory, parse_jobs
@@ -58,7 +59,35 @@ def test_scope(accounts, runtime, space, monkeypatch):
     assert plan(b, "selection", []).status_code == 422
     assert plan(b, "single", ids).status_code == 422
     all_files = data(plan(b, "case", []), 200)
+    stream = b.client.post(
+        root + "/plan",
+        headers={**headers(b), "Accept": "application/x-ndjson"},
+        json={"scope": "case", "items": []},
+    )
+    assert stream.headers["content-type"].startswith("application/x-ndjson")
+    frames = [json.loads(line) for line in stream.text.splitlines()]
+    assert all(set(row) == {"stage", "done", "total"} for row in frames[:-1])
+    assert frames[-1]["status"] == 200 and frames[-1]["result"]["data"] == all_files
     assert len(all_files["files"]) == 2 and len(all_files["groups"]) == 3
+    original = directory.snapshot
+    snapshots = []
+
+    def changed(op):
+        result = original(op)
+        if snapshots:
+            result["gaps"].append("changed")
+        snapshots.append(True)
+        return result
+
+    with monkeypatch.context() as patch:
+        patch.setattr(directory, "snapshot", changed)
+        stale = b.client.post(
+            root + "/plan",
+            headers={**headers(b), "Accept": "application/x-ndjson"},
+            json={"scope": "case", "items": []},
+        )
+        final = json.loads(stale.text.splitlines()[-1])
+        assert final["status"] == 412 and "data" not in final["result"]
     bundle = next(i for i, f in all_files["files"].items() if f["name"] == "合卷.txt")
     assert len(data(plan(b, "single", [bundle]))["groups"]) == 2
     assert len(data(plan(b, "selection", ids), 200)["groups"]) == 3

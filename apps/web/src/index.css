@@ -90,3 +90,15 @@
     color: var(--color-muted);
   }
 }
+
+@keyframes directory-running {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+.directory-running {
+  width: 42%;
+  animation: directory-running 1.45s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .directory-running { animation: none; }
+}

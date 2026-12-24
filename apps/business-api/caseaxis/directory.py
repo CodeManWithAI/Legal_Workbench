@@ -41,7 +41,10 @@ def snapshot(op):
             if row.get("topic") == "拆分" and row["state"] not in ("已确认", "暂不拆分"):
                 protected.update(uid for g in row.get("groups", []) for uid in g["units"])
     files, groups, gaps = {}, [], []
-    for key in keys:
+    report = getattr(op.ctx.request.state, "directory_progress", None)
+    for index, key in enumerate(keys):
+        if report and index:
+            report("verify", index, len(keys))
         doc, run = op.docs[key], runs.get(key)
         name = doc["original_name"]
         if doc["source_check"] != "CHECKED":
@@ -142,7 +145,7 @@ def partition(key, name, view, protected):
     return groups, skipped
 
 
-def classify(groups):
+def classify(groups, report=None):
     """模型只比较授权文本与主题、同批材料。保留全部引用，未比较的范围明确标出。"""
     texts = ["\n".join(r["text"] for r in g["refs"]).strip() for g in groups]
     versions = set()
@@ -153,6 +156,8 @@ def classify(groups):
                 if monotonic() >= deadline:
                     break
                 window = [t[:1000] or "空白" for t in texts[start : start + 120]]
+                if report:
+                    report("compare", start, len(texts))
                 links, version = semantic_input.related(window + TOPICS)
                 if not version:
                     break
@@ -172,6 +177,8 @@ def classify(groups):
                         )
         finally:
             ENGINE.release()
+    if report:
+        report("group", 0, len(groups))
     result, seen = [], {}
     for g, text in zip(groups, texts, strict=True):
         clean = "".join(text.split())
@@ -246,7 +253,14 @@ def plan(op, data):
     state = snapshot(op)
     fingerprint = digest(state)
     if data is None:
-        return Transfer(lambda: (fingerprint, classify(state["groups"])))
+        def generate():
+            report = getattr(op.ctx.request.state, "directory_progress", None) if op else None
+            result = classify(state["groups"], report)
+            if report:
+                report("verify")
+            return fingerprint, result
+
+        return Transfer(generate)
     if isinstance(data, Problem):
         raise data
     previous, (groups, versions) = data

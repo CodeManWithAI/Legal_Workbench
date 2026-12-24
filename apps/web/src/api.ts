@@ -41,10 +41,42 @@ export class Failure extends Error {
   }
 }
 
+export type PlanProgress = {
+  stage: 'compare' | 'group' | 'verify'
+  done: number
+  total: number
+}
+
+async function readPlan<T>(res: Response, update: (progress: PlanProgress) => void): Promise<T> {
+  const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+  try {
+    while (true) {
+      const chunk = await reader.read()
+      if (chunk.done) throw new Failure(503, '整理中断，请重试。')
+      buffer += chunk.value
+      let end
+      while ((end = buffer.indexOf('\n')) >= 0) {
+        const part = JSON.parse(buffer.slice(0, end))
+        buffer = buffer.slice(end + 1)
+        if (part.stage) update(part)
+        else if (part.status === 200 && part.result?.data) return part.result.data
+        else {
+          const { error, request_id } = part.result
+          throw new Failure(part.status, error.message, request_id, error.code)
+        }
+      }
+    }
+  } finally {
+    reader.releaseLock()
+  }
+}
+
 export async function api<T>(
   path: string,
   opts: {
     method?: 'GET' | 'POST' | 'PATCH' | 'PUT'
+    planProgress?: (progress: PlanProgress) => void
     binary?: boolean
     part?: { blob: Blob; sha: string }
     key?: string
@@ -58,6 +90,7 @@ export async function api<T>(
   },
 ): Promise<T> {
   const headers = new Headers()
+  if (opts.planProgress) headers.set('Accept', 'application/x-ndjson')
   if (opts.key) headers.set('Idempotency-Key', opts.key)
   if (opts.revision !== undefined) headers.set('If-Match', '"' + opts.revision + '"')
   if (opts.proof) headers.set('X-Step-Up', opts.proof)
@@ -91,6 +124,8 @@ export async function api<T>(
       ]),
     })
     if (opts.binary && res.ok) return (await res.blob()) as T
+    if (opts.planProgress && res.ok && res.headers.get('Content-Type')?.includes('application/x-ndjson'))
+      return await readPlan<T>(res, opts.planProgress)
     const obj = await res.json()
     if (!res.ok) throw new Failure(res.status, obj.error.message, obj.request_id, obj.error.code)
     return obj.data

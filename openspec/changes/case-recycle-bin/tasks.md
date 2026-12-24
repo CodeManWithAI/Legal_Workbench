@@ -12,3 +12,10 @@
 ## Workflow follow-up
 
 - 2026-12-21 [工程验证](../../../tests/reports/case-recycle-bin.md)完成，用户试用后确认验收通过。归档另行处理。
+
+## 3. 删除操作可见性
+
+- [x] 3.1 首页、列表、概览显式删除，保留确认和恢复。
+- [x] 3.2 验证取消、移入、旧链接失效、恢复和权限。
+
+[本轮工程复测](../../../tests/reports/parse-routes-and-recycle.md)覆盖可恢复删除，未加入永久清除。

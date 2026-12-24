@@ -43,12 +43,18 @@ def test_local_directory(web):
         ) as request:
             click(page, "AI 一键整理草稿")
         assert request.value.status == 200
-        plan = request.value.json()["data"]
-        assert len(plan["groups"]) == 1 and plan["versions"]
-        assert len(plan["groups"][0]["refs"]) == 2 and len(plan["files"]) == 2
-        assert any("待核.txt" in gap for gap in plan["gaps"])
+        progress = page.get_by_role("progressbar", name="证据目录草稿整理进度")
+        expect(progress).to_be_visible()
+        expect(button(page, "正在整理草稿…")).to_be_disabled()
+        expect(page.get_by_text("已用时", exact=False)).to_be_visible()
+        expect(page.get_by_text("正在比较相似材料", exact=False)).to_be_visible(timeout=15000)
+        expect(page.get_by_label("建议名称 1", exact=True)).to_be_visible(timeout=245000)
+        expect(progress).to_have_count(0)
+        expect(page.get_by_text("建议 1 组 · 已选 1 组", exact=True)).to_be_visible()
+        expect(page.get_by_text("建议 1 · 2 处", exact=True)).to_be_visible()
+        expect(page.get_by_text("待核.txt · 来源待核", exact=True)).to_be_visible()
         title = page.get_by_label("建议名称 1", exact=True)
-        expect(title).to_have_value(plan["groups"][0]["title"], timeout=10000)
+        expect(title).not_to_have_value("")
         expect(page.get_by_text("本地 BGE-M3 比较", exact=False)).to_be_visible()
         title.fill("律师修订稿")
         click(page, "从这里拆分")

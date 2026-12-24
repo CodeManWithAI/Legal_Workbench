@@ -1,12 +1,15 @@
 """办公端按当前成员、收件和核对版本查询。仅提交引用，日志只保存回执。"""
 
+import asyncio
+import json
 import re
 from collections import Counter
 
 from fastapi import Request, Response
 from fastapi.encoders import jsonable_encoder
+from fastapi.responses import StreamingResponse
 
-from . import ai, ai_dispatch, auth, parse_formats, parse_jobs
+from . import ai, ai_dispatch, auth, parse_cloud, parse_formats, parse_jobs
 from .access import as_id, manage
 from .intake_access import Transfer, denied
 from .operations import conflict, fields, string
@@ -63,7 +66,7 @@ def summary(op, r):
             "created_at": r.created_at,
             "can_control": control,
             "can_cancel": owner and (r.state not in ai.FINAL | {"BLOCKED"} or paused),
-            "can_retry": owner and r.unexpired and r.state in ("FAILED", "PARTIAL_SUCCESS"),
+            "can_retry": owner and r.profile == parse_jobs.PROFILE and r.unexpired and r.state in ("FAILED", "PARTIAL_SUCCESS"),
             "can_resume": owner and r.unexpired and paused,
             "can_reparse": control and r.state in ai.FINAL | {"BLOCKED"},
             "reprocess_scope": "full" if r.previous_id else None,
@@ -76,23 +79,35 @@ def summary(op, r):
 def usage(op):
     if not op.manager:
         raise Problem(403)
-    rows = op.query("""SELECT r.id, p.item_id, r.created_at, r.state,
+    dispatches = {}
+    if parse_cloud.installed(op):
+        dispatches = dict(op.query("""
+            SELECT p.run_id, count(*) FROM parse_input p JOIN work_unit w ON w.run_id=p.run_id
+            JOIN parse_dispatch d ON d.unit_id=w.id
+            WHERE p.firm_id=:firm AND p.case_id=:cid GROUP BY p.run_id
+        """).all())
+    rows = op.query("""SELECT r.id, p.item_id, r.created_at, r.state, p.profile,
         count(l.run_id) AS calls, coalesce(sum(l.elapsed_ms), 0) AS elapsed_ms
         FROM parse_input p JOIN ai_run r ON r.id=p.run_id
         LEFT JOIN invocation_log l ON l.run_id=r.id
         WHERE r.firm_id=:firm AND r.case_id=:cid AND r.purpose='PARSING'
-        GROUP BY r.id,p.item_id ORDER BY r.created_at DESC,r.id""")
+        GROUP BY r.id,p.item_id,p.profile ORDER BY r.created_at DESC,r.id""")
     items = []
     for row in rows.mappings():
         key = str(row.item_id)
         if visible(op, key):
             require(op, key)
-            items.append(dict(row, name=op.docs[key]["original_name"]))
-    return jsonable_encoder({"items": items, "local_only": True, "actual_cost": "0"})
+            record = dict(row, name=op.docs[key]["original_name"])
+            if row.profile != parse_jobs.PROFILE:
+                record["dispatches"] = dispatches.get(row.id, 0)
+            items.append(record)
+    local = not any(i.get("dispatches") for i in items)
+    return jsonable_encoder({"items": items, "local_only": local, "actual_cost": "0" if local else None})
 
 
 def options(op):
     active = parse_formats.ready(op)
+    available = active and op.manager and parse_cloud.installed(op)
     items = {}
     for key, doc in op.docs.items():
         if not visible(op, key):
@@ -109,6 +124,7 @@ def options(op):
             "file_version_id": doc["file_version_id"],
             "name": doc["original_name"],
             "ext": doc["detected_type"],
+            **parse_cloud.option(op, key, available),
             "revision": doc["revision"],
             "source_revision": op.sources.get(key, 0),
             "can_start": start,
@@ -126,7 +142,7 @@ def options(op):
         "enabled": active,
         "items": list(items.values()),
         "can_start": active and op.manager and op.case.status == "办理中",
-        "local_only": True,
+        "local_only": not any(i.get("provider") for i in items.values()),
         "estimated_cost": "0" if op.manager else None,
     }
 
@@ -147,14 +163,13 @@ def submit(op, previous=None):
     if not parse_formats.ready(op):
         raise Problem(503)
     if previous:
-        fields(body, [], ["local_only", "parts"])
-        check(body.get("local_only", True) is True and not body.get("parts"))
+        fields(body, [], ["local_only", "parts", "routes", "mode", "confirmed"])
+        check(not body.get("parts"))
         entries = [str(previous.item_id)]
     else:
-        fields(body, ["items", "local_only"])
+        fields(body, ["items", "local_only"], ["routes", "mode", "confirmed"])
         check(
-            body["local_only"] is True
-            and isinstance(body["items"], list)
+            isinstance(body["items"], list)
             and 0 < len(body["items"]) <= 100
         )
         entries = []
@@ -175,6 +190,7 @@ def submit(op, previous=None):
             ):
                 raise Problem(412)
             entries.append(key)
+    profiles = parse_cloud.profiles(op, entries)
     for key in entries:
         latest = op.query(
             RUNS + " AND p.item_id=:i AND p.source_revision=:s ORDER BY r.created_at DESC LIMIT 1",
@@ -185,10 +201,10 @@ def submit(op, previous=None):
             not previous or previous.id != latest.id or latest.state not in ai.FINAL | {"BLOCKED"}
         ):
             conflict()
-    batch = op.insert("parse_batch", member_id=op.viewer, local_only=True)
+    batch = op.insert("parse_batch", member_id=op.viewer, local_only=not profiles)
     runs = []
     for key in entries:
-        run = parse_jobs.create(op, batch, key, previous)
+        run = parse_jobs.create(op, batch, key, previous, profiles.get(key, parse_jobs.PROFILE))
         runs.append({"item_id": key, "id": str(run.id), "revision": run.revision})
     op.meta.update(batch=str(batch), count=len(runs))
     return (
@@ -220,7 +236,7 @@ def control(op, action):
             ext = op.raw[str(run.item_id)].detected_type
             if not all(path.is_file() for path in parse_formats.executor(ext)):
                 raise Problem(503)
-        if action == "retry" and run.state not in ("FAILED", "PARTIAL_SUCCESS"):
+        if action == "retry" and (run.profile != parse_jobs.PROFILE or run.state not in ("FAILED", "PARTIAL_SUCCESS")):
             conflict()
         affected = (
             op.query(
@@ -267,7 +283,7 @@ def runs(op):
             raise Problem(404)
         receipt = {"id": str(batch), "runs": [summary(op, r) for r in rows]}
         if op.manager:
-            receipt.update(estimated_cost="0", actual_cost="0")
+            receipt.update(estimated_cost="0", actual_cost="0" if all(r.profile == parse_jobs.PROFILE for r in rows) else None)
         return receipt
     latest = {}
     for r in rows:
@@ -461,7 +477,7 @@ def detail(op):
             ).mappings()
         ]
         result["estimated_cost"] = "0"
-        result["actual_cost"] = "0"
+        result["actual_cost"] = "0" if run.profile == parse_jobs.PROFILE else None
     if units:
         own = {u["id"] for u in units}
         result["relations"] = [
@@ -880,6 +896,32 @@ def serve(ctx, action, body=None, data=None):
         raise
 
 
+async def plan_stream(request, finish):
+    # 单请求内只保留最新计数。耗时的模型和第二次核权在工作线程执行。
+    latest = None
+
+    def report(stage, done=0, total=0):
+        nonlocal latest
+        latest = (stage, done, total)
+
+    request.state.directory_progress = report
+    task = asyncio.create_task(asyncio.to_thread(finish))
+    last = None
+    try:
+        while not task.done():
+            current = latest
+            if current and current != last:
+                stage, done, total = current
+                yield json.dumps({"stage": stage, "done": done, "total": total}) + "\n"
+                last = current
+            await asyncio.wait([task], timeout=0.25)
+        response = task.result()
+        # HTTP 头已发送，末行保留最终核权状态和原有错误协议。
+        yield b'{"status":%d,"result":' % response.status_code + response.body + b"}\n"
+    finally:
+        task.cancel()
+
+
 def register(app, execute):
     def read(name):
         def get(request: Request):
@@ -915,6 +957,15 @@ def register(app, execute):
         first = execute(request, serve, "plan", body)
         if not isinstance(first, Transfer):
             return first
+        if request.headers.get("accept") == "application/x-ndjson":
+            return StreamingResponse(
+                plan_stream(request, lambda: complete_plan(request, body, first)),
+                media_type="application/x-ndjson",
+                headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+            )
+        return complete_plan(request, body, first)
+
+    def complete_plan(request, body, first):
         try:
             result = first.perform()
         except Exception:  # noqa: BLE001 模型错误不返回原文

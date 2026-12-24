@@ -1,3 +1,4 @@
+import { useEngines } from './ParsingSettings'
 import { Desk } from './ReviewDesk'
 import { inPage, media } from './parsing'
 import { Preview } from './Preview'
@@ -18,6 +19,11 @@ const actions = {
   reparse: '重新解析',
 }
 const reportLabels: Record<string, string> = {
+  CLOUD_FAILED: '外部解析未完成',
+  CLOUD_DENIED: '外发授权已失效',
+  CLOUD_EMPTY: '外部服务未返回可定位文字',
+  LOCAL_PRIVATE: '发现敏感线索，已留在本地',
+  OFFICE_DISAGREEMENT: '文档结构与云端识别有差异',
   UNCOVERED: '未覆盖片段',
   CHAT_MISSING: '缺失聊天附件',
   CHAT_REFERENCE: '附件引用待核',
@@ -113,6 +119,10 @@ function Progress({ run }: { run?: Run }) {
       >
         {runStates[run.status] || '状态待核'}
       </Badge>
+      {run.profile && run.profile !== 'local-v1' && (
+        <span>{run.profile.startsWith('mineru-') ? 'MinerU' : '千问 Omni'}
+          {run.profile.endsWith('-hybrid') ? ' · 按需增强' : ' · 优先使用'}</span>
+      )}
       {run.total > 0 ? (
         <>
           <progress className="w-16 accent-teal" value={run.done} max={run.total} />
@@ -155,6 +165,11 @@ export function Parsing(props: Props) {
     save,
     targetUnit,
   } = useParsing(props)
+  const routing = !plan?.action || plan.action === 'reparse'
+  const engines = useEngines(ctx.user.membership_id,
+    plan?.inputs.map(i => snapshot?.opts.items.find(f => f.item_id === i.item_id)) ?? [],
+    JSON.stringify([plan?.inputs, plan?.run?.id]))
+  useEffect(() => { if (!plan) engines.reset() }, [plan])
   const [source, setSource] = useState<HTMLDivElement | null>(null)
   const [footerActions, setActions] = useState<HTMLDivElement | null>(null)
   const [text, search] = useState('')
@@ -262,14 +277,14 @@ export function Parsing(props: Props) {
     (plan?.run &&
       (plan.run.id !== run?.id || plan.run.revision !== run.revision || !run.can_control))
   function submit() {
-    if (!plan || outdated) return
+    if (!plan || outdated || (routing && engines.blocked)) return
     if (plan.action && plan.run) {
       void save(
         '/runs/' + plan.run.id + '/' + plan.action,
-        plan.parts ? { parts: plan.parts } : {},
+        plan.action === 'reparse' ? engines.request : plan.parts ? { parts: plan.parts } : {},
         plan.run.revision,
       )
-    } else void save('/batches', { items: plan.inputs, local_only: true })
+    } else void save('/batches', { items: plan.inputs, ...engines.request })
   }
   function control(action: Action, parts?: string[]) {
     if (file && run) setPlan({ inputs: [inputOf(file)], run, action, parts })
@@ -301,34 +316,17 @@ export function Parsing(props: Props) {
           title={plan.action ? actions[plan.action] : '解析预览'}
           cancel={() => setPlan(undefined)}
           submit={submit}
-          disabled={!!outdated || busy}
+          disabled={!!outdated || busy || (routing && engines.blocked)}
           action={plan.action ? '确认' + actions[plan.action] : '开始解析'}
         >
-          <ul className="max-h-48 overflow-auto text-sm">
-            {planItems?.map(
-              (f) =>
-                f && (
-                  <li key={f.item_id} className="break-all py-1">
-                    {f.name}
-                  </li>
-                ),
-            )}
-          </ul>
+          {routing ? engines.preview : <p>{file?.name}</p>}
           {!!plan.parts?.length && <p>仅重试未完成的 {plan.parts.length} 段。</p>}
           {plan.action === 'cancel' ? (
             <p>停止后保留已处理的片段和用量记录。</p>
           ) : (
             <>
-              <label className="flex gap-2 items-center">
-                <input type="checkbox" checked disabled />
-                本次解析仅使用本地处理 · {plan.inputs.length} 件
-              </label>
-              <p>
-                预计外部服务费用 <strong className="text-teal">¥{opts.estimated_cost}</strong>
-              </p>
-              <p className="text-muted text-sm">
-                解析和整理均在本地完成。请对照原件核查疑点，未识别处可补录。
-              </p>
+              {!routing && <p>将沿用原任务的处理范围。</p>}
+              <p className="text-muted text-sm">请对照原件核查疑点，未识别处可补录。</p>
               {plan.action === 'reparse' && (
                 <p>
                   本次会重新处理整件材料，生成新版本。旧版的自动结果、人工补录与核定记录保留供对比。

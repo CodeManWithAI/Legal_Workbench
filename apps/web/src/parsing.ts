@@ -26,6 +26,7 @@ export type Position = {
 export type Run = {
   id: string
   batch_id: string
+  profile?: string
   status: string
   done: number
   total: number
@@ -50,6 +51,8 @@ export type Input = {
 export type FileOption = Input & {
   name: string
   ext: string
+  provider?: string
+  local_reason?: string
   can_start: boolean
   can_review: boolean
   can_decide: boolean
@@ -123,7 +126,7 @@ export type Result = Run & {
     run_ids?: string[]
   }[]
   estimated_cost?: string
-  actual_cost?: string
+  actual_cost?: string | null
   usage?: { calls: number; elapsed_ms: number }[]
 }
 export const runStates: Record<string, string> = {

@@ -190,3 +190,14 @@ $testTemp = Join-Path ([IO.Path]::GetTempPath()) ("caseaxis-" + [Guid]::NewGuid(
 3. 在隔离环境安装并实测 [文档工具](../apps/document-parser/README.md) 和 [媒体工具](../apps/media-parser/)。设置 CASEAXIS_PARSING=1 后重新启动该环境的服务。先核对一件可确定原文的合成文件。核对本地费用、原件摘要及原角色权限。历史收件不会自动排队。
 4. 回退时停止当前解析工作进程并关闭开关，检查在途投递、租约和计量。已完成的内容及决定保存在原库。使用包含 v11 读取支持、关闭新受理的版本查阅，勿在旧结构客户端上改写新地点。恢复前复核原件权限。已开始的本地分片可在恢复并重新核权后按过期租约处理。
 5. 仅演练库且从未受理过业务解析时允许物理降回 v10_ai。已有业务批次的数据库不得通过删除记录或降级回退。使用 tests/test_ai_continuity.py 验证升级、保持历史、关闭开关、兼容回退和再升级。
+
+## v22_parse_routes
+
+仅适用日常分支 v21_cause_packs。按现有升级流程保留可恢复的备份，排空解析写入，在独立副本先验证，勿应用到 v15 演练库。迁移解除 parse_batch 仅本地约束，增加只追加的 parse_dispatch 表，不改写任何已有任务及原件。仓库根目录使用业务环境执行以下命令。
+
+```powershell
+$env:PYTHONPATH="$PWD\apps\business-api;$PWD"
+& .\apps\business-api\.venv\Scripts\python.exe -c "from database.migrate import migrate; migrate('caseaxis','v22_parse_routes')"
+```
+
+旧库自动隐藏云端选项。升级后仍需单独登记供应商、案件及额度。停用外发时移除允许项并重启业务进程。

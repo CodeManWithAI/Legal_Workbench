@@ -220,15 +220,8 @@ export function DetailsView({ ctx, detail }: { ctx: Context; detail: Details }) 
               </button>
             )}
             {m.actions.includes('manage') && (
-              <details className="relative">
-                <summary className="text-muted cursor-pointer p-2">更多</summary>
-                <button
-                  className="absolute right-0 z-10 w-32 rounded-lg bg-white border border-line shadow-sm min-h-11 text-rust hover:underline"
-                  onClick={() => setDeleting(true)}
-                >
-                  删除案件
-                </button>
-              </details>
+              <button type="button" className="min-h-11 px-2 text-rust hover:underline"
+                onClick={() => setDeleting(true)}>删除案件</button>
             )}
             {edit && <Button onClick={() => setEditing(true)}>编辑案件信息</Button>}
           </div>

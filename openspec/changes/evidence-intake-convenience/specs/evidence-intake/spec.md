@@ -1,6 +1,8 @@
 ﻿# evidence-intake Specification Delta
 
-## ADDED Requirement: 批次默认信息和逐件覆盖
+## ADDED Requirements
+
+### Requirement: 批次默认信息和逐件覆盖
 
 系统 SHALL 允许收件人在同一批次中填写一套批次默认信息，并将其应用到全部待提交材料。每件材料 SHALL 允许在提交前覆盖任意字段，并在提交摘要中显示与批次默认信息不同的字段。
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, Failure } from './api'
+import { api, Failure, type PlanProgress } from './api'
 import { write } from './intake-api'
 import { card, link, type Group, type Props } from './organize'
 import { positionLabel, type Position } from './parsing'
@@ -43,6 +43,48 @@ type Options = Pick<Props, 'ctx' | 'base' | 'data' | 'busy' | 'can' | 'go'> & {
   existing: Group[]
 }
 
+type Generating = { started: number; count: number; progress?: PlanProgress }
+
+function DirectoryProgress({ task }: { task: Generating }) {
+  const [seconds, setSeconds] = useState(0)
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setSeconds(Math.floor((performance.now() - task.started) / 1000))
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [task.started])
+  const p = task.progress
+  const titles = ['核对材料', '比较主题', '整理分组', '复查版本']
+  const step = p?.stage === 'verify' ? 3 : p?.stage === 'group' ? 2 : p ? 1 : 0
+  const detail = p?.stage === 'compare'
+    ? `正在比较相似材料 · ${p.done ? "已比较 " + p.done + " 组，" : ""}共 ${p.total} 组`
+    : p?.stage === 'verify' && p.total
+      ? `已复查 ${p.done} / ${p.total} 份材料`
+      : p?.stage === 'group' ? '正在合并相似内容并提取摘要'
+      : p?.stage === 'verify' ? '正在核对权限和材料版本'
+      : `正在整理 ${task.count} 份材料`
+  return (
+    <div className="rounded-xl border border-line bg-canvas p-4 text-sm" data-directory-progress>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <strong role="status" className="text-teal">{detail}</strong>
+        <span className="text-xs tabular-nums text-muted">已用时 {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</span>
+      </div>
+      <div className="my-3 grid grid-cols-4 gap-1.5" role="progressbar"
+        aria-label="证据目录草稿整理进度" aria-valuetext={detail}>
+        {titles.map((title, i) => (
+          <div key={title} className="grid gap-1.5">
+            <div className={'h-1.5 overflow-hidden rounded-full ' + (i < step ? 'bg-teal' : 'bg-line')}>
+              {i === step && <div className="directory-running h-full rounded-full bg-teal" />}
+            </div>
+            <span className={'text-xs ' + (i === step ? 'font-bold text-teal' : 'text-muted')}>{title}</span>
+          </div>
+        ))}
+      </div>
+      <p className="text-xs text-muted">首次加载本地模型可能需要几分钟，请保留此页面，无需重复点击。</p>
+    </div>
+  )
+}
+
 export function Directory({
   ctx,
   base,
@@ -62,6 +104,7 @@ export function Directory({
   const [picked, pick] = useState<string[]>([])
   const [plan, show] = useState<Plan>()
   const [pending, wait] = useState(false)
+  const [generating, track] = useState<Generating>()
   const [message, tell] = useState('')
   const [reason, why] = useState('')
   const [prior, remember] = useState<Suggestion[][]>([])
@@ -100,7 +143,10 @@ export function Directory({
       }
       tell(e instanceof Error ? e.message : '未能完成，请核对后重试。')
     } finally {
-      if (!signal.aborted) wait(false)
+      if (!signal.aborted) {
+        wait(false)
+        track(undefined)
+      }
     }
   }
   function generate() {
@@ -116,9 +162,13 @@ export function Directory({
       return
     }
     void perform(async (signal) => {
+      track({ started: performance.now(), count: ids.length || docs.length })
       const next = await api<Plan>(base + '/parsing/plan', {
         signal,
         token: ctx.user.csrf_token,
+        planProgress: (progress) => {
+          if (!signal.aborted) track((task) => task && { ...task, progress })
+        },
         body: { scope: plan ? 'selection' : mode, items: ids },
       })
       if (signal.aborted) return
@@ -190,6 +240,7 @@ export function Directory({
       sub="先看建议，再逐件核验。原件保持只读，正式条目需要律师另行确认。"
     >
       <fieldset disabled={locked} className="grid gap-3 min-w-0">
+        {message && <p role="status" className="text-sm">{message}</p>}
         {!plan && (
           <>
             <div className="flex gap-3 items-center flex-wrap">
@@ -208,11 +259,12 @@ export function Directory({
                 disabled={mode === 'selection' && !picked.length}
                 onClick={generate}
               >
-                AI 一键整理草稿
+                {generating ? '正在整理草稿…' : 'AI 一键整理草稿'}
               </Button>
               {mode === 'single' && <small>可从顶部「办理材料」切换当前件。</small>}
               <small>本地处理 · 不外发</small>
             </div>
+            {generating && <DirectoryProgress task={generating} />}
             {mode === 'selection' && (
               <div className="max-h-48 overflow-auto grid gap-2">
                 {docs.map((d) => (
@@ -243,7 +295,7 @@ export function Directory({
                 已纳入 {ready.length} 处 · 普通待核 {open.length} 处 · 需单独核对{' '}
                 {refs.length - ready.length - open.length} 处
               </span>
-              <Button onClick={generate}>追加其余可编排材料</Button>
+              <Button onClick={generate}>{generating ? '正在追加材料…' : '追加其余可编排材料'}</Button>
               <button
                 className={link}
                 onClick={() => {
@@ -258,6 +310,7 @@ export function Directory({
                 放弃建议
               </button>
             </div>
+            {generating && <DirectoryProgress task={generating} />}
             <small>追加会包含当前范围外的其他可编排材料，仅在本地处理。</small>
             <small>
               {plan.versions.length
@@ -514,8 +567,7 @@ export function Directory({
           </>
         )}
       </fieldset>
-      {pending && <p role="status">正在核对材料与版本，本地模型首次加载可能需要几分钟…</p>}
-      {message && <p role="status">{message}</p>}
+      {pending && !generating && <p role="status">正在核验并纳入所选内容…</p>}
     </Section>
   )
 }

@@ -86,7 +86,7 @@ def schedule(db, run, ext, part, index, hash_value, upstream=None, seconds=None,
     )
 
 
-def create(op, batch, key, previous):
+def create(op, batch, key, previous, profile=PROFILE):
     item = op.raw[key]
     run = op.query(
         """INSERT INTO ai_run(firm_id,case_id,member_id,actor_id,purpose,input_version,total,state)
@@ -103,7 +103,7 @@ def create(op, batch, key, previous):
         sha256=item.sha256,
         sensitivity=item.sensitivity,
         previous_id=previous.id if previous else None,
-        profile=PROFILE,
+        profile=profile,
     )
     from .semantic_budget import task_limit
 
@@ -117,13 +117,15 @@ def create(op, batch, key, previous):
 
 def valid_input(db, run):
     return db.execute(
-        sql("""SELECT i.id,i.sensitivity,i.sha256,i.size_bytes,i.file_version_id,a.object_key,a.object_version,
+        sql("""SELECT p.profile,p.case_id,i.id,i.sensitivity,i.sha256,i.size_bytes,i.file_version_id,a.object_key,a.object_version,
         v.detected_type AS ext FROM parse_input p JOIN intake_item i ON i.id=p.item_id
         JOIN file_version v ON v.id=p.file_version_id AND i.file_version_id=v.id
         JOIN object_asset a ON a.file_version_id=v.id AND a.scan_state='ACCEPTED'
         JOIN intake_submission s ON s.id=i.submission_id AND s.state='submitted'
         JOIN item_review h ON h.item_id=i.id AND h.item_revision=p.source_revision
-        WHERE p.run_id=:r AND p.profile=:profile AND i.state='ACCEPTED' AND i.blocked_at IS NULL
+        JOIN parse_batch batch ON batch.id=p.batch_id
+        WHERE p.run_id=:r AND (p.profile=:profile OR (NOT batch.local_only AND i.sensitivity='L1'
+        AND p.profile IN ('mineru-cloud','mineru-manual','mineru-hybrid','omni-cloud','omni-manual','omni-hybrid'))) AND i.state='ACCEPTED' AND i.blocked_at IS NULL
         AND i.source_check='CHECKED' AND h.decision='CHECKED' AND i.sha256=p.sha256
         AND v.sha256=p.sha256 AND i.size_bytes=v.size_bytes AND i.sensitivity=p.sensitivity
         AND NOT EXISTS(SELECT 1 FROM item_review later WHERE later.item_id=i.id
@@ -479,7 +481,7 @@ def finish(db, lease, output=None, error=None, expired=False):
         except (Problem, ValueError, TypeError, KeyError, OverflowError):
             output = {}
             error = "INVALID_RESULT"
-    retry = error in ("TIMEOUT", "TEMPORARY") and job.active_attempt_no - job.retry_base < 3
+    retry = item.profile == PROFILE and error in ("TIMEOUT", "TEMPORARY") and job.active_attempt_no - job.retry_base < 3
     if error and not retry and not output.get("issues"):
         frozen = db.scalar(
             sql("SELECT limits->'location' FROM execution_binding WHERE unit_id=:u"),
@@ -491,7 +493,9 @@ def finish(db, lease, output=None, error=None, expired=False):
                     "code": error,
                     "severity": "BLOCK",
                     "location": {**(frozen or {}), "part": job.part},
-                    "detail": "处理超时，请重试该片段"
+                    "detail": "外部解析未完成，请核对服务状态和派发记录后再决定是否重新解析。"
+                    if error.startswith("CLOUD_")
+                    else "处理超时，请重试该片段"
                     if error == "TIMEOUT"
                     else "此片段暂时无法处理，请检查原件或稍后重试",
                 }
@@ -567,6 +571,7 @@ def invoke(rt, lease, work):
     raw = Vault(rt).read(item.object_key, item.object_version, item.size_bytes)
     if len(raw) != item.size_bytes or sha256(raw) != item.sha256:
         return None, "HASH_MISMATCH"
+    original = raw
     exe, script = parse_formats.executor(item.ext)
     gate = ROOT / "apps/model-gateway/gateway/local_parsing.py"
     if not exe.is_file() or not script.is_file() or not gate.is_file():
@@ -663,7 +668,11 @@ def invoke(rt, lease, work):
                     proc.wait()
     if proc.returncode or len(raw) > 32 * 1024**2 + 1:
         return None, "TOOL_ERROR"
-    return json.loads(raw), ""
+    output = json.loads(raw)
+    if item.profile != PROFILE and not output.get("parts"):
+        from .parse_cloud import enhance
+        return enhance(rt, lease, item, part, original, output)
+    return output, ""
 
 
 def process_one(rt):

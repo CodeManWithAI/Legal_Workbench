@@ -7,13 +7,14 @@ import { BudgetWarning, type Policy } from './SemanticPolicy'
 
 type Cost = { settled: string; reserved: string; pending: string }
 type Local = {
-  actual_cost: string
+  actual_cost: string | null
   items: {
     id: string
     name: string
     created_at: string
     state: string
     calls: number
+    dispatches?: number
     elapsed_ms: number
   }[]
 }
@@ -72,14 +73,14 @@ export function Usage({ item, ctx }: { item: Matter; ctx: Context }) {
           {!loading && !error && !local && !cost && !semantic && !unavailable && <Empty>暂无可查看的用量记录</Empty>}
           {local && (
             <Section
-              title="本地解析"
+              title={rows.some(r => r.dispatches !== undefined) ? "材料解析" : "本地解析"}
               sub="包含可见材料的历次解析与重试。调用耗时按次累加，不含排队时间。"
             >
               {rows.length ? (
                 <>
                   <dl className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
                     {[
-                      ['实际外部费用', '¥' + local.actual_cost],
+                      ['实际外部费用', local.actual_cost === null ? '待核对服务账单' : '¥' + local.actual_cost],
                       ['解析任务', rows.length + ' 项'],
                       ['本地调用', rows.reduce((n, r) => n + r.calls, 0) + ' 次'],
                       [
@@ -109,6 +110,7 @@ export function Usage({ item, ctx }: { item: Matter; ctx: Context }) {
                           <tr key={r.id} className="border-t border-line">
                             <td data-label="材料名称" className="break-all">
                               {r.name}
+                              {r.dispatches !== undefined && <small className="block text-muted">外部派发登记 {r.dispatches} 次</small>}
                             </td>
                             <td data-label="提交时间">{showDate(r.created_at)}</td>
                             <td data-label="状态">{runStates[r.state] ?? r.state}</td>

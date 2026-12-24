@@ -82,7 +82,7 @@ def check_postgres(rt):
         expected = (
             {"v15_agents"} if rt.db.url.database == "caseaxis_test_agent_lab"
             else {"v14_legal", "v16_mining", "v17_fact_link", "v18_reasoning",
-                  "v19_argument_review", "v20_strategy", "v21_cause_packs"}
+                  "v19_argument_review", "v20_strategy", "v21_cause_packs", "v22_parse_routes"}
         )
         versions = conn.scalars(text("SELECT version_num FROM alembic_version")).all()
         if len(versions) != 1 or versions[0] not in expected or not scripts.get_revision(versions[0]):
@@ -90,17 +90,17 @@ def check_postgres(rt):
         lab, daily = conn.execute(text("""SELECT to_regclass('public.agent_flow') IS NOT NULL,
              to_regclass('public.argument_run') IS NOT NULL""")).one()
         if lab != (versions[0] == "v15_agents") or daily != (
-            versions[0] in {"v19_argument_review", "v20_strategy", "v21_cause_packs"}
+            versions[0] in {"v19_argument_review", "v20_strategy", "v21_cause_packs", "v22_parse_routes"}
         ):
             raise ValueError
         strategy = conn.scalar(text("""SELECT count(*) FROM pg_tables
             WHERE schemaname='public' AND tablename IN ('strategy_comparison',
             'strategy_version','strategy_reference','strategy_decision')"""))
-        if strategy != (4 if versions[0] in {"v20_strategy", "v21_cause_packs"} else 0):
+        if strategy != (4 if versions[0] in {"v20_strategy", "v21_cause_packs", "v22_parse_routes"} else 0):
             raise ValueError
         packs = conn.scalar(text("""SELECT count(*) FROM pg_tables
             WHERE schemaname='public' AND tablename IN ('rule_pack_event','case_rule_profile')"""))
-        if packs != (2 if versions[0] == "v21_cause_packs" else 0):
+        if packs != (2 if versions[0] in {"v21_cause_packs", "v22_parse_routes"} else 0):
             raise ValueError
         conn.rollback()
 

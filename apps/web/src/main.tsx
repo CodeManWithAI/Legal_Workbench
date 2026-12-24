@@ -34,7 +34,7 @@ function clear() {
 }
 
 function editingDraft() {
-  return !!document.querySelector('[data-drop="files"], input[type=file], textarea')
+  return !!document.querySelector('[data-drop="files"], input[type=file], textarea, [data-directory-progress]')
 }
 
 function navigate(path: string, filters = initial, notice = '') {
