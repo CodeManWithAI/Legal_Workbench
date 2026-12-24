@@ -22,8 +22,9 @@ export function Login({ busy, message, submit }: Props) {
       <Courthouse />
       <div className="gateway-form">
         <section>
-          <h1 className="font-editorial text-[32px] font-bold">登录案轴</h1>
-          <p className="mt-2 mb-7 leading-6 text-muted">使用律所账号和密码进入我的案件。</p>
+          <div className="form-kicker">工作台入口 <span>SECURE ACCESS</span></div>
+          <h1 className="font-editorial text-[32px] font-bold">欢迎回到案轴</h1>
+          <p className="mt-2 mb-7 leading-6 text-muted">使用律所账号和密码进入你的案件工作区。</p>
           {message && (
             <div className="mb-4" role="alert">
               <Notice tone="red">{message}</Notice>
@@ -79,6 +80,11 @@ export function Login({ busy, message, submit }: Props) {
               )}
             </button>
           </form>
+          <div className="login-assurance">
+            <span className="assurance-icon">✓</span>
+            <div><b>本机安全登录</b><small>案件资料仅在授权工作环境中处理</small></div>
+          </div>
+          <div className="login-footer"><span>需要帮助？联系系统管理员</span><span>© CaseAxis</span></div>
         </section>
       </div>
     </main>

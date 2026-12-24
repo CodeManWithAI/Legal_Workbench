@@ -1,4 +1,4 @@
-import { useState, type PointerEvent } from 'react'
+import type { PointerEvent } from 'react'
 import { Brand } from './ui'
 
 function Balance() {
@@ -97,10 +97,8 @@ function Drawing() {
 }
 
 export function Courthouse() {
-  const [paused, setPaused] = useState(false)
-
   function follow(event: PointerEvent<HTMLDivElement>) {
-    if (paused || event.pointerType === 'touch' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (event.pointerType === 'touch' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const panel = event.currentTarget
     const bounds = panel.getBoundingClientRect()
     const x = (event.clientX - bounds.left) / bounds.width - 0.5
@@ -115,18 +113,22 @@ export function Courthouse() {
   }
 
   return (
-    <div className="frontispiece" data-paused={paused} onPointerMove={follow} onPointerLeave={reset}>
+    <div className="frontispiece" onPointerMove={follow} onPointerLeave={reset}>
       <div className="gateway-brand">
         <Brand />
-        <button type="button" className="motion-control" onClick={() => setPaused(!paused)}
-          aria-label={paused ? '播放动画' : '暂停动画'} title={paused ? '播放动画' : '暂停动画'}>
-          <svg viewBox="0 0 20 20" width="17" height="17" fill="currentColor" aria-hidden="true">
-            <path d={paused ? 'M5 3 16 10 5 17Z' : 'M5 4h3v12H5zm7 0h3v12h-3z'} />
-          </svg>
-        </button>
       </div>
-      <h2 className="font-editorial font-bold tracking-wider">法律诉讼工作台</h2>
+      <div className="frontispiece-copy">
+        <p className="eyebrow">CASEAXIS · LEGAL OPERATIONS</p>
+        <h2 className="font-editorial font-bold tracking-wider">法律诉讼工作台</h2>
+        <p className="frontispiece-lede">让每一份证据都有出处，让每一个决定都可回查。</p>
+        <div className="gateway-highlights" aria-label="工作台能力">
+          <span><b>01</b>证据与事实</span>
+          <span><b>02</b>法律研究</span>
+          <span><b>03</b>论证与策略</span>
+        </div>
+      </div>
       <Drawing />
+      <div className="frontispiece-foot"><span>安全的本地办案环境</span><span className="status-dot">服务就绪</span></div>
     </div>
   )
 }
