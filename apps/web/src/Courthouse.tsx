@@ -127,6 +127,15 @@ export function Courthouse() {
           <span><b>03</b>论证与策略</span>
         </div>
       </div>
+      <div className="live-console" aria-label="工作台状态概览">
+        <div className="console-top"><span className="console-pulse" /> CASEAXIS COMMAND CENTER <em>LIVE</em></div>
+        <div className="console-grid">
+          <div><small>ACTIVE CASES</small><strong>08</strong><span>+12.4%</span></div>
+          <div><small>EVIDENCE INDEX</small><strong>98.6%</strong><span>READY</span></div>
+          <div><small>WORKFLOW STATUS</small><strong className="ready">ONLINE</strong><span>LOCAL SECURE</span></div>
+        </div>
+        <div className="console-lines"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>
+      </div>
       <Drawing />
       <div className="frontispiece-foot"><span>安全的本地办案环境</span><span className="status-dot">服务就绪</span></div>
     </div>
