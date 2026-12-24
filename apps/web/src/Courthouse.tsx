@@ -106,14 +106,17 @@ export function Courthouse() {
     panel.style.setProperty('--tilt', `${x * 22}deg`)
     panel.style.setProperty('--sky-x', `${x * 28}px`)
     panel.style.setProperty('--sky-y', `${y * 18}px`)
+    panel.style.setProperty('--pointer-x', `${event.clientX - bounds.left}px`)
+    panel.style.setProperty('--pointer-y', `${event.clientY - bounds.top}px`)
   }
 
   function reset(event: PointerEvent<HTMLDivElement>) {
-    for (const key of ['--tilt', '--sky-x', '--sky-y']) event.currentTarget.style.removeProperty(key)
+    for (const key of ['--tilt', '--sky-x', '--sky-y', '--pointer-x', '--pointer-y']) event.currentTarget.style.removeProperty(key)
   }
 
   return (
     <div className="frontispiece" onPointerMove={follow} onPointerLeave={reset}>
+      <div className="cursor-trail" aria-hidden="true"><i /><i /><i /><i /></div>
       <div className="gateway-brand">
         <Brand />
       </div>
