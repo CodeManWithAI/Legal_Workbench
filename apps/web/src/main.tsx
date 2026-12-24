@@ -33,6 +33,10 @@ function clear() {
   return scope.signal
 }
 
+function editingDraft() {
+  return !!document.querySelector('[data-drop="files"], input[type=file], textarea')
+}
+
 function navigate(path: string, filters = initial, notice = '') {
   if (location.pathname + location.search !== path) history.pushState(null, '', path)
   void load(true, filters, false, notice)
@@ -189,10 +193,10 @@ window.addEventListener('pageshow', (e) => {
 })
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
-    if (protectedPage || location.pathname !== '/login') clear()
-  } else if (location.pathname !== '/login') void load()
+    if ((protectedPage || location.pathname !== '/login') && !editingDraft()) clear()
+  } else if (location.pathname !== '/login' && !editingDraft()) void load()
 })
 window.addEventListener('focus', () => {
-  if (protectedPage && !document.querySelector('[data-drop], input[type=file]')) void load()
+  if (protectedPage && !editingDraft()) void load()
 })
 void load()
