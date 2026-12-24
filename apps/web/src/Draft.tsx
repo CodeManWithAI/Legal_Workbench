@@ -14,6 +14,11 @@ type Props = {
 }
 export function Draft({ opts, prior, busy, start, close }: Props) {
   const [entries, setEntries] = useState<Entry[]>([])
+  const [defaults, setDefaults] = useState<Source>({
+    provider_name: '', provider_org: '', unknown_reason: '', source_type: '当事人',
+    receiver_id: '', delivery_channel: '当面', received_at: '', copy_kind: '副本',
+    sensitivity: (opts.grants.upload?.levels ?? ['L1'])[0],
+  })
   const [message, setMessage] = useState('')
   const [waiting, setWaiting] = useState(false)
   const [key, setKey] = useState<string>(() => crypto.randomUUID())
@@ -68,6 +73,21 @@ export function Draft({ opts, prior, busy, start, close }: Props) {
         },
       })),
     ])
+  }
+  function updateDefault(field: keyof Source, value: string) {
+    setDefaults((value0) => ({ ...value0, [field]: value }))
+  }
+  function applyDefaults() {
+    setEntries((rows) => rows.map((row) => ({ ...row, source: { ...row.source, ...defaults } })))
+    setKey(crypto.randomUUID())
+  }
+  function fillCurrent() {
+    const person = opts.people.find((p) => p.owner_id === opts.viewer)
+    setDefaults((value0) => ({
+      ...value0,
+      receiver_id: person?.receiver_id || value0.receiver_id,
+      received_at: localDate(Date.now()),
+    }))
   }
   return (
     <Section
@@ -165,6 +185,27 @@ export function Draft({ opts, prior, busy, start, close }: Props) {
               }}
             />
           </div>
+          {entries.length > 0 && (
+            <div className="grid gap-3 rounded-xl border border-teal/30 bg-paper p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <b>批次默认信息</b>
+                <span className="text-xs text-muted">填写一次后应用到全部材料，单件仍可单独修改</span>
+                <Button type="button" onClick={fillCurrent}>当前账号和时间</Button>
+                <Button type="button" tone="primary" onClick={applyDefaults}>一键应用到全部材料</Button>
+              </div>
+              <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {([['provider_name', '提供人'], ['provider_org', '提供机构']] as const).map(([key, label]) => (
+                  <Field key={key} label={label}><input className="field" value={defaults[key]} maxLength={255} onChange={(e) => updateDefault(key, e.target.value)} /></Field>
+                ))}
+                <Field label="来源类型"><select className="field" value={defaults.source_type} onChange={(e) => updateDefault('source_type', e.target.value)}>{['当事人', '第三方', '法院', '本所', '其他'].map(v => <option key={v}>{v}</option>)}</select></Field>
+                <Field label="交付渠道"><select className="field" value={defaults.delivery_channel} onChange={(e) => updateDefault('delivery_channel', e.target.value)}>{['当面', '微信', '邮件', '快递', '其他'].map(v => <option key={v}>{v}</option>)}</select></Field>
+                <Field label="材料形态"><select className="field" value={defaults.copy_kind} onChange={(e) => updateDefault('copy_kind', e.target.value)}>{['副本', '原件', '电子原件', '扫描件', '照片'].map(v => <option key={v}>{v}</option>)}</select></Field>
+                <Field label="实际接收人"><select className="field" value={defaults.receiver_id} onChange={(e) => updateDefault('receiver_id', e.target.value)}><option value="">请选择</option>{opts.people.map(p => <option key={p.receiver_id} value={p.receiver_id}>{p.display_name}</option>)}</select></Field>
+                <Field label={'接收时间 · ' + Intl.DateTimeFormat().resolvedOptions().timeZone}><input type="datetime-local" className="field" value={defaults.received_at} max={localDate(Date.now())} onChange={(e) => updateDefault('received_at', e.target.value)} /></Field>
+                <Field label="敏感等级"><select className="field" value={defaults.sensitivity} onChange={(e) => updateDefault('sensitivity', e.target.value)}>{levels.map(v => <option key={v}>{v}</option>)}</select></Field>
+              </div>
+            </div>
+          )}
           {entries.map(({ file, item_key, source: s }, idx) => {
             const detail = opts.format_details?.[ext(file)]
             const change = (field: keyof Source, value: string) =>
