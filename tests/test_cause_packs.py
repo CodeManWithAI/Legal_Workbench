@@ -70,6 +70,10 @@ def test_upgrade_and_scope(installed, accounts):
     patch(lead, case, {"goal": "保留原案由"}, 2)
     assert not info(lead, case)["rules"]["history"]
     assert len(NAMES) == sum(map(len, CATALOG.values())) == 29
+    divorce = next(p for p in BUILTINS if p["name"] == "离婚案件综合核查")
+    assert divorce["causes"] == ["14", "15", "22.1"]
+    assert "子女抚养" in divorce["relation"]
+    assert "共同财产" in divorce["element"]
     assert lead.client.get(PACKS).status_code == 403
     assert lead.client.post(PACKS, json={}, headers=headers(lead, 0)).status_code == 403
     assert info(admin, OPTIONS)["pack_admin"]
