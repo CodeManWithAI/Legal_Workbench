@@ -231,7 +231,7 @@ export function Directory({
     })
   }
 
-  function includeAll() {
+  function includeAll(arrange = false) {
     if (!plan || !open.length) return
     const items = [...new Set(open.map((r) => r.item))]
     void perform(async (signal) => {
@@ -246,7 +246,24 @@ export function Directory({
       show(next)
       remember([])
       why('')
-      tell('已批量核验并纳入 ' + open.length + ' 处普通原文，尚未生成正式条目。')
+      if (arrange) {
+        const selected = next.groups
+          .filter((g) => !g.omitted)
+          .map(({ title, category, tags, summary, purpose, refs }) => ({
+            title,
+            category,
+            tags,
+            summary,
+            purpose,
+            units: refs.map((r) => r.included!).filter(Boolean),
+          }))
+          .filter((g) => g.title.trim() && g.units.length)
+        apply(selected)
+        show(undefined)
+        tell('已自动编排并生成证据条目草稿，请核对后确认。')
+      } else {
+        tell('已批量核验并纳入 ' + open.length + ' 处普通原文，尚未生成正式条目。')
+      }
       await reload()
     })
   }
@@ -569,6 +586,12 @@ export function Directory({
                         : `一键核验并纳入普通内容（${open.length} 处）`}
                     </Button>
                     <small className="text-muted">仅处理普通、可核验原文，疑点和缺口仍需单独处理。</small>
+                    <Button
+                      disabled={!reason.trim() || !!batching}
+                      onClick={() => includeAll(true)}
+                    >
+                      {batching ? '正在自动编排…' : 'AI 自动编排并生成证据条目草稿'}
+                    </Button>
                   </div>
                 )}
               </>
