@@ -194,7 +194,9 @@ def standard(page, lead, case, runtime, monkeypatch, admin):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     screenshot(page, "limited")
     hearing(page, lead, path, report, admin, runtime, monkeypatch)
-    click(page, "返回论证准备")
+    click(page, "法律研究")
+    click(page, "法律论证")
+    expect(button(page, "刷新论证")).to_be_visible()
     page.set_viewport_size({"width": 1400, "height": 910})
 
 
@@ -283,6 +285,16 @@ def hearing(page, lead, path, report, admin, runtime, monkeypatch):
         )
         click(page, "结束本场，不复盘")
         expect(page.get_by_text("已结束，未复盘", exact=True)).to_be_visible()
+        assert len(info(lead, url)["practice"]["items"]) == 2
+        click(page, "模拟法庭")
+        click(page, "模拟开庭")
+        page.get_by_label("开庭陈述", exact=True).fill("自主练习不传给模型")
+        click(page, "选择论证记录")
+        button(page, "查看演练范围").first.click()
+        expect(page.get_by_text("已结束，未复盘", exact=True)).to_be_visible()
+        expect(page.get_by_label("演练陈述")).to_have_value("")
+        expect(page.get_by_text("依据索引 · ", exact=False)).to_be_visible()
+        expect(button(page, "开始本场演练")).to_be_disabled()
         assert len(info(lead, url)["practice"]["items"]) == 2
     finally:
         page.unroute(pattern, service)

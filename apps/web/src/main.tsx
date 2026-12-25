@@ -34,8 +34,8 @@ function clear() {
 }
 
 function editingDraft() {
-  // 全案核查面板在焦点恢复时自行复核身份、材料权限和工作区版本。
-  return !!document.querySelector('[data-drop="files"], input[type=file], textarea, [data-directory-progress], [data-case-conflicts]')
+  // 全案核查和模拟法庭在焦点恢复时自行复核身份、材料权限和工作区版本。
+  return !!document.querySelector('[data-drop="files"], input[type=file], textarea, [data-directory-progress], [data-case-conflicts], [data-mock-court]')
 }
 
 function navigate(path: string, filters = initial, notice = '') {

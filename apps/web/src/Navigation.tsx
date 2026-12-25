@@ -2,8 +2,10 @@ import { ParsingSettings } from './ParsingSettings'
 import { useEffect, useRef, useState } from 'react'
 import { hasIntakeGrant, type Details, type Context } from './case-api'
 import { Brand } from './ui'
+import { courtStage, courtStages } from './court'
 
 const paths = {
+  court: 'M12 3v17M7 21h10M3 7l9-2 9 2M5 7l-3 7q3 4 6 0L5 7M2 14h6M19 7l-3 7q3 4 6 0l-3-7M16 14h6',
   arrow: 'M9 6l6 6-6 6',
   pin: 'M8 3h8l-1 8 4 4H5l4-4zM12 15v7',
   home: 'M3 10 12 3l9 7v10H3z M9 20v-7h6v7',
@@ -105,6 +107,10 @@ export function Navigation({ ctx, detail, logout, back }: Props) {
     if (manager && (options.agent_lab || import.meta.env.VITE_AGENT_PORTAL)) {
       groups.push(['智能体演练', [['search', '智能体运行', tab('智能体运行')]]])
     }
+    if (manager && hasLibrary && c?.status === '办理中') {
+      groups.push(['模拟法庭', courtStages.map(stage =>
+        ['court', stage, library + '&view=模拟法庭&stage=' + stage] as Destination)])
+    }
     if (manager) {
       const law: Destination[] = []
       if (options.legal_research) law.push(['search', '法律检索', tab('法律检索')])
@@ -144,6 +150,7 @@ export function Navigation({ ctx, detail, logout, back }: Props) {
       if (view === '事实账本')
         current = params.get('mode') === 'timeline' ? '案件时间轴' : '事实账本'
       if (view === '冲突核查') current = view
+      if (view === '模拟法庭') current = courtStage(params.get('stage'))
     }
   } else {
     const personal: Destination[] = [

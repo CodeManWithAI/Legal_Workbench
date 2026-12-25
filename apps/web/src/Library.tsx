@@ -24,7 +24,9 @@ import { ParsedSource } from './ParsedSource'
 import { Parsing } from './ParsingPane'
 import { Retrieval } from './Retrieval'
 import { EvidenceGraph } from './EvidenceGraph'
+import { courtStage, type CourtStage } from './court'
 
+const MockCourt = lazy(() => import('./MockCourt'))
 const EvidenceMining = lazy(() => import('./EvidenceMining'))
 const Reasoning = lazy(() => import('./Reasoning'))
 const Arguments = lazy(() => import('./Arguments'))
@@ -53,7 +55,9 @@ export function Library({ ctx, item }: IntakeProps) {
   const direct = param('view')
   const canMine = ctx.options.evidence_mining && item.actions.includes('manage')
   const canReason = ctx.options.case_reasoning && item.actions.includes('manage')
-  const canArgue = ctx.options.case_arguments && item.status === '办理中' && item.actions.includes('manage')
+  const canPractice = item.status === '办理中' && item.actions.includes('manage')
+  const canArgue = ctx.options.case_arguments && canPractice
+  const [stage, setStage] = useState(() => courtStage(param('stage')))
   const [axis, setAxis] = useState(param('mode') === 'timeline')
   useEffect(() => {
     const sync = () => setAxis(param('mode') === 'timeline')
@@ -74,6 +78,7 @@ export function Library({ ctx, item }: IntakeProps) {
             ...(ctx.options.retrieval ? ['本案检索', '证据图谱'] : []),
             ...(canMine ? ['证据挖掘'] : []),
             ...(canReason ? ['要件矩阵'] : []),
+            ...(canPractice ? ['模拟法庭'] : []),
             ...(canArgue ? ['法律论证'] : []),
           ].includes(direct)
         ? direct
@@ -160,26 +165,35 @@ export function Library({ ctx, item }: IntakeProps) {
       seq.current++
     }
   }, [ctx.signal, epoch])
+  const page = back || view
   useEffect(() => {
     if (!data || busy || view === parsing) return
     let live = true
-    const t = setInterval(async () => {
+    const check = async () => {
       const s = seq.current
       try {
         const next = await post({ view: 'workspace' })
         if (!live || s !== seq.current || ctx.signal.aborted) return
-        if (next.version !== data.version) {
+        if (next.version !== data.version || (page === '模拟法庭' && !next.manager)) {
           clear('材料或权限已更新，请重新载入。')
         }
       } catch (e) {
         if (live && s === seq.current) fail(e)
       }
-    }, 15000)
+    }
+    const t = setInterval(check, 15000)
+    const resume = () => { if (!document.hidden) void check() }
+    if (page === '模拟法庭') {
+      window.addEventListener('focus', resume)
+      document.addEventListener('visibilitychange', resume)
+    }
     return () => {
       live = false
       clearInterval(t)
+      window.removeEventListener('focus', resume)
+      document.removeEventListener('visibilitychange', resume)
     }
-  }, [data, busy, view])
+  }, [data, busy, view, page])
   const { query = '', ...criteria } = predicate
   useEffect(() => {
     let live = true
@@ -269,13 +283,13 @@ export function Library({ ctx, item }: IntakeProps) {
       const url = new URL((event as CustomEvent<string>).detail, location.href)
       const next = url.searchParams.get('view')
       if (!next) return
-      switchTo(next, url.searchParams.get('mode') === 'timeline')
+      switchTo(next, url.searchParams.get('mode') === 'timeline', '', courtStage(url.searchParams.get('stage')))
       window.scrollTo(0, 0)
     }
     window.addEventListener('librarynavigate', handle)
     return () => window.removeEventListener('librarynavigate', handle)
   })
-  function switchTo(next: string, timeline = false, element = '') {
+  function switchTo(next: string, timeline = false, element = '', step: CourtStage = '庭前准备') {
     setTargetFact('')
     narrow('')
     seq.current++
@@ -284,6 +298,10 @@ export function Library({ ctx, item }: IntakeProps) {
     setView(next)
     const url = new URL(location.href)
     url.searchParams.set('view', next)
+    if (next === '模拟法庭') {
+      setStage(step)
+      url.searchParams.set('stage', step)
+    } else url.searchParams.delete('stage')
     url.searchParams.delete('proposition')
     if (element) url.searchParams.set('element', element)
     else url.searchParams.delete('element')
@@ -457,10 +475,9 @@ export function Library({ ctx, item }: IntakeProps) {
       if (previous?.isConnected) previous.focus()
     })
   }
-  const page = back || view
   const receipt = param('batch') || data.items.find((d) => d.id === focus)?.submission_id
   const ledger = ['事实账本', '来源分组', '冲突核查'].includes(page)
-  const analysis = ['证据图谱', '证据挖掘', '要件矩阵', '法律论证'].includes(page)
+  const analysis = ['证据图谱', '证据挖掘', '要件矩阵', '法律论证', '模拟法庭'].includes(page)
   return (
     <div className={view === parsing ? 'review-library grid gap-2 min-w-0' : 'grid gap-4 min-w-0'}>
       <div className="min-w-0">
@@ -583,6 +600,18 @@ export function Library({ ctx, item }: IntakeProps) {
                 switchTo('法律论证', false, id)
                 window.scrollTo(0, 0)
               } : undefined} />
+          </Suspense>
+        </div>
+      )}
+      {page === '模拟法庭' && canPractice && data.manager && (
+        <div hidden={!!back}>
+          <Suspense fallback={<p role="status">正在载入模拟法庭…</p>}>
+            <MockCourt {...props} stage={stage}
+              lost={() => clear('演练依据或主办权限已变化，请重新载入。')}
+              move={step => {
+                switchTo('模拟法庭', false, '', step)
+                window.scrollTo(0, 0)
+              }} />
           </Suspense>
         </div>
       )}

@@ -19,7 +19,7 @@ const states: Record<string, string> = {
 }
 const names: Record<string, string> = {
   no_followup: '提问结束', statement: '律师陈述', challenge: '模拟发问', answer: '律师回应', revise: '修订回应',
-  clarify: '要求澄清', defer: '暂缓回答', outside: '超出范围', check: '独立复盘', precheck: '独立预读',
+  clarify: '要求澄清', defer: '暂缓回答', outside: '超出范围', check: '中立审查', precheck: '独立预读',
   unanswered: '未回答', object: '律师异议',
   completeness: '事实完整性', accuracy: '表述准确性', sufficiency: '证据充分性',
   adverse: '反向风险', law: '法律适用', burden: '举证责任', consistency: '论证一致性',
@@ -49,7 +49,9 @@ function Replay({ session }: { session: Session }) {
   </div>
 }
 
-export function Hearing({ report, data, actions }: { report: Report; data: Practice; actions: Actions }) {
+export function Hearing({ report, data, actions, expanded }: {
+  report: Report; data: Practice; actions: Actions; expanded?: boolean
+}) {
   const [statement, setStatement] = useState('')
   const [purpose, setPurpose] = useState('')
   const [refs, setRefs] = useState<string[]>([])
@@ -77,7 +79,7 @@ export function Hearing({ report, data, actions }: { report: Report; data: Pract
         onChange={e => { setRefs(e.target.checked ? [...refs,s.alias] : refs.filter(k => k !== s.alias)); confirm(false) }} />
         <span>{s.alias}　{s.text.slice(0, 96)}</span></label>)}
   </fieldset>
-  return <details className={card}>
+  return <details className={card} open={expanded}>
     <summary className="cursor-pointer font-bold text-teal">互动模拟开庭 · 独立演练</summary>
     <fieldset className="mt-3 grid min-w-0 gap-3" disabled={actions.busy}>
       <p>仅本机演练 · {report.issue} · 我方为{report.side === 'claimant' ? '请求方' : '被请求方'}，模拟对象为{report.opponent}。回答不会写入正式论证。</p>

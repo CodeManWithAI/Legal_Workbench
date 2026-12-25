@@ -42,7 +42,7 @@ function Differences({ rows }: { rows: Difference[] }) {
 }
 
 function Sources({ workspace, options, anchors, run }: {
-  workspace: Props; options: Options; anchors: Anchor[]; run?: string
+  workspace: EvidenceProps; options: Options; anchors: Anchor[]; run?: string
 }) {
   const included = options.rows.filter(r => anchors.some(a => a.kind === 'element' && a.id === r.id))
   return <div className={block}>
@@ -350,6 +350,35 @@ function Prepare({ workspace, options, actions, row, prior }: {
       </>}
     </div>
   </Section>
+}
+
+export function PracticeRuns(workspace: EvidenceProps) {
+  const actions = useArguments(workspace)
+  const { view, busy, error, notice } = actions
+  if (!view) return error
+    ? <Notice tone="red">{error} <Button onClick={() => actions.read()}>重试</Button></Notice>
+    : <p role="status">正在核对本案论证记录…</p>
+  const { report, options } = view
+  const runs = options.runs.filter(r => !r.stale)
+  return <div className="grid min-w-0 gap-3">
+    {notice && <div role="status"><Notice tone="green">{notice}</Notice></div>}
+    {error && <div role="alert"><Notice tone="red">{error}</Notice></div>}
+    {!report ? <>
+      {!runs.length && <Notice>暂无有效运行。请先在「法律研究 → 法律论证」中完成本案争点分析。</Notice>}
+      {runs.map(r => <div key={r.id} className="flex flex-wrap items-center justify-between gap-2">
+        <p>{r.issue} · {showDate(r.created_at)} · {states[r.state] ?? r.state}</p>
+        <Button disabled={busy} onClick={() => actions.read(r.id)}>查看演练范围</Button>
+      </div>)}
+    </> : <>
+      <div><Button disabled={busy} onClick={() => actions.read()}>重选论证记录</Button></div>
+      {report.stale ? <Notice>论证依据已变更，请先复核。</Notice> : !report.practice
+        ? <Notice>本次运行未开放互动演练，请核对本案演练授权和运行状态。</Notice>
+        : <>
+          <Hearing key={report.id} expanded data={report.practice} report={report} actions={actions} />
+          <Sources workspace={workspace} options={options} anchors={report.sources} run={report.id} />
+        </>}
+    </>}
+  </div>
 }
 
 export default function Arguments(workspace: Props) {
