@@ -1,4 +1,13 @@
 {
+  "GET /rule-packs": {
+    "status": 200,
+    "returns": ["items", "builtins", "history", "causes", "today"]
+  },
+  "POST /rule-packs": {
+    "status": 200,
+    "returns": ["id", "revision"],
+    "description": "律所管理员按版本维护规则包，要求 If-Match 与 Idempotency-Key。动作和内容见 cause-rule-packs.md。"
+  },
   "POST /cases/{case_id}/trash": {
     "status": 200,
     "body": { "case_no": "CA-2026-0001" },
