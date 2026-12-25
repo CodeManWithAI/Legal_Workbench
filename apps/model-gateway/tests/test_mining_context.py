@@ -31,3 +31,13 @@ def test_reject_changed_model(monkeypatch):
     monkeypatch.setattr(context, "DIMENSION", 2)
     with pytest.raises(ValueError, match="MODEL_VERSION_CHANGED"):
         context.related(["甲"] * 129, [0] * 128 + [1])
+
+
+def test_progress_is_verified_batch_count(monkeypatch):
+    encoder = Encoder()
+    monkeypatch.setattr(context, "get_engine", lambda: encoder)
+    monkeypatch.setattr(context, "DIMENSION", 2)
+    done = []
+    result = context.related(["甲"] + ["乙"] * 32 + ["甲"], list(range(34)), done.append)
+    assert done == [16, 32, 34]
+    assert [0, 33] in result["links"]

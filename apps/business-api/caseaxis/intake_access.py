@@ -45,6 +45,7 @@ class Intake(Operation):
     def prepare(self):
         r = self.ctx.request
         read_post = (
+            "org_conflict_status",
             "org_browse", "parse_plan", "org_check_conflicts", "org_check_case_conflicts", "org_retrieve",
             "org_review_leads", "org_evidence_graph", "org_strategy_preview",
         )

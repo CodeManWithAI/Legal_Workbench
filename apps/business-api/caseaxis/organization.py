@@ -310,7 +310,7 @@ class Workspace(Intake):
             result = handler(self, key, self.body)
             if isinstance(result, Transfer):
                 return result
-            if action:
+            if action and not (self.action == "org_conflict_status" and not self.used):
                 self.allowed(self.used.copy(), action)
             if self.writing:
                 self.meta.update(
@@ -326,7 +326,9 @@ class Workspace(Intake):
                 receipt = {"plan_id": result["plan_id"]} if self.action == "org_argument_plan" else result
                 self.record({"items": sorted(self.used), "result": receipt})
                 auth.touch(self.ctx)
-            elif self.action != "org_browse":
+            elif self.action not in ("org_browse", "org_conflict_status") and not (
+                self.action == "org_check_case_conflicts" and self.meta.get("reused")
+            ):
                 self.record({})
             return result
 

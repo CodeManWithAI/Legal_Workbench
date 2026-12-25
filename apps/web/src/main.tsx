@@ -34,7 +34,8 @@ function clear() {
 }
 
 function editingDraft() {
-  return !!document.querySelector('[data-drop="files"], input[type=file], textarea, [data-directory-progress]')
+  // 全案核查面板在焦点恢复时自行复核身份、材料权限和工作区版本。
+  return !!document.querySelector('[data-drop="files"], input[type=file], textarea, [data-directory-progress], [data-case-conflicts]')
 }
 
 function navigate(path: string, filters = initial, notice = '') {

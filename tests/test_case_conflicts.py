@@ -24,7 +24,7 @@ def test_entire_scope(monkeypatch):
     rows[-1] = sample(377, "交易编号A123，付款人王某，2026年9月2日尚未支付45000元")
     seen = []
     monkeypatch.setattr(checks.semantic_input, "mining_related",
-                        lambda texts, groups: (seen.extend(texts) or {}, None))
+                        lambda texts, groups, progress: (seen.extend(texts) or {}, None))
     progress = []
     scan = checks.compare(rows, lambda *args: progress.append(args))
     assert len(seen) == scan["count"] == 378 and scan["model"] is None
@@ -121,11 +121,30 @@ def test_case_conflicts_ui(kit, accounts, space):
         page = account(stack, browser, url, users, "lead")
         errors = []
         page.on("pageerror", lambda err: errors.append(err.name))
+        starts = []
+        page.on("request", lambda req: starts.append(1) if req.url.endswith("/facts/check-conflicts") else None)
         page.goto(link)
         expect(button(page, "AI 一键冲突核查")).to_be_disabled(timeout=15000)
         click(page, "AI 一键全案冲突核查")
         expect(page.get_by_role("progressbar", name="全案冲突核查进度")).to_be_visible()
+        task = page.locator("[data-scan-id]")
+        expect(task).to_be_visible(timeout=15000)
+        ident = task.get_attribute("data-scan-id")
+        page.route("**/facts/conflict-status", lambda route: route.abort(), times=1)
+        other = page.context.new_page()
+        other.bring_to_front()
+        page.bring_to_front()
+        other.close()
+        expect(page.get_by_text("正在自动重连", exact=False)).to_be_visible(timeout=15000)
+        expect(page.get_by_text("正在自动重连", exact=False)).to_have_count(0, timeout=20000)
+        expect(task).to_have_attribute("data-scan-id", ident)
+        page.reload()
+        expect(task).to_have_attribute("data-scan-id", ident, timeout=20000)
         expect(page.get_by_text("本次发现 1 条线索", exact=False)).to_be_visible(timeout=235000)
+        page.reload()
+        expect(task).to_have_attribute("data-scan-id", ident, timeout=20000)
+        expect(page.get_by_text("本次发现 1 条线索", exact=False)).to_be_visible()
+        assert len(starts) == 1
         pair = page.get_by_role("article", name="全案冲突线索")
         expect(pair).to_contain_text("50万元")
         expect(pair).to_contain_text("45万元")
@@ -146,6 +165,7 @@ def test_case_conflicts_ui(kit, accounts, space):
         click(pair, "保存处理意见")
         expect(pair.locator("span").filter(has_text="已有解释")).to_be_visible(timeout=15000)
         page.reload()
+        expect(task).to_have_attribute("data-scan-id", ident, timeout=20000)
         pair.locator("summary").filter(has_text="处理历史").click()
         expect(pair).to_contain_text("核对分次付款")
         assistant = info(lead, paths[0].split("/items/")[0])["uploader_id"]

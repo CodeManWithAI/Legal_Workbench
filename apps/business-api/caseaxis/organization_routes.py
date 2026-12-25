@@ -22,6 +22,7 @@ from . import (
     strategies,
 )
 from .batch_review import batch_review
+from .conflict_progress import Scan
 from .intake_access import Transfer
 from .organization import serve
 from .parse_routes import plan_stream
@@ -84,6 +85,7 @@ ROUTES = [
     ("POST", "facts/manual", "verify_fact", fact_generation.manual_fact, 201),
     ("POST", "facts/confirm-all", "verify_fact", ledger.confirm_facts, 200),
     ("POST", "facts/check-conflicts", "resolve_conflict", case_conflicts.check_case_conflicts, 200),
+    ("POST", "facts/conflict-status", "resolve_conflict", case_conflicts.conflict_status, 200),
     ("POST", "facts/conflict-decisions", "resolve_conflict", case_conflicts.decide_case_conflict, 200),
     ("POST", "propositions", "edit_split", ledger.propose, 201),
     ("GET", "propositions/{id}", None, ledger.proposition, 200),
@@ -114,6 +116,8 @@ def register(app, execute):
             result = execute(request, serve, action, handler, target, body, status)
             if not isinstance(result, Transfer):
                 return result
+            if isinstance(result, Scan):
+                return result.response(lambda: complete(request, target, body, result))
             if handler is case_conflicts.check_case_conflicts and request.headers.get("accept") == "application/x-ndjson":
                 return StreamingResponse(
                     plan_stream(request, lambda: complete(request, target, body, result)),

@@ -88,6 +88,10 @@
     "action": "check_conflicts",
     "status": 200
   },
+  "POST /cases/{case_id}/organization/facts/conflict-status": {
+    "action": "conflict_status",
+    "status": 200
+  },
   "POST /cases/{case_id}/organization/facts/check-conflicts": {
     "action": "check_case_conflicts",
     "status": 200

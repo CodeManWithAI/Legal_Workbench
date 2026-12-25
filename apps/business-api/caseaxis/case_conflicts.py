@@ -4,7 +4,7 @@ import re
 import unicodedata
 from decimal import Decimal
 
-from . import directory, semantic_input
+from . import conflict_progress, directory, semantic_input
 from .intake_access import Transfer
 from .operations import digest, fields, string
 from .organization import check, enum, ids
@@ -130,7 +130,8 @@ def compare(rows, report):
     if directory.ENGINE.acquire(blocking=False):
         try:
             links, model = semantic_input.mining_related(
-                [r["text"][:1000] for r in rows], list(range(total))
+                [r["text"][:1000] for r in rows], list(range(total)),
+                lambda done: report("compare", done, total),
             )
         finally:
             directory.ENGINE.release()
@@ -163,8 +164,19 @@ def snapshot(op, body):
     return {key: op.rows[key] for key in view["conflict_facts"]}
 
 
-def check_case_conflicts(op, key, body, *, analysis=None):
+def conflict_status(op, key, body):
     fields(body, ["version"])
+    facts = snapshot(op, body)
+    if len(facts) < 2:
+        return {"state": "idle"}
+    for fact in facts.values():
+        op.allowed(fact["items"], "resolve_conflict")
+    return conflict_progress.status(op, facts, body["version"])
+
+
+def check_case_conflicts(op, key, body, *, analysis=None):
+    fields(body, ["version"], ["mode"])
+    mode = enum(body.get("mode", "sync"), ["sync", "start", "recover"])
     facts = snapshot(op, body)
     check(len(facts) >= 2)
     for fact in facts.values():
@@ -187,17 +199,25 @@ def check_case_conflicts(op, key, body, *, analysis=None):
                 "refs": {u["ref"] for u in uses},
             })
 
-        def run():
-            report = getattr(op.ctx.request.state, "directory_progress", lambda *_: None)
-            return list(facts), compare(rows, report)
+        keys = list(facts)
 
-        return Transfer(run)
+        def run(report):
+            return keys, compare(rows, report)
+
+        if mode != "sync":
+            job = conflict_progress.begin(op, facts, body["version"], mode == "recover", run)
+            if not isinstance(job, Transfer):
+                op.meta["reused"] = True
+            return job
+        return Transfer(lambda: run(getattr(op.ctx.request.state, "directory_progress", lambda *_: None)))
     if isinstance(analysis, Problem):
         raise analysis
     previous, analysis = analysis
     if previous != list(facts):
         raise Problem(412)
     op.meta.update(model=analysis["model"], inputs=len(facts), pairs=len(analysis["pairs"]))
+    if mode != "sync":
+        op.meta.update(background=True, restored=mode == "recover")
     return analysis
 
 

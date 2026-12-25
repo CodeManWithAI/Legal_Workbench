@@ -11,7 +11,7 @@ from gateway.local_parsing import offline
 BATCH = 128
 
 
-def related(texts, groups):
+def related(texts, groups, progress=None):
     import numpy as np
 
     if (
@@ -26,8 +26,9 @@ def related(texts, groups):
     engine = get_engine()
     version = None
     vectors = np.empty((len(texts), DIMENSION), dtype=np.float32)
-    for start in range(0, len(texts), BATCH):
-        batch = texts[start : start + BATCH]
+    size = 16 if progress else BATCH
+    for start in range(0, len(texts), size):
+        batch = texts[start : start + size]
         result = engine.embed(batch, expected_version=version)
         if not result["version"] or (version and result["version"] != version):
             raise ValueError("MODEL_VERSION_CHANGED")
@@ -40,6 +41,8 @@ def related(texts, groups):
         ):
             raise ValueError("INVALID_EMBEDDING")
         vectors[start : start + len(batch)] = block
+        if progress:
+            progress(start + len(batch))
 
     # 编码批次不限制邻居范围。分块计算，避免常驻 N×N 相似度矩阵。
     items = np.asarray(groups)
@@ -58,6 +61,9 @@ if __name__ == "__main__":
     sys.addaudithook(offline)
     try:
         data = json.load(sys.stdin.buffer)
-        print(json.dumps(related(data["texts"], data["groups"])))
+        def report(done):
+            print(json.dumps({"done": done}), flush=True)
+
+        print(json.dumps(related(data["texts"], data["groups"], report if data.get("progress") else None)))
     except Exception:  # noqa: BLE001  不向业务进程或日志输出输入正文
         sys.exit(1)

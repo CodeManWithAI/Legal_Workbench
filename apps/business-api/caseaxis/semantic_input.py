@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import unicodedata
+from threading import Timer
 
 from .operations import digest
 from .parse_quality import PRIVATE
@@ -37,7 +38,7 @@ PERSON = re.compile(
 VERB = re.compile(r"没|未|不|已|尚欠|还款|付|转|收|承诺|归还|愿意|保证|借款|给|欠|告诉|表示|说")
 
 
-def gateway(command, body, timeout, *, allow_hybrid=False):
+def gateway(command, body, timeout, *, allow_hybrid=False, progress=None):
     if command not in ("workflow_context.py", "workflow_semantics.py", "mining_context.py"):
         raise ValueError("BAD_SCOPE")
     env = {
@@ -73,6 +74,8 @@ def gateway(command, body, timeout, *, allow_hybrid=False):
         and os.environ.get("CASEAXIS_EVIDENCE_CLOUD") == "hybrid-l1"
     ):
         env["CASEAXIS_EVIDENCE_CLOUD"] = "hybrid-l1"
+    if command == "mining_context.py" and progress is not None:
+        return _with_progress(env, body, timeout, progress)
     out = subprocess.run(
         [str(EXE), "-I", str(GATEWAY / command)],
         input=json.dumps(body, ensure_ascii=False).encode(),
@@ -90,10 +93,47 @@ def gateway(command, body, timeout, *, allow_hybrid=False):
     return result
 
 
-def mining_related(texts, groups):
-    """仅供本地挖掘。材料用本次运行内的序号代替，拒绝不完整的模型回执。"""
+def _with_progress(env, body, timeout, progress):
+    """仅接收已完成的编码条数和末行结果，子进程不输出原文。"""
+    with subprocess.Popen(
+        [str(EXE), "-I", str(GATEWAY / "mining_context.py")],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    ) as proc:
+        timer = Timer(timeout, proc.kill)
+        timer.start()
+        try:
+            proc.stdin.write(json.dumps({**body, "progress": True}, ensure_ascii=False).encode())
+            proc.stdin.close()
+            previous, reply = 0, None
+            while line := proc.stdout.readline(1_000_001):
+                if len(line) > 1_000_000 or reply is not None:
+                    raise ValueError("INVALID_RESPONSE")
+                value = json.loads(line)
+                if not isinstance(value, dict):
+                    raise TypeError("INVALID_RESPONSE")
+                if "done" not in value:
+                    reply = value
+                    continue
+                done = value["done"]
+                if type(done) is not int or not previous < done <= len(body["texts"]):
+                    raise ValueError("INVALID_PROGRESS")
+                progress(done)
+                previous = done
+            if proc.wait() or not reply or previous != len(body["texts"]):
+                raise ValueError("INCOMPLETE")
+            return reply
+        finally:
+            timer.cancel()
+            if proc.poll() is None:
+                proc.kill()
+
+
+def mining_related(texts, groups, progress=None):
+    """仅供本地挖掘与核查。材料用本次运行内的序号代替，拒绝不完整的模型回执。"""
     try:
-        reply = gateway("mining_context.py", {"texts": texts, "groups": groups}, 180)
+        options = {"progress": progress} if progress is not None else {}
+        reply = gateway("mining_context.py", {"texts": texts, "groups": groups}, 180, **options)
         version = reply["version"]
         if (
             not isinstance(version, str)
