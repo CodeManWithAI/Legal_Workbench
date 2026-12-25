@@ -574,7 +574,7 @@ export function Directory({
                     ),
                   )}
                 </div>
-                {open.length > 1 && (
+                {open.length > 0 && (
                   <div className="flex gap-2 items-center flex-wrap">
                     <Button
                       tone="primary"
