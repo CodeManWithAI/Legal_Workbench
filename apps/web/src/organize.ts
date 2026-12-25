@@ -96,6 +96,8 @@ export type Row = Mark & {
   missing: string
   risk: string
   issue_type: string
+  case_pair?: string[]
+  kinds?: string[]
   source_type: string
   from_at: string
   to_at: string
@@ -106,6 +108,7 @@ export type Row = Mark & {
   explanation: string
 }
 export type Data = {
+  conflict_facts?: string[]
   fact_checks?: Record<string, string>
   items: Doc[]
   records: Row[]

@@ -70,7 +70,7 @@ export function factIndex(data: Data, recorded: boolean) {
       if (!uses.has(r.prop)) uses.set(r.prop, [])
       uses.get(r.prop)!.push(r)
     }
-    if (r.kind === 'issue') issues.set(r.prop, (issues.get(r.prop) || 0) + 1)
+    if (r.kind === 'issue' && !r.case_pair) issues.set(r.prop, (issues.get(r.prop) || 0) + 1)
   }
   const citation = (use: Row) => {
     const part = parts.get(use.ref)

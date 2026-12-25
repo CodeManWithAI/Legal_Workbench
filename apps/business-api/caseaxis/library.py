@@ -42,9 +42,11 @@ def browse(op, key, b):
         ]
     )
     if view == "workspace":
+        from .case_conflicts import eligible
         from .ledger import confirmation_checks
 
         return {
+            "conflict_facts": list(eligible(op)) if "resolve_conflict" in op.actions else [],
             "fact_checks": confirmation_checks(op) if op.manager else {},
             "items": list(op.docs.values()),
             "records": list(op.rows.values()),

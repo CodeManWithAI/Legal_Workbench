@@ -25,7 +25,7 @@ export function caseProgress(data: Data) {
     entries: entries.length,
     facts: facts.length,
     confirmed: facts.filter((r) => r.premise).length,
-    conflicts: current.filter((r) => r.kind === 'issue' && r.state !== '律师已处理').length,
+    conflicts: current.filter((r) => r.kind === 'issue' && !['律师已处理', '排除冲突'].includes(r.state)).length,
     affected: current.filter((r) => r.kind === 'entry' && r.state !== '已撤销' && r.impact).length,
     review: data.items.find((d) =>
       d.source_check === 'CHECKED' && d.actions.some((a) => ['edit_split', 'verify_material'].includes(a)),

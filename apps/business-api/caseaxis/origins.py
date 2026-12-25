@@ -215,6 +215,7 @@ def issue(op, key, b):
 def resolve(op, key, b):
     fields(b, ["decision", "reason"], ["uses", "scope"])
     old = op.find(key, "issue")
+    check(not old.get("case_pair"))
     op.allowed(old["items"])
     op.match(old["revision"])
     if not old["current"]:

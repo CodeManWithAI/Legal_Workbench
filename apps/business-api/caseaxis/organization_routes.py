@@ -3,12 +3,14 @@
 from functools import wraps
 
 from fastapi import Request
+from fastapi.responses import StreamingResponse
 
 from . import (
     argument_decisions,
     argument_practice,
     argument_scope,
     arguments,
+    case_conflicts,
     evidence_graph,
     fact_generation,
     ledger,
@@ -22,6 +24,7 @@ from . import (
 from .batch_review import batch_review
 from .intake_access import Transfer
 from .organization import serve
+from .parse_routes import plan_stream
 from .protocol import PREFIX, Problem
 
 BASE = PREFIX + "/cases/{case_id}/organization/"
@@ -80,6 +83,8 @@ ROUTES = [
     ("POST", "facts/generate", "verify_fact", fact_generation.generate_facts, 200),
     ("POST", "facts/manual", "verify_fact", fact_generation.manual_fact, 201),
     ("POST", "facts/confirm-all", "verify_fact", ledger.confirm_facts, 200),
+    ("POST", "facts/check-conflicts", "resolve_conflict", case_conflicts.check_case_conflicts, 200),
+    ("POST", "facts/conflict-decisions", "resolve_conflict", case_conflicts.decide_case_conflict, 200),
     ("POST", "propositions", "edit_split", ledger.propose, 201),
     ("GET", "propositions/{id}", None, ledger.proposition, 200),
     ("POST", "propositions/{id}/uses", None, ledger.use, 200),
@@ -109,6 +114,15 @@ def register(app, execute):
             result = execute(request, serve, action, handler, target, body, status)
             if not isinstance(result, Transfer):
                 return result
+            if handler is case_conflicts.check_case_conflicts and request.headers.get("accept") == "application/x-ndjson":
+                return StreamingResponse(
+                    plan_stream(request, lambda: complete(request, target, body, result)),
+                    media_type="application/x-ndjson",
+                    headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+                )
+            return complete(request, target, body, result)
+
+        def complete(request, target, body, result):
             try:
                 analysis = result.perform()
             except Exception:  # noqa: BLE001 离线推理失败不得泄露原文

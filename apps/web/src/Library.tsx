@@ -618,6 +618,7 @@ export function Library({ ctx, item }: IntakeProps) {
       {ledger && (
         <div hidden={!!back}>
           <Ledger {...props} section={page} basis={basis} targetFact={targetFact}
+            lost={() => clear('核查依据或访问权限已变化，请重新载入。')}
             openFacts={() => switchTo('事实账本')} />
         </div>
       )}

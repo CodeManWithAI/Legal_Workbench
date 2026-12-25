@@ -201,6 +201,8 @@ class Workspace(Intake):
             k: r
             for k, r in self.rows.items()
             if k not in restricted and r.get("prop") not in restricted
+            and not restricted.intersection(r.get("case_props", []))
+            and (not r.get("case_pair") or all("resolve_conflict" in self.rights[i] for i in r["items"]))
         }
         self.used = set()
 

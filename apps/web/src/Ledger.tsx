@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { allFacts, factIndex, filterEvents, localTime } from './factEvents'
 import { Comparisons, FactMode, FactTimeline, timelineMode } from './FactTimeline'
 import { Badge, Button, Notice, Section } from './ui'
@@ -6,7 +6,9 @@ import { type Props, type Row, type Part, link, stamp, card } from './organize'
 import { Origins, Issues } from './Origins'
 import { interpret } from './suggestions'
 import { markLabel } from './parsing'
-import { BatchFacts } from './BatchFacts'
+
+const BatchFacts = lazy(() => import('./BatchFacts').then(m => ({ default: m.BatchFacts })))
+const CaseConflicts = lazy(() => import('./CaseConflicts'))
 
 export type Sheet = Props & {
   p: Row
@@ -253,7 +255,7 @@ function BasisForm({ refs, data, locate, basis = '', propositions, busy, save }:
 }
 
 export function Ledger(props: Props & {
-  section: string; basis: string; targetFact?: string; openFacts: () => void
+  section: string; basis: string; targetFact?: string; openFacts: () => void; lost: () => void
 }) {
   const { data, can, locate, send, busy, section } = props
   const [id, setId] = useState(props.targetFact || '')
@@ -299,7 +301,7 @@ export function Ledger(props: Props & {
     if (p) setId(p.id)
     else setDrawer(false)
   }, [p?.id])
-  const rows = data.records.filter((r) => p && r.prop === p.id)
+  const rows = data.records.filter((r) => p && r.prop === p.id && !r.case_pair)
   const valid = new Set(refs.map((ref) => ref.id))
   const uses = rows.filter((r) => r.kind === 'use' && r.current && !r.impact && valid.has(r.ref))
   const url = p ? 'propositions/' + p.id : ''
@@ -363,6 +365,11 @@ export function Ledger(props: Props & {
           : 'lg:grid-cols-[minmax(16rem,1fr)_2fr]')
       }
     >
+      {section === '冲突核查' && data.actions.includes('resolve_conflict') && data.conflict_facts && (
+        <Suspense fallback={<p role="status">正在载入全案冲突核查…</p>}>
+          <CaseConflicts key={data.conflict_facts.join('/')} {...props} />
+        </Suspense>
+      )}
       {facts && data.manager && !timeline && (
         <div className="col-span-full">
           <Section
@@ -388,7 +395,9 @@ export function Ledger(props: Props & {
                     : '本地处理，不外发。模型辅助归类，原文摘录与金额、日期提取使用规则。'}
               </p>
             )}
-            <BatchFacts key={data.version} {...props} />
+            <Suspense fallback={<p role="status">正在载入批量确认…</p>}>
+              <BatchFacts key={data.version} {...props} />
+            </Suspense>
             <details className="mt-3">
               <summary className={link}>＋ 手动新增事实</summary>
               <form className="grid gap-3 mt-3" onSubmit={manual}>

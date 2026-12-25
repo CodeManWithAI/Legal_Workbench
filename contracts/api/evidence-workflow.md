@@ -37,6 +37,10 @@ POST /api/v1/cases/{case_id}/organization/items/{id}/batch-reviews，If-Match �
 
 ## EW-10
 
+- `POST /api/v1/cases/{case_id}/organization/search` 的工作区响应增加 conflict_facts，列出可核查的当前事实版本 ID。须有原件读取和 resolve_conflict 权限，按命题与每条事实所涉材料完整校验。
+- `POST /api/v1/cases/{case_id}/organization/facts/check-conflicts` 传工作区 version 和 CSRF。至少两条事实，服务器选择范围。推理前后核权验版，变化返回 412 或权限错误。只读返回 count、comparisons、model、truncated、pairs。每对含两个事实版本 facts、差异类型 kinds 和比较理由 basis。不保存自动建议。model 为空表示只完成规则核查。请求头 Accept 为 application/x-ndjson 时返回 compare、group、verify 阶段和 done、total，末行为 status 及 result，以末行状态为准。
+- `POST /api/v1/cases/{case_id}/organization/facts/conflict-decisions` 传 version、facts、kinds、decision、reason、scope。决定可为待核查、仍存在争议、已有解释、排除冲突或律师已处理。理由和范围各 1 至 500 字。提供 CSRF、Idempotency-Key、If-Match（首次为双引号包围的 0，后续为当前记录版本）。按两个事实版本去重，保存时绑定双方事实与用途。返回 id 和 revision。仅有权律师可见和修改对应处理历史，不能通过单命题决定接口修改全案记录。
+
 - POST /cases/{case_id}/organization/propositions/{id}/check-conflicts 携带 CSRF、命题 If-Match 和 uses 数组（2 至 100 个当前依据 ID，至少两处不同引用）。只读核查，要求同案原件读取和全部所涉材料的 edit_split 或 resolve_conflict。返回 model、count、truncated 与 pairs（依据 ID 对）。model 为空表示语义模型无结果，禁止作为无冲突结论。仅律师处理接口可作出决定。
 - GET /cases/{case_id}/parsing/usage 仅供主办，按可见运行返回 items、local_only 和 actual_cost。外部费用仅覆盖本地解析，隔离测试费用沿用 ai-usage。
 

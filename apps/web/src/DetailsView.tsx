@@ -89,6 +89,8 @@ const verbs: Record<string, string> = {
   parse_usage: '查看解析用量',
   semantic_policy: '更新语义辅助授权与限额',
   org_check_conflicts: '核查冲突线索',
+  org_check_case_conflicts: '全案冲突核查',
+  org_decide_case_conflict: '记录全案冲突处理意见',
   org_issue: '登记冲突',
   org_problem: '回看核查问题',
   org_resolve: '处理冲突',

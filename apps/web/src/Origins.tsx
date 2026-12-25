@@ -359,7 +359,7 @@ export function Issues(s: Sheet) {
   return (
     <Section
       title="冲突核查"
-      sub="核对两处原文后，可带入表单修改并登记，也可手动新增。由律师决定处理结果。"
+      sub="仅核查左侧选中的命题。核对两处原文后，可带入表单登记，也可手动新增。"
     >
       {(can(p.items, 'edit_split') || can(p.items, 'resolve_conflict')) && (
         <>
