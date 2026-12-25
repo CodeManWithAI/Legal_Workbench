@@ -270,18 +270,10 @@ export function Directory({
   const chosen = groups.filter((g) => !g.omitted)
   const existingRefs = new Set(existing.flatMap((g) => g.units))
   const conflict = ready.some((r) => existingRefs.has(r.included!))
-  const overflow =
-    chosen.length +
-      existing.filter(
-        (g) => g.units.length || g.title || g.category || g.tags || g.summary || g.purpose,
-      ).length >
-    50
   const valid =
     !conflict &&
-    !overflow &&
     chosen.length > 0 &&
-    chosen.length <= 50 &&
-    chosen.every((g) => g.title.trim() && g.refs.length <= 100 && g.refs.every((r) => r.included))
+    chosen.every((g) => g.title.trim() && g.refs.every((r) => r.included))
   return (
     <Section
       title="证据目录草稿"
@@ -601,9 +593,6 @@ export function Directory({
                 已选范围与下方人工编排重复。请取消重复建议或从下方移除重复引用，已有编辑不会被覆盖。
               </Notice>
             )}
-            {overflow || chosen.some((g) => g.refs.length > 100) ? (
-              <Notice>单稿最多 50 组，单组最多 100 处，请分批选取或拆分。</Notice>
-            ) : null}
             {refs.length > ready.length + open.length && (
               <Notice>疑点请单独核对，或先移出本次范围。核验按钮仅处理所选普通原文。</Notice>
             )}

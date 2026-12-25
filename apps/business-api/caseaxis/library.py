@@ -266,7 +266,7 @@ def review(op, key, b):
 
 
 def structure(op, groups, act, formal=False):
-    check(isinstance(groups, list) and 0 < len(groups) <= 50)
+    check(isinstance(groups, list) and len(groups) > 0)
     chosen = []
     result = []
     for g in groups:

@@ -81,11 +81,9 @@ export function Drafts({
     list.splice(j - 1, 0, ...list.splice(j, 1))
     edit(n, { units: list })
   }
-  const overflow = groups.length > 50 || groups.some((g) => g.units.length > 100)
   const stale = !!id && (!current?.current || !!current.impact)
   const ok =
     !stale &&
-    !overflow &&
     groups.length > 0 &&
     groups.every(
       (g) =>
@@ -210,12 +208,6 @@ export function Drafts({
             <Notice>请先在原始文件视图标注原文。</Notice>
           ) : (
             <div className="grid gap-4">
-              {overflow && (
-                <Notice>
-                  单组最多 100 处原文，单稿最多 50
-                  组。已保留全部选择。请在需要分开的位置选择「从此处分组」，或调整分组后另存。
-                </Notice>
-              )}
               {stale && <Notice>草稿已失效，请重新打开最新版本核对。</Notice>}
               {prior.length > 0 && (
                 <button className={link + ' text-left'} onClick={undo}>
@@ -232,7 +224,7 @@ export function Drafts({
                 <div className={card} key={n}>
                   <div className="flex justify-between">
                     <strong>证据 {n + 1}</strong>
-                    <small>{g.units.length} / 100 处原文</small>
+                    <small>{g.units.length} 处原文</small>
                     {n > 0 && (
                       <button
                         className={link}
