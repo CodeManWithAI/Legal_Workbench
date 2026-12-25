@@ -1,9 +1,10 @@
 """一条原话可用于多个命题。确认原话和确认命题相互独立。"""
 
 import re
+from collections import Counter
 from datetime import datetime
 
-from .library import read_back, reference
+from .library import browse, read_back, reference
 from .operations import conflict, fields, string
 from .organization import check, enum, ids, impact
 from .protocol import Problem
@@ -270,6 +271,11 @@ def verify(op, key, b):
     )
     r = op.find(key, "fact")
     op.match(r["revision"])
+    return _decide(op, r, b)
+
+
+def _decide(op, r, b):
+    key = r["id"]
     if not r["current"]:
         raise Problem(412)
     op.allowed(r["items"])
@@ -322,6 +328,75 @@ def verify(op, key, b):
     if current and active and str(current) != key:
         impact(op, [str(current)], res["id"], "新事实版本已替代")
     return res
+
+
+def confirmation_checks(op):
+    """工作区预览和提交使用同一规则。空字符串表示可以批量确认。"""
+    facts = [r for r in op.rows.values() if r["kind"] == "fact" and r["current"]]
+    counts = Counter(r["prop"] for r in facts if r["validity"] != "已被替代")
+    valid_refs = {
+        part["id"] for r in op.rows.values()
+        if r["kind"] == "entry" and r["current"] and not r["impact"] and r["state"] == "已确认"
+        for part in r["parts"]
+    }
+
+    def reason(r):
+        if r["state"] not in ("候选", "待核实"):
+            return r["state"]
+        p = op.rows.get(r["prop"])
+        if not p or not p["current"] or p["impact"] or r["impact"]:
+            return "依据已变化，请单独复核"
+        if counts[r["prop"]] != 1:
+            return "同一命题存在多个版本，请单独决定"
+        uses = [op.rows.get(uid) for uid in r["uses"]]
+        if not uses or any(
+            not u or u["kind"] != "use" or u["prop"] != p["id"] or not u["current"]
+            or u["impact"] or u["ref"] not in valid_refs for u in uses
+        ):
+            return "依据缺失或已失效"
+        if not any(u["direction"] == "正向" for u in uses):
+            return "缺少正向依据"
+        if any(u["direction"] == "待核" for u in uses):
+            return "请先核对依据方向"
+        if not p.get("origin") and any(u["state"] != "已核验" for u in uses):
+            return "请先核验依据用途"
+        if len(uses) > 100:
+            return "单条事实关联依据超过单项核验范围"
+        return ""
+
+    return {r["id"]: reason(r) for r in facts}
+
+
+def confirm_facts(op, key, b):
+    """锁定案件并加载一次工作区，沿用单条确认的版本、核验和复核记录。"""
+    fields(b, ["version", "facts", "reason", "scope", "verify_uses"])
+    check(b["verify_uses"] is True)
+    reason, scope = string(b["reason"], 500), string(b["scope"], 500)
+    view = browse(op, None, {"view": "workspace"})
+    if b["version"] != view["version"]:
+        raise Problem(412)
+    selected = b["facts"]
+    check(isinstance(selected, list) and 0 < len(selected) <= len(view["fact_checks"]))
+    rows = {}
+    for item in selected:
+        check(isinstance(item, dict))
+        fields(item, ["id", "revision"])
+        r = op.find(item["id"], "fact", fresh=True)
+        if type(item["revision"]) is not int or item["revision"] != r["revision"]:
+            raise Problem(412)
+        check(r["prop"] not in rows and view["fact_checks"].get(r["id"]) == "")
+        rows[r["prop"]] = r
+    outputs = []
+    for r in rows.values():
+        decision = {
+            "decision": "律师确认", "reason": reason, "scope": scope,
+            "current": r["id"] if r["active"] else "",
+            "verify_uses": any(op.rows[uid]["state"] != "已核验" for uid in r["uses"]),
+            **{k: r[k] for k in ("statement", "uses", "identity", "amount")},
+        }
+        outputs.append(_decide(op, r, decision)["id"])
+    op.meta["confirmed"] = len(outputs)
+    return {"id": outputs[0], "confirmed": len(outputs), "ids": outputs}
 
 
 def assess(op, key, b):

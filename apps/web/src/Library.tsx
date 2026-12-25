@@ -376,6 +376,7 @@ export function Library({ ctx, item }: IntakeProps) {
       const result = await write<{
         id: string
         generated?: number
+        confirmed?: number
         model_groups?: number
         evaluated?: number
         covered?: number
@@ -384,7 +385,9 @@ export function Library({ ctx, item }: IntakeProps) {
       keys.current.delete(signature)
       await reload()
       setMessage(
-        result.generated !== undefined
+        result.confirmed !== undefined
+          ? '已保存，共确认 ' + result.confirmed + ' 条事实。可在事实修订历史中逐条核对。'
+          : result.generated !== undefined
           ? '已新增 ' +
               result.generated +
               ' 条事实候选，其中本地模型辅助 ' +

@@ -106,6 +106,7 @@ export type Row = Mark & {
   explanation: string
 }
 export type Data = {
+  fact_checks?: Record<string, string>
   items: Doc[]
   records: Row[]
   version: string

@@ -79,6 +79,7 @@ ROUTES = [
     ("GET", "refs/{id}", None, library.locate, 200),
     ("POST", "facts/generate", "verify_fact", fact_generation.generate_facts, 200),
     ("POST", "facts/manual", "verify_fact", fact_generation.manual_fact, 201),
+    ("POST", "facts/confirm-all", "verify_fact", ledger.confirm_facts, 200),
     ("POST", "propositions", "edit_split", ledger.propose, 201),
     ("GET", "propositions/{id}", None, ledger.proposition, 200),
     ("POST", "propositions/{id}/uses", None, ledger.use, 200),

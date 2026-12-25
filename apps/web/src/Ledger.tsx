@@ -6,6 +6,7 @@ import { type Props, type Row, type Part, link, stamp, card } from './organize'
 import { Origins, Issues } from './Origins'
 import { interpret } from './suggestions'
 import { markLabel } from './parsing'
+import { BatchFacts } from './BatchFacts'
 
 export type Sheet = Props & {
   p: Row
@@ -387,6 +388,7 @@ export function Ledger(props: Props & {
                     : '本地处理，不外发。模型辅助归类，原文摘录与金额、日期提取使用规则。'}
               </p>
             )}
+            <BatchFacts key={data.version} {...props} />
             <details className="mt-3">
               <summary className={link}>＋ 手动新增事实</summary>
               <form className="grid gap-3 mt-3" onSubmit={manual}>

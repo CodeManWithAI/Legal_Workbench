@@ -30,6 +30,9 @@ POST /api/v1/cases/{case_id}/organization/items/{id}/batch-reviews，If-Match �
 
 - `POST /api/v1/cases/{case_id}/organization/facts/generate`，请求体为空对象。仅在任主办，服务端复核 verify_fact、正式条目、原件与引用。服务端两次核对同案未使用的引用及内容，事务外进行离线主题匹配。范围变化返回 412。单次事务生成命题、未核验用途与非生效事实，返回 200 和 id（首个命题或空串）、generated（新增数）、evaluated（模型处理数）、model_groups（采用模型主题数）、covered（已有关联用途的原文数）。不返回模型原始输出，不对外发送原文。重复使用幂等键重放回执，新键只处理未使用引用。
 - `POST /api/v1/cases/{case_id}/organization/facts/manual`，主办提供 question、statement、ref，可附 amount（元）、subject、event。原文取服务端版本，返回 201 及命题 id。用于单独录入，允许同一原文支持多个问题。保留原命题下的补充依据与录入候选。
+- `POST /api/v1/cases/{case_id}/organization/search` 传 `{"view":"workspace"}` 时返回 version 和 fact_checks。在任主办可看到每个当前事实 ID 对应的排除原因，空字符串表示可批量确认。其他成员收到空映射。
+- `POST /api/v1/cases/{case_id}/organization/facts/confirm-all` 仅限有 verify_fact 权限的在任主办。提供工作区 version、非空 facts 数组（每项为 id 和整数 revision）、共同 reason、scope（均为 1 至 500 字）及显式 verify_uses=true。沿用 CSRF 和幂等键。仅确认所选已保存版本，每个命题限一条，服务端复核原件、用途、方向和每条事实的权限。每条最多 100 个用途，整批无 100 条事实限制。
+- 批量决定同一事务保存，每条沿用单条确认的用途核验、版本与复核记录。版本变化返回 412，任一项失败整批回滚。成功返回 200 和 id（首个新事实版本）、ids（全部新事实版本）与 confirmed（确认数），相同幂等键和内容可重放回执。
 - 原事实 decisions 增加可选 verify_uses 布尔值。仅主办在新路径命题上确认时显式勾选才可同时核验选中的待核原文用途。校验选中依据和关联版本，保留用途修订、理由、适用范围及事实决定。无正向依据不可确认。驳回不视为核验。沿用现有 CSRF、幂等键、版本和权限检查。
 
 ## EW-10

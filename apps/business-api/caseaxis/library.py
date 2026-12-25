@@ -42,7 +42,10 @@ def browse(op, key, b):
         ]
     )
     if view == "workspace":
+        from .ledger import confirmation_checks
+
         return {
+            "fact_checks": confirmation_checks(op) if op.manager else {},
             "items": list(op.docs.values()),
             "records": list(op.rows.values()),
             "total": len(op.docs),

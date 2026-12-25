@@ -116,6 +116,7 @@ export async function api<T>(
             : path.endsWith('/check-conflicts') ||
                 path.endsWith('/parsing/plan') ||
                 path.endsWith('/facts/generate')
+                || path.endsWith('/facts/confirm-all')
               ? 240000
               : opts.part || opts.binary
                 ? 60000

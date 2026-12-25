@@ -81,6 +81,7 @@ const verbs: Record<string, string> = {
   org_manual_fact: '手动新增事实候选',
   org_fact: '回看事实版本',
   org_verify: '核验事实',
+  org_confirm_facts: '批量确认事实',
   org_assess: '评估支持情况',
   org_origin: '提出来源分组',
   org_group: '核查来源',
