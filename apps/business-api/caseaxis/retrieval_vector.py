@@ -7,11 +7,39 @@ import json
 import os
 import subprocess
 import threading
+import time
 
 from .semantic_input import EXE, GATEWAY, ROOT
 
 _lock = threading.Lock()
 _process = None
+_service_lock = threading.Lock()
+_next_start = 0.0
+
+
+def _recover_vector_service():
+    """仅在建索引时恢复已配置的本机服务，等待 Compose 健康检查。"""
+    global _next_start
+    with _service_lock:
+        if time.monotonic() < _next_start:
+            return
+        if not (ROOT / ".local/retrieval.key").is_file():
+            raise OSError("retrieval service not configured")
+        command = "powershell.exe" if os.name == "nt" else "pwsh"
+        try:
+            subprocess.run(
+                [command, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                 str(ROOT / "scripts/retrieval.ps1"), "up"],
+                cwd=ROOT,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=180,
+                check=True,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        finally:
+            # 一批任务和并发等待者共用启动结果。冷却期间仍可连接手动恢复的服务。
+            _next_start = time.monotonic() + 30
 
 
 @atexit.register
@@ -92,7 +120,12 @@ class Store:
             conn.close()
 
     def ensure(self):
-        if not self.call("collections/has")["has"]:
+        try:
+            exists = self.call("collections/has")
+        except (ConnectionError, TimeoutError):
+            _recover_vector_service()
+            exists = self.call("collections/has")
+        if not exists["has"]:
             self.call(
                 "collections/create",
                 dimension=1024,
