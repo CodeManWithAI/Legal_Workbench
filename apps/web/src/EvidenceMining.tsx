@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Badge, Button, Empty, Notice, Section } from './ui'
 import { EvidenceSources, type EvidenceProps, type Source } from './EvidenceSources'
 import type { Props } from './organize'
@@ -198,19 +198,59 @@ function FindingCard({ finding, sources, run, branch, index, workspace, busy, se
 }
 
 function Coverage({ sources, branch }: { sources: Source[]; branch: Branch }) {
+  const byId = new Map(sources.map(source => [source.id, source]))
+  const covered = new Set(branch.covered)
   return (
     <details className="text-muted">
       <summary>已查 {branch.covered.length} 段 · 未覆盖 {branch.uncovered.length} 段</summary>
       <ul className="mt-2 grid max-h-48 gap-1 overflow-auto">
         {[...branch.uncovered, ...branch.covered].map(id => {
-          const source = sources.find(s => s.id === id)
+          const source = byId.get(id)
           return <li key={id} className="break-words">
-            {branch.covered.includes(id) ? '已查' : '未覆盖'} · {source ? source.name +
+            {covered.has(id) ? '已查' : '未覆盖'} · {source ? source.name +
               ' · v' + source.revision + ' · ' + source.quote.slice(0, 42) : '片段暂不可查'}
           </li>
         })}
       </ul>
     </details>
+  )
+}
+
+function RunProgress({ run, total }: { run: Run; total: number }) {
+  const running = run.state === 'RUNNING'
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    if (!running) return
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [running])
+  const special = run.branches.some(b => b.phase === 'SPECIAL')
+  const phase = special ? '专项' : '初查'
+  const jobs = run.branches.filter(b => b.phase === (special ? 'SPECIAL' : 'INITIAL'))
+  const active = jobs.filter(b => b.status === 'RUNNING')
+  const ended = jobs.filter(b => !['QUEUED', 'RUNNING', 'CANCELLED'].includes(b.status))
+  const seconds = Math.max(0, Math.floor((now - Date.parse(run.created_at)) / 1000))
+  const full = ended.filter(b => b.covered.length === total && !b.uncovered.length).length
+  return (
+    <div className="grid gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <strong role="status">{phase}进度 · {ended.length} / {jobs.length} 项已结束</strong>
+        {running && <span className="text-muted">本次运行已用时 {Math.floor(seconds / 60)} 分 {seconds % 60} 秒</span>}
+      </div>
+      <div role="progressbar" aria-label={phase + '进度'} aria-valuenow={ended.length}
+        aria-valuemin={0} aria-valuemax={jobs.length} className="h-2 overflow-hidden rounded-full bg-line">
+        <div className="h-full bg-teal" style={{ width: (100 * ended.length / (jobs.length || 1)) + '%' }} />
+      </div>
+      {running && <p className="text-teal">{active.length
+        ? '核查中 · ' + active.map(b => skills[b.skill] + (
+          !special && b.skill === 'C06' && run.mode === 'bge' ? '（本机 BGE-M3）' : ''
+        )).join('、')
+        : '正在等待分支执行或汇总结果'} · 进度自动刷新</p>}
+      {run.state === 'WAITING' && <p className="font-medium text-teal">
+        初查已结束。请在下方批准专项核查，或跳过专项进入复核。
+      </p>}
+      <p className="text-muted">本次输入 {total} 段 · {full} 项已查全部原文 · 范围外 {run.omitted} 段 · 外部费用 0 元</p>
+    </div>
   )
 }
 
@@ -234,7 +274,7 @@ function Report({ run, plan, ...controls }: Controls & { run: Run; plan: Plan })
             </Button>
           </div>
         )}>
-        <p role="status">已执行 {run.used} / {run.limit} 项 · 外部费用 0 元 · 本次范围外 {run.omitted} 段</p>
+        <RunProgress run={run} total={plan.sources.length} />
         {run.decision && <p className="mt-2 font-medium text-teal">
           {run.decision === 'approve' ? '已批准专项' : '已跳过专项'}
           {run.batch_id && ' · 批次 ' + run.batch_id.slice(0, 8)}

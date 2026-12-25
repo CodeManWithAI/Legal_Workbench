@@ -1,9 +1,12 @@
 """V0.6-5 纯引擎验证，只使用本文件定义的合成片段。"""
 
 from copy import deepcopy
+from types import SimpleNamespace
 
 import pytest
+from caseaxis import evidence_graph, mining
 from caseaxis import mining_engine as engine
+from caseaxis.operations import digest
 
 
 def sources(*quotes):
@@ -156,7 +159,7 @@ def test_validator_rechecks_sources_calculation_and_scope():
 
 
 def test_bge_outage_does_not_use_lab_data(monkeypatch):
-    monkeypatch.setattr(engine.semantic_input, "related", lambda texts: ({}, None))
+    monkeypatch.setattr(engine.semantic_input, "mining_related", lambda texts, groups: ({}, None))
     result = run("C06", sample(), mode="bge")
     assert result["status"] == "PARTIAL"
     assert result["engine"] == "rules"
@@ -164,13 +167,57 @@ def test_bge_outage_does_not_use_lab_data(monkeypatch):
     assert "失败" in result["reason"]
 
 
-def test_limits_are_explicit():
+def test_full_plan_independent_of_graph_display(monkeypatch):
+    op = SimpleNamespace(
+        cid="case", viewer="lead", case=SimpleNamespace(revision=1), rows={},
+        docs={d: {"original_name": d, "sha256": d} for d in ("a", "b")},
+    )
+    rows = {
+        f"{i:03}": SimpleNamespace(
+            id=f"{i:03}", item="a" if i < 379 else "b", revision=1,
+            file_version_id="v1", severity=None,
+            payload={"quote": "已确认履行" if i == 379 else f"记录{i}"},
+        )
+        for i in range(1, 380)
+    }
+    monkeypatch.setattr(evidence_graph, "scope", lambda workspace, review: rows if not review else {})
+    display = evidence_graph.build(op)
+    assert len(display["sources"]) == 200 and display["omitted"] == 179
+    plan, graph = mining.snapshot(op)
+    assert plan["version"] != digest(["mining.v1", display["version"], 1])
+    assert plan["eligible"] == len(plan["sources"]) == 379 and plan["omitted"] == 0
+    for skill in engine.SKILLS:
+        result = run(skill, plan["sources"], graph=graph)
+        assert result["covered"] == list(rows) and not result["uncovered"]
+        if skill == "C03":
+            assert result["findings"][0]["refs"][0]["id"] == "379"
+    rows["379"].payload["quote"] = "更正版"
+    assert mining.snapshot(op)[0]["version"] != plan["version"]
+    # 101 至 200 段曾与图谱共用同一版本，但旧计划只展示了前 100 段。
+    del_keys = list(rows)[101:]
+    for key in del_keys:
+        del rows[key]
+    old = digest(["mining.v1", evidence_graph.build(op)["version"], 1])
+    assert mining.snapshot(op)[0]["version"] != old
+
+
+def test_limits_are_explicit(monkeypatch):
     assert run("C03", [])["status"] == "UNCOVERED"
-    data = sources(*["已确认履行"] * (engine.MAX_SOURCES + 1))
+    data = sources(*["已确认履行"] * 101)
+    visited = []
+    direction = engine._direction
+
+    def collect(*args):
+        for finding in direction(*args):
+            visited.append(finding["refs"][0]["id"])
+            yield finding
+
+    monkeypatch.setattr(engine, "_direction", collect)
     result = run("C03", data)
     assert len(result["findings"]) == engine.MAX_FINDINGS
-    assert result["uncovered"] == [f"u{engine.MAX_SOURCES}"]
-    assert result["status"] == "PARTIAL"
+    assert visited == result["covered"] == [s["id"] for s in data]
+    assert result["uncovered"] == []
+    assert result["status"] == "PARTIAL" and "展示" in result["reason"]
     assert run("C10", sources("超" * (engine.MAX_QUOTE + 1)))["status"] == "UNCOVERED"
 
 
@@ -198,13 +245,38 @@ def test_quote_bounds_and_scope_version():
 def test_big_model_inputs_are_bounded(monkeypatch):
     lengths = []
 
-    def valid_chunks(texts):
+    def valid_chunks(command, body, timeout):
+        assert command == "mining_context.py"
+        texts = body["texts"]
+        assert body["groups"] == [i // 8 for i in range(136)]
         lengths.extend(map(len, texts))
-        return {}, "bge-m3/mock"
+        return {"links": [[135, 0]], "version": "bge-m3/mock", "count": len(texts)}
 
-    monkeypatch.setattr(engine.semantic_input, "related", valid_chunks)
+    monkeypatch.setattr(engine.semantic_input, "gateway", valid_chunks)
     data = sources(*(str(i) + "甲" * 7998 for i in range(17)))
     result = run("C06", data, mode="bge")
-    assert result["status"] == "PARTIAL"
-    assert result["uncovered"] == ["u16"]
-    assert len(lengths) == 128 and max(lengths) <= 1000
+    assert result["status"] == "FOUND" and not result["uncovered"]
+    assert [r["id"] for r in result["findings"][0]["refs"]] == ["u16", "u0"]
+    assert len(lengths) == 136 and max(lengths) <= 1000
+
+
+@pytest.mark.parametrize("count,links", [(2, []), (3, [[0, 3]]), (3, [[1, 1]]), (3, [[0, 1], [0, 2]])])
+def test_bad_model_receipt_preserves_rules(monkeypatch, count, links):
+    reply = {"links": links, "version": "bge-m3/mock", "count": count}
+    monkeypatch.setattr(engine.semantic_input, "gateway", lambda *args: reply)
+    result = run("C06", sources("原文相同", "另一件", "原文相同"), mode="bge")
+    assert result["status"] == "PARTIAL" and result["engine"] == "rules"
+    assert result["findings"][0]["text"] == engine.MESSAGES["duplicate"]
+
+
+def test_live_cross_batch_bge(request):
+    if not request.config.getoption("--live") or not engine.model_available():
+        pytest.skip("需使用本机 BGE-M3")
+    data = sources("甲确认已收到借款人归还的人民币九万元。",
+                   *(f"会议安排第{i}项" for i in range(377)),
+                   "甲说借款人归还的九万元已经收到了。")
+    for src in data[1:-1]:
+        src["item_id"] = "meeting"
+    result = run("C06", data, mode="bge")
+    assert result["engine"].startswith("bge-m3/") and len(result["covered"]) == 379
+    assert any({r["id"] for r in f["refs"]} == {"u0", "u378"} for f in result["findings"])

@@ -84,7 +84,12 @@ export function useMining({ ctx, base, lost }: EvidenceProps) {
         if (signal.aborted || ticket !== seq) return
         if (denied(e)) return lost()
         setView(undefined)
-        setError('无法读取本案挖掘进度。请恢复连接后重新读取。')
+        if (e instanceof Failure && e.status >= 500) {
+          setError('暂时无法读取挖掘进度，4 秒后自动重试。无需重新启动挖掘。')
+          timer = window.setTimeout(() => void refresh(), 4000)
+        } else {
+          setError('无法读取本案挖掘进度。请刷新进度后重试。')
+        }
       }
     }
     async function post(command: Command) {

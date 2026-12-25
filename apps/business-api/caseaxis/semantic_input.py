@@ -38,7 +38,7 @@ VERB = re.compile(r"没|未|不|已|尚欠|还款|付|转|收|承诺|归还|愿�
 
 
 def gateway(command, body, timeout, *, allow_hybrid=False):
-    if command not in ("workflow_context.py", "workflow_semantics.py"):
+    if command not in ("workflow_context.py", "workflow_semantics.py", "mining_context.py"):
         raise ValueError("BAD_SCOPE")
     env = {
         k: v
@@ -88,6 +88,32 @@ def gateway(command, body, timeout, *, allow_hybrid=False):
     if not isinstance(result, dict):
         raise TypeError("GATEWAY_UNAVAILABLE")
     return result
+
+
+def mining_related(texts, groups):
+    """仅供本地挖掘。材料用本次运行内的序号代替，拒绝不完整的模型回执。"""
+    try:
+        reply = gateway("mining_context.py", {"texts": texts, "groups": groups}, 180)
+        version = reply["version"]
+        if (
+            not isinstance(version, str)
+            or not version.startswith("bge-m3/")
+            or reply["count"] != len(texts)
+            or not isinstance(reply["links"], list)
+        ):
+            return {}, None
+        links = {}
+        for i, j in reply["links"]:
+            if (
+                type(i) is not int or type(j) is not int
+                or not 0 <= i < len(texts) or not 0 <= j < len(texts)
+                or groups[i] == groups[j] or i in links
+            ):
+                return {}, None
+            links[i] = j
+        return links, version
+    except (ValueError, OSError, KeyError, TypeError, subprocess.TimeoutExpired):
+        return {}, None
 
 
 def related(texts, *, anchors=0):

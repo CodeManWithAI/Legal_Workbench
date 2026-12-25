@@ -23,19 +23,18 @@ def fact_link_enabled(db):
 
 
 def snapshot(op):
-    graph = evidence_graph.build(op)
-    sources = graph["sources"][: engine.MAX_SOURCES]
+    graph = evidence_graph.build(op, unit_limit=None)
+    sources = graph["sources"]
+    # v1 只确认过前 100 段。范围不变的小案保留已有运行和复核记录。
+    schema = "mining.v2" if len(sources) > 100 else "mining.v1"
     plan = {
-        "version": digest(["mining.v1", graph["version"], op.case.revision]),
+        "version": digest([schema, graph["version"], op.case.revision]),
         "sources": sources,
         "eligible": graph["eligible"],
         "omitted": graph["eligible"] - len(sources),
         "limit": LIMIT,
     }
-    # 关系分支也不得接收超出确认上限的原文、节点或事实。
-    allowed = {s["id"] for s in sources}
-    edges = [e for e in graph["edges"] if set(e["sources"]) <= allowed]
-    return plan, {"edges": edges}
+    return plan, {"edges": graph["edges"]}
 
 
 def bind_sources(op, plan):

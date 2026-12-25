@@ -38,11 +38,11 @@ def confirmed(records, selected):
                 yield fact, refs
 
 
-def build(op, rows=None):
-    """从 Workspace 的当前正式范围构图。调用者可传已从 scope 裁剪的子集。"""
+def build(op, rows=None, *, unit_limit=MAX_UNITS):
+    """图谱视图限制展示量。挖掘可在同一授权范围内使用全部正式片段。"""
     if rows is None:
         rows = scope(op, False)
-    chosen = sorted(rows, key=lambda k: (str(rows[k].item), k))[:MAX_UNITS]
+    chosen = sorted(rows, key=lambda k: (str(rows[k].item), k))[:unit_limit]
     nodes, edges, events = {}, {}, {}
     sources = [retrieval.describe(op, rows[key]) for key in chosen]
     partial = False

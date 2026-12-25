@@ -77,6 +77,16 @@ def test_mine_review(request, space, runtime):
         expect(button(page, "确认并启动本案初查")).to_be_disabled()
         with admin.connect() as db:
             assert db.scalar(text("SELECT count(*) FROM mining_run")) == 0
+        interrupted = []
+
+        def interrupt_once(route):
+            if route.request.method == "GET" and not interrupted:
+                interrupted.append(True)
+                route.abort()
+            else:
+                route.continue_()
+
+        page.route("**/organization/mining/*", interrupt_once)
         for action in ["批准专项核查", "跳过专项"]:
             if action == "跳过专项":
                 click(page, "新建挖掘计划")
@@ -85,7 +95,13 @@ def test_mine_review(request, space, runtime):
             )
             page.get_by_label("已核对待证事项", exact=False).check()
             click(page, "确认并启动本案初查")
+            if action == "批准专项核查":
+                expect(page.get_by_text("4 秒后自动重试", exact=False)).to_be_visible()
             expect(button(page, action)).to_be_visible(timeout=90000)
+            bar = page.get_by_role("progressbar", name="初查进度")
+            expect(bar).to_have_attribute("aria-valuemax", "6")
+            expect(bar).to_have_attribute("aria-valuenow", "6")
+            expect(page.get_by_text("初查已结束。", exact=False)).to_be_visible()
             page.reload()
             expect(button(page, action)).to_be_visible()
             expect(page.get_by_role("button", name="初查 · C")).to_have_count(6)
@@ -96,6 +112,10 @@ def test_mine_review(request, space, runtime):
             expect(page.get_by_role("button", name="专项 · C")).to_have_count(
                 1 if action == "批准专项核查" else 0
             )
+            if action == "批准专项核查":
+                bar = page.get_by_role("progressbar", name="专项进度")
+                expect(bar).to_have_attribute("aria-valuenow", "1")
+                expect(bar).to_have_attribute("aria-valuemax", "1")
             page.get_by_role("button", name="初查 · C05").click()
             expect(
                 page.get_by_text("两处记载相差 70,000.00 元", exact=False)

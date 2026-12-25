@@ -11,7 +11,6 @@ from .agent_registry import LABELS
 from .retrieval_rank import fields, normalize, terms
 
 __all__ = ["LABELS", "SKILLS", "analyze", "model_available", "suggest", "validate_result"]
-MAX_SOURCES = 100
 MAX_QUOTE = 8000
 MAX_QUESTION = 500
 MAX_FINDINGS = 12
@@ -250,20 +249,19 @@ def _links(units, graph):
 
 
 def _semantic(units):
-    # 网关每次最多 128 个千字片段。只对整段入模的原文声明模型覆盖。
     chunks = []
-    missed = []
+    items = {}
+    groups = []
     for u in units:
-        parts = [u.text[start : start + 1000] for start in range(0, len(u.text), 1000)]
-        if len(chunks) + len(parts) > 128:
-            missed.append(u.id)
-        else:
-            chunks.extend((u, part) for part in parts if part.strip())
-    if len({u.item for u, _ in chunks}) < 2:
-        return [], RULES, "缺少可对照的跨件片段，未运行模型。", missed
-    links, version = semantic_input.related([part for _, part in chunks])
+        group = items.setdefault(u.item, len(items))
+        for start in range(0, len(u.text), 1000):
+            part = u.text[start : start + 1000]
+            if part.strip():
+                chunks.append((u, part))
+                groups.append(group)
+    links, version = semantic_input.mining_related([part for _, part in chunks], groups)
     if not version:
-        return [], RULES, "本机模型未就绪或执行失败，仅保留规则关联。", []
+        return [], RULES, "本机模型未就绪或执行失败，仅保留规则关联。已查数量仅计规则核查。"
     found = []
     for i, j in links.items():
         a, x = chunks[i]
@@ -276,7 +274,7 @@ def _semantic(units):
                     {"id": b.id, "quote": y.strip()[:EXCERPT]},
                 )
             )
-    return found, version, "超出模型输入上限，部分片段仅查规则。" if missed else "", missed
+    return found, version, ""
 
 
 def _leads(units):
@@ -373,7 +371,7 @@ def _scope(sources):
             raise ValueError("片段版本无效")
         seen.add(key)
         quote = src["quote"]
-        if len(selected) == MAX_SOURCES or not quote.strip() or len(quote) > MAX_QUOTE:
+        if not quote.strip() or len(quote) > MAX_QUOTE:
             omitted.append(key)
             continue
         selected[key] = Unit(key, src.get("item_id") or key, quote)
@@ -416,25 +414,27 @@ def analyze(skill, sources, *, question="", graph=None, mode="rules", followup=N
     elif skill == "C06":
         model = []
         if mode == "bge":
-            model, result["engine"], warning, missed = _semantic(units)
+            model, result["engine"], warning = _semantic(units)
             if warning:
                 limitations.append(warning)
-            if missed:
-                result["uncovered"] += missed
-                result["covered"] = [key for key in scope if key not in missed]
         findings = chain(model, _links(units, graph))
     elif skill == "C10":
         findings = _gaps(units, question)
     else:
         findings = _leads(units)
     seen = set()
+    truncated = False
     for f in findings:
+        if truncated:
+            # 继续消费惰性规则，不能把尚未扫描的后续片段算作已查。
+            continue
         key = (f["text"], frozenset(r["id"] for r in f["refs"]))
         if key in seen:
             continue
         if len(seen) == MAX_FINDINGS:
-            limitations.append("达到单路发现上限，存在未展示的候选。")
-            break
+            limitations.append(f"本路仅展示前 {MAX_FINDINGS} 条发现，另有候选未展示。")
+            truncated = True
+            continue
         seen.add(key)
         result["findings"].append(f)
     result["status"] = "PARTIAL" if limitations else "FOUND" if seen else "NO_HIT"
