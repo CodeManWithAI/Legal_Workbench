@@ -44,6 +44,7 @@ type Options = Pick<Props, 'ctx' | 'base' | 'data' | 'busy' | 'can' | 'go'> & {
 }
 
 type Generating = { started: number; count: number; progress?: PlanProgress }
+type BatchProgress = { done: number; total: number }
 
 function DirectoryProgress({ task }: { task: Generating }) {
   const [seconds, setSeconds] = useState(0)
@@ -105,6 +106,7 @@ export function Directory({
   const [plan, show] = useState<Plan>()
   const [pending, wait] = useState(false)
   const [generating, track] = useState<Generating>()
+  const [batching, setBatching] = useState<BatchProgress>()
   const [message, tell] = useState('')
   const [reason, why] = useState('')
   const [prior, remember] = useState<Suggestion[][]>([])
@@ -146,6 +148,7 @@ export function Directory({
       if (!signal.aborted) {
         wait(false)
         track(undefined)
+        setBatching(undefined)
       }
     }
   }
@@ -183,39 +186,67 @@ export function Directory({
       remember([])
     })
   }
-  function include(item: string) {
-    if (!plan) return
-    const { revision, name, ...file } = plan.files[item]
-    const selected = open
-      .filter((r) => r.item === item)
+  async function includeItem(item: string, sourcePlan: Plan, signal: AbortSignal) {
+    const { revision, name, ...file } = sourcePlan.files[item]
+    const selected = sourcePlan.groups
+      .filter((g) => !g.omitted)
+      .flatMap((g) => g.refs)
+      .filter((r) => r.item === item && !r.included && r.eligible)
       .map(({ id, revision }) => ({ id, revision }))
     const body = { ...file, reason, selected }
     const signature = JSON.stringify([item, revision, body])
     const key = keys.current.get(signature) || crypto.randomUUID()
     keys.current.set(signature, key)
+    const result = await write<{ versions: Record<string, string>; item_revision: number }>(
+      ctx,
+      base + '/organization/items/' + item + '/batch-reviews',
+      body,
+      revision,
+      key,
+    )
+    if (signal.aborted) return sourcePlan
+    const next = sourcePlan.groups.map((g) => ({
+      ...g,
+      refs: g.refs.map((r) =>
+        r.item === item && result.versions[r.id] ? { ...r, included: result.versions[r.id] } : r,
+      ),
+    }))
+    return {
+      ...sourcePlan,
+      groups: next,
+      files: { ...sourcePlan.files, [item]: { ...file, name, revision: result.item_revision } },
+    }
+  }
+
+  function include(item: string) {
+    if (!plan) return
     void perform(async (signal) => {
-      const result = await write<{ versions: Record<string, string>; item_revision: number }>(
-        ctx,
-        base + '/organization/items/' + item + '/batch-reviews',
-        body,
-        revision,
-        key,
-      )
+      const next = await includeItem(item, plan, signal)
       if (signal.aborted) return
-      const next = groups.map((g) => ({
-        ...g,
-        refs: g.refs.map((r) =>
-          r.item === item && result.versions[r.id] ? { ...r, included: result.versions[r.id] } : r,
-        ),
-      }))
-      show({
-        ...plan,
-        groups: next,
-        files: { ...plan.files, [item]: { ...file, name, revision: result.item_revision } },
-      })
+      show(next)
       remember([])
       why('')
-      tell(name + ' · 已核验并纳入 ' + selected.length + ' 处，尚未生成正式条目。')
+      tell(next.files[item].name + ' · 已核验并纳入，尚未生成正式条目。')
+      await reload()
+    })
+  }
+
+  function includeAll() {
+    if (!plan || !open.length) return
+    const items = [...new Set(open.map((r) => r.item))]
+    void perform(async (signal) => {
+      let next = plan
+      for (const [index, item] of items.entries()) {
+        if (signal.aborted) return
+        setBatching({ done: index, total: items.length })
+        next = await includeItem(item, next, signal)
+      }
+      if (signal.aborted) return
+      setBatching({ done: items.length, total: items.length })
+      show(next)
+      remember([])
+      why('')
+      tell('已批量核验并纳入 ' + open.length + ' 处普通原文，尚未生成正式条目。')
       await reload()
     })
   }
@@ -526,6 +557,20 @@ export function Directory({
                     ),
                   )}
                 </div>
+                {open.length > 1 && (
+                  <div className="flex gap-2 items-center flex-wrap">
+                    <Button
+                      tone="primary"
+                      disabled={!reason.trim() || !!batching}
+                      onClick={includeAll}
+                    >
+                      {batching
+                        ? `正在批量纳入 ${batching.done} / ${batching.total} 件`
+                        : `一键核验并纳入普通内容（${open.length} 处）`}
+                    </Button>
+                    <small className="text-muted">仅处理普通、可核验原文，疑点和缺口仍需单独处理。</small>
+                  </div>
+                )}
               </>
             )}
             {conflict && (
